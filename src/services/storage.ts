@@ -1,0 +1,1011 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  Unsubscribe,
+  where,
+} from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase/config';
+import {
+  ApprovalStatus,
+  CommentStatus,
+  EntryCategory,
+  Farm,
+  FarmAccessLink,
+  FarmNotification,
+  LedgerEntry,
+  NotificationRecipientRole,
+  NotificationType,
+  PaymentMethod,
+  ReportComment,
+  SheepCountRecord,
+} from '../types/farm';
+import {
+  parseApprovalStatus,
+  parseEntryCategory,
+  parsePaymentMethod,
+} from '../utils/farmCalculations';
+
+const LOCAL_DATA_KEY = 'flockledger_data_v1';
+const LOCAL_COUNTS_KEY = 'flockledger_sheep_counts_v1';
+
+export interface LocalStoreData {
+  farms: Farm[];
+  entries: LedgerEntry[];
+  comments: ReportComment[];
+  notifications: FarmNotification[];
+}
+
+export function createDefaultFarm(ownerId = 'local_admin', adminEmail = ''): Farm {
+  const now = Date.now();
+  return {
+    id: 'farm_default',
+    ownerId,
+    name: 'My Sheep Farm',
+    shepherds: [],
+    initialFlockCount: 0,
+    adminEmail: adminEmail.trim().toLowerCase(),
+    caretakerEmails: [],
+    createdAtMillis: now,
+    updatedAtMillis: now,
+  };
+}
+
+export function loadLocalStore(): LocalStoreData {
+  try {
+    const raw = localStorage.getItem(LOCAL_DATA_KEY);
+    if (!raw) {
+      return { farms: [createDefaultFarm()], entries: [], comments: [], notifications: [] };
+    }
+    const parsed = JSON.parse(raw) as Partial<LocalStoreData>;
+    const farms =
+      Array.isArray(parsed.farms) && parsed.farms.length > 0
+        ? parsed.farms.map((f) => ({
+            ...createDefaultFarm(f.ownerId ?? 'local_admin', f.adminEmail ?? ''),
+            ...f,
+            caretakerEmails: Array.isArray(f.caretakerEmails) ? f.caretakerEmails : [],
+          }))
+        : [createDefaultFarm()];
+    const entries = Array.isArray(parsed.entries)
+      ? parsed.entries.map((e) => ({
+          ...e,
+          createdByUid: e.createdByUid ?? '',
+          adminNote: e.adminNote ?? '',
+          userReply: e.userReply ?? '',
+          allowedEmails: Array.isArray(e.allowedEmails) ? e.allowedEmails : [],
+        }))
+      : [];
+    const comments = Array.isArray(parsed.comments)
+      ? parsed.comments.map((c) => ({
+          ...c,
+          allowedEmails: Array.isArray(c.allowedEmails) ? c.allowedEmails : [],
+        }))
+      : [];
+    const notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
+    return { farms, entries, comments, notifications };
+  } catch {
+    return { farms: [createDefaultFarm()], entries: [], comments: [], notifications: [] };
+  }
+}
+
+export function saveLocalStore(data: LocalStoreData): void {
+  try {
+    localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(data));
+  } catch (err) {
+    console.error('Failed to save local store:', err);
+  }
+}
+
+export function loadSheepCounts(): SheepCountRecord[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_COUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSheepCounts(records: SheepCountRecord[]): void {
+  try {
+    localStorage.setItem(LOCAL_COUNTS_KEY, JSON.stringify(records));
+  } catch (err) {
+    console.error('Failed to save sheep count history:', err);
+  }
+}
+
+function sanitizeEmails(emails: string[] | undefined, max = 10): string[] {
+  if (!Array.isArray(emails)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of emails) {
+    const clean = String(raw ?? '').trim().toLowerCase().slice(0, 200);
+    if (clean && clean.includes('@') && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+      if (out.length >= max) break;
+    }
+  }
+  return out;
+}
+
+function sanitizeFarm(farm: Farm): Farm {
+  return {
+    ...farm,
+    name: (farm.name.trim() || 'My Sheep Farm').slice(0, 80),
+    shepherds: (farm.shepherds ?? [])
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 30),
+    initialFlockCount: Math.min(100000, Math.max(0, Math.round(farm.initialFlockCount))),
+    adminEmail: (farm.adminEmail ?? '').trim().toLowerCase().slice(0, 200),
+    caretakerEmails: sanitizeEmails(farm.caretakerEmails, 10),
+    createdAtMillis: Math.max(0, Math.round(farm.createdAtMillis)),
+    updatedAtMillis: Math.max(0, Math.round(farm.updatedAtMillis)),
+  };
+}
+
+function sanitizeEntry(entry: LedgerEntry): LedgerEntry {
+  return {
+    ...entry,
+    createdByName: (entry.createdByName ?? '').trim().slice(0, 40),
+    createdByUid: (entry.createdByUid ?? '').trim().slice(0, 128),
+    category: parseEntryCategory(entry.category),
+    subCategory: (entry.subCategory ?? '').trim().slice(0, 40),
+    amount: Math.min(100000000, Math.max(0, Number.isFinite(entry.amount) ? entry.amount : 0)),
+    livestockCount: Math.min(100000, Math.max(0, Math.round(entry.livestockCount))),
+    shepherdName: (entry.shepherdName ?? '').trim().slice(0, 80),
+    title: (entry.title.trim() || 'Entry').slice(0, 120),
+    note: (entry.note ?? '').trim().slice(0, 500),
+    receiptBase64:
+      entry.receiptBase64 && entry.receiptBase64.length <= 400000
+        ? entry.receiptBase64
+        : null,
+    entryDateMillis: Math.max(0, Math.round(entry.entryDateMillis)),
+    createdAtMillis: Math.max(0, Math.round(entry.createdAtMillis)),
+    updatedAtMillis: Math.max(0, Math.round(entry.updatedAtMillis)),
+    approvalStatus: parseApprovalStatus(entry.approvalStatus),
+    adminNote: (entry.adminNote ?? '').trim().slice(0, 400),
+    userReply: (entry.userReply ?? '').trim().slice(0, 400),
+    paymentMethod: parsePaymentMethod(entry.paymentMethod),
+    allowedEmails: sanitizeEmails(entry.allowedEmails, 10),
+  };
+}
+
+function sanitizeComment(comment: ReportComment): ReportComment {
+  return {
+    ...comment,
+    entryId: comment.entryId ? comment.entryId.slice(0, 128) : null,
+    entryTitleSnapshot: (comment.entryTitleSnapshot ?? '').trim().slice(0, 120),
+    authorRole: (comment.authorRole.trim() || 'Caretaker').slice(0, 40),
+    commentText: (comment.commentText.trim() || 'Note').slice(0, 600),
+    status:
+      comment.status === CommentStatus.RESOLVED ? CommentStatus.RESOLVED : CommentStatus.OPEN,
+    adminResponse: (comment.adminResponse ?? '').trim().slice(0, 400),
+    allowedEmails: sanitizeEmails(comment.allowedEmails, 10),
+    createdAtMillis: Math.max(0, Math.round(comment.createdAtMillis)),
+    updatedAtMillis: Math.max(0, Math.round(comment.updatedAtMillis)),
+  };
+}
+
+function parseNotificationType(raw?: unknown): NotificationType {
+  if (typeof raw === 'string' && Object.values(NotificationType).includes(raw as NotificationType)) {
+    return raw as NotificationType;
+  }
+  return NotificationType.APPROVED;
+}
+
+function parseNotificationRole(raw?: unknown): NotificationRecipientRole {
+  return raw === 'ADMIN' ? 'ADMIN' : 'USER';
+}
+
+function sanitizeNotification(n: FarmNotification): FarmNotification {
+  return {
+    ...n,
+    entryId: (n.entryId ?? '').trim().slice(0, 128),
+    entryTitle: (n.entryTitle ?? '').trim().slice(0, 120),
+    entryAmount: Math.min(100000000, Math.max(0, Number.isFinite(n.entryAmount) ? n.entryAmount : 0)),
+    type: parseNotificationType(n.type),
+    message: (n.message ?? '').trim().slice(0, 400),
+    recipientRole: parseNotificationRole(n.recipientRole),
+    actorRole: parseNotificationRole(n.actorRole),
+    isRead: Boolean(n.isRead),
+    allowedEmails: sanitizeEmails(n.allowedEmails, 10),
+    createdAtMillis: Math.max(0, Math.round(n.createdAtMillis)),
+    updatedAtMillis: Math.max(0, Math.round(n.updatedAtMillis)),
+  };
+}
+
+function accessDocId(farmId: string, email: string): string {
+  const safeEmail = email.toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 64);
+  return `${farmId}_${safeEmail}`.slice(0, 128);
+}
+
+export async function ensureUserProfile(): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) return;
+  const path = `users/${user.uid}`;
+  const ref = doc(db, 'users', user.uid);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        userId: user.uid,
+        displayName: (user.displayName ?? '').slice(0, 120),
+        email: (user.email ?? '').toLowerCase().slice(0, 200),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        displayName: (user.displayName ?? '').slice(0, 120),
+        email: (user.email ?? '').toLowerCase().slice(0, 200),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function syncFarmAccessLinks(ownerId: string, rawFarm: Farm): Promise<void> {
+  const farm = sanitizeFarm(rawFarm);
+  const existingPath = 'farmAccess';
+  try {
+    const existingSnap = await getDocs(
+      query(collection(db, 'farmAccess'), where('ownerId', '==', ownerId)),
+    );
+    const existingForFarm = existingSnap.docs.filter((d) => d.data().farmId === farm.id);
+    const desiredEmails = new Set(farm.caretakerEmails);
+
+    for (const d of existingForFarm) {
+      const email = String(d.data().userEmail ?? '').toLowerCase();
+      if (!desiredEmails.has(email)) {
+        await deleteDoc(d.ref);
+      }
+    }
+
+    for (const email of farm.caretakerEmails) {
+      const id = accessDocId(farm.id, email);
+      const ref = doc(db, 'farmAccess', id);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        await setDoc(ref, {
+          ownerId,
+          farmId: farm.id,
+          farmName: farm.name,
+          adminEmail: farm.adminEmail,
+          userEmail: email,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await updateDoc(ref, {
+          farmName: farm.name,
+          adminEmail: farm.adminEmail,
+          userEmail: email,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, existingPath);
+  }
+}
+
+export async function fetchInvitedFarmLinks(userEmail: string): Promise<FarmAccessLink[]> {
+  const cleanEmail = userEmail.trim().toLowerCase();
+  if (!cleanEmail) return [];
+  const path = 'farmAccess';
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'farmAccess'), where('userEmail', '==', cleanEmail)),
+    );
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ownerId: String(data.ownerId ?? ''),
+        farmId: String(data.farmId ?? ''),
+        farmName: String(data.farmName ?? 'Farm'),
+        adminEmail: String(data.adminEmail ?? ''),
+        userEmail: String(data.userEmail ?? cleanEmail),
+      };
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export async function saveFarmRemote(ownerId: string, rawFarm: Farm): Promise<void> {
+  const farm = sanitizeFarm(rawFarm);
+  const path = `users/${ownerId}/farms/${farm.id}`;
+  const ref = doc(db, 'users', ownerId, 'farms', farm.id);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        name: farm.name,
+        shepherds: farm.shepherds,
+        initialFlockCount: farm.initialFlockCount,
+        adminEmail: farm.adminEmail,
+        caretakerEmails: farm.caretakerEmails,
+        createdAtMillis: farm.createdAtMillis,
+        updatedAtMillis: farm.updatedAtMillis,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        name: farm.name,
+        shepherds: farm.shepherds,
+        initialFlockCount: farm.initialFlockCount,
+        adminEmail: farm.adminEmail,
+        caretakerEmails: farm.caretakerEmails,
+        updatedAtMillis: farm.updatedAtMillis,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    if (auth.currentUser?.uid === ownerId) {
+      await syncFarmAccessLinks(ownerId, farm);
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function saveEntryRemote(
+  ownerId: string,
+  rawEntry: LedgerEntry,
+  options?: { isCaretakerAction?: boolean },
+): Promise<void> {
+  const entry = sanitizeEntry(rawEntry);
+  const path = `users/${ownerId}/farms/${entry.farmId}/entries/${entry.id}`;
+  const ref = doc(db, 'users', ownerId, 'farms', entry.farmId, 'entries', entry.id);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        farmId: entry.farmId,
+        createdByName: entry.createdByName,
+        createdByUid: entry.createdByUid,
+        category: entry.category,
+        subCategory: entry.subCategory,
+        amount: entry.amount,
+        livestockCount: entry.livestockCount,
+        shepherdName: entry.shepherdName,
+        title: entry.title,
+        note: entry.note,
+        receiptBase64: entry.receiptBase64,
+        entryDateMillis: entry.entryDateMillis,
+        createdAtMillis: entry.createdAtMillis,
+        updatedAtMillis: entry.updatedAtMillis,
+        approvalStatus: entry.approvalStatus,
+        adminNote: entry.adminNote,
+        userReply: entry.userReply,
+        paymentMethod: entry.paymentMethod,
+        allowedEmails: entry.allowedEmails,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else if (options?.isCaretakerAction) {
+      await updateDoc(ref, {
+        category: entry.category,
+        subCategory: entry.subCategory,
+        amount: entry.amount,
+        livestockCount: entry.livestockCount,
+        shepherdName: entry.shepherdName,
+        title: entry.title,
+        note: entry.note,
+        receiptBase64: entry.receiptBase64,
+        entryDateMillis: entry.entryDateMillis,
+        updatedAtMillis: entry.updatedAtMillis,
+        approvalStatus: entry.approvalStatus,
+        userReply: entry.userReply,
+        paymentMethod: entry.paymentMethod,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        category: entry.category,
+        subCategory: entry.subCategory,
+        amount: entry.amount,
+        livestockCount: entry.livestockCount,
+        shepherdName: entry.shepherdName,
+        title: entry.title,
+        note: entry.note,
+        receiptBase64: entry.receiptBase64,
+        entryDateMillis: entry.entryDateMillis,
+        updatedAtMillis: entry.updatedAtMillis,
+        approvalStatus: entry.approvalStatus,
+        adminNote: entry.adminNote,
+        userReply: entry.userReply,
+        paymentMethod: entry.paymentMethod,
+        allowedEmails: entry.allowedEmails,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteEntryRemote(
+  ownerId: string,
+  farmId: string,
+  entryId: string,
+): Promise<void> {
+  const path = `users/${ownerId}/farms/${farmId}/entries/${entryId}`;
+  try {
+    await deleteDoc(doc(db, 'users', ownerId, 'farms', farmId, 'entries', entryId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function saveCommentRemote(
+  ownerId: string,
+  rawComment: ReportComment,
+): Promise<void> {
+  const comment = sanitizeComment(rawComment);
+  const path = `users/${ownerId}/farms/${comment.farmId}/comments/${comment.id}`;
+  const ref = doc(db, 'users', ownerId, 'farms', comment.farmId, 'comments', comment.id);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        farmId: comment.farmId,
+        entryId: comment.entryId,
+        entryTitleSnapshot: comment.entryTitleSnapshot,
+        authorRole: comment.authorRole,
+        commentText: comment.commentText,
+        status: comment.status,
+        adminResponse: comment.adminResponse,
+        allowedEmails: comment.allowedEmails,
+        createdAtMillis: comment.createdAtMillis,
+        updatedAtMillis: comment.updatedAtMillis,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        status: comment.status,
+        adminResponse: comment.adminResponse,
+        allowedEmails: comment.allowedEmails,
+        updatedAtMillis: comment.updatedAtMillis,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteCommentRemote(
+  ownerId: string,
+  farmId: string,
+  commentId: string,
+): Promise<void> {
+  const path = `users/${ownerId}/farms/${farmId}/comments/${commentId}`;
+  try {
+    await deleteDoc(doc(db, 'users', ownerId, 'farms', farmId, 'comments', commentId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function saveNotificationRemote(
+  ownerId: string,
+  rawNotification: FarmNotification,
+): Promise<void> {
+  const n = sanitizeNotification(rawNotification);
+  const path = `users/${ownerId}/farms/${n.farmId}/notifications/${n.id}`;
+  const ref = doc(db, 'users', ownerId, 'farms', n.farmId, 'notifications', n.id);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        farmId: n.farmId,
+        entryId: n.entryId,
+        entryTitle: n.entryTitle,
+        entryAmount: n.entryAmount,
+        type: n.type,
+        message: n.message,
+        recipientRole: n.recipientRole,
+        actorRole: n.actorRole,
+        isRead: n.isRead,
+        allowedEmails: n.allowedEmails,
+        createdAtMillis: n.createdAtMillis,
+        updatedAtMillis: n.updatedAtMillis,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        isRead: n.isRead,
+        updatedAtMillis: n.updatedAtMillis,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+function docToFarm(id: string, ownerId: string, data: Record<string, unknown>): Farm {
+  const shepherdsRaw = Array.isArray(data.shepherds) ? data.shepherds : [];
+  const emailsRaw = Array.isArray(data.caretakerEmails) ? data.caretakerEmails : [];
+  return {
+    id,
+    ownerId,
+    name: typeof data.name === 'string' && data.name.trim() ? data.name : 'My Sheep Farm',
+    shepherds: shepherdsRaw.filter((s): s is string => typeof s === 'string'),
+    initialFlockCount: Number(data.initialFlockCount ?? 0),
+    adminEmail: typeof data.adminEmail === 'string' ? data.adminEmail : '',
+    caretakerEmails: emailsRaw.filter((e): e is string => typeof e === 'string'),
+    createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
+    updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
+  };
+}
+
+function docToEntry(id: string, farmId: string, data: Record<string, unknown>): LedgerEntry {
+  const allowedRaw = Array.isArray(data.allowedEmails) ? data.allowedEmails : [];
+  return {
+    id,
+    farmId: typeof data.farmId === 'string' ? data.farmId : farmId,
+    createdByName: typeof data.createdByName === 'string' ? data.createdByName : 'Admin',
+    createdByUid: typeof data.createdByUid === 'string' ? data.createdByUid : '',
+    category: parseEntryCategory(typeof data.category === 'string' ? data.category : null),
+    subCategory: typeof data.subCategory === 'string' ? data.subCategory : '',
+    amount: Number(data.amount ?? 0),
+    livestockCount: Number(data.livestockCount ?? 0),
+    shepherdName: typeof data.shepherdName === 'string' ? data.shepherdName : '',
+    title: typeof data.title === 'string' ? data.title : 'Entry',
+    note: typeof data.note === 'string' ? data.note : '',
+    receiptBase64: typeof data.receiptBase64 === 'string' ? data.receiptBase64 : null,
+    entryDateMillis: Number(data.entryDateMillis ?? Date.now()),
+    createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
+    updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
+    approvalStatus: parseApprovalStatus(
+      typeof data.approvalStatus === 'string' ? data.approvalStatus : ApprovalStatus.APPROVED,
+    ),
+    adminNote: typeof data.adminNote === 'string' ? data.adminNote : '',
+    userReply: typeof data.userReply === 'string' ? data.userReply : '',
+    paymentMethod: parsePaymentMethod(
+      typeof data.paymentMethod === 'string' ? data.paymentMethod : PaymentMethod.CASH,
+    ),
+    allowedEmails: allowedRaw.filter((e): e is string => typeof e === 'string'),
+  };
+}
+
+function docToComment(id: string, farmId: string, data: Record<string, unknown>): ReportComment {
+  const allowedRaw = Array.isArray(data.allowedEmails) ? data.allowedEmails : [];
+  return {
+    id,
+    farmId: typeof data.farmId === 'string' ? data.farmId : farmId,
+    entryId: typeof data.entryId === 'string' ? data.entryId : null,
+    entryTitleSnapshot:
+      typeof data.entryTitleSnapshot === 'string' ? data.entryTitleSnapshot : '',
+    authorRole: typeof data.authorRole === 'string' ? data.authorRole : 'Caretaker',
+    commentText: typeof data.commentText === 'string' ? data.commentText : '',
+    status:
+      data.status === CommentStatus.RESOLVED ? CommentStatus.RESOLVED : CommentStatus.OPEN,
+    adminResponse: typeof data.adminResponse === 'string' ? data.adminResponse : '',
+    allowedEmails: allowedRaw.filter((e): e is string => typeof e === 'string'),
+    createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
+    updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
+  };
+}
+
+function docToNotification(
+  id: string,
+  farmId: string,
+  data: Record<string, unknown>,
+): FarmNotification {
+  const allowedRaw = Array.isArray(data.allowedEmails) ? data.allowedEmails : [];
+  return {
+    id,
+    farmId: typeof data.farmId === 'string' ? data.farmId : farmId,
+    entryId: typeof data.entryId === 'string' ? data.entryId : '',
+    entryTitle: typeof data.entryTitle === 'string' ? data.entryTitle : '',
+    entryAmount: Number(data.entryAmount ?? 0),
+    type: parseNotificationType(data.type),
+    message: typeof data.message === 'string' ? data.message : '',
+    recipientRole: parseNotificationRole(data.recipientRole),
+    actorRole: parseNotificationRole(data.actorRole),
+    isRead: Boolean(data.isRead),
+    allowedEmails: allowedRaw.filter((e): e is string => typeof e === 'string'),
+    createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
+    updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
+  };
+}
+
+export function subscribeToFarms(
+  ownerId: string,
+  viewerEmail: string | null,
+  isSelfOwner: boolean,
+  onUpdate: (farms: Farm[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const path = `users/${ownerId}/farms`;
+  const colRef = collection(db, 'users', ownerId, 'farms');
+  const q = isSelfOwner
+    ? query(colRef, orderBy('createdAtMillis', 'asc'))
+    : query(colRef, where('caretakerEmails', 'array-contains', (viewerEmail ?? '').toLowerCase()));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => docToFarm(d.id, ownerId, d.data()))
+        .sort((a, b) => a.createdAtMillis - b.createdAtMillis);
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    },
+  );
+}
+
+export function subscribeToFarmEntries(
+  ownerId: string,
+  farmId: string,
+  viewerEmail: string | null,
+  isSelfOwner: boolean,
+  onUpdate: (entries: LedgerEntry[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const path = `users/${ownerId}/farms/${farmId}/entries`;
+  const colRef = collection(db, 'users', ownerId, 'farms', farmId, 'entries');
+  const q = isSelfOwner
+    ? query(colRef, orderBy('entryDateMillis', 'desc'))
+    : query(colRef, where('allowedEmails', 'array-contains', (viewerEmail ?? '').toLowerCase()));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => docToEntry(d.id, farmId, d.data()))
+        .sort((a, b) => b.entryDateMillis - a.entryDateMillis);
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    },
+  );
+}
+
+export function subscribeToFarmComments(
+  ownerId: string,
+  farmId: string,
+  viewerEmail: string | null,
+  isSelfOwner: boolean,
+  onUpdate: (comments: ReportComment[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const path = `users/${ownerId}/farms/${farmId}/comments`;
+  const colRef = collection(db, 'users', ownerId, 'farms', farmId, 'comments');
+  const q = isSelfOwner
+    ? query(colRef, orderBy('createdAtMillis', 'desc'))
+    : query(colRef, where('allowedEmails', 'array-contains', (viewerEmail ?? '').toLowerCase()));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => docToComment(d.id, farmId, d.data()))
+        .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    },
+  );
+}
+
+export function subscribeToFarmNotifications(
+  ownerId: string,
+  farmId: string,
+  viewerEmail: string | null,
+  isSelfOwner: boolean,
+  onUpdate: (notifications: FarmNotification[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const path = `users/${ownerId}/farms/${farmId}/notifications`;
+  const colRef = collection(db, 'users', ownerId, 'farms', farmId, 'notifications');
+  const q = isSelfOwner
+    ? query(colRef, orderBy('createdAtMillis', 'desc'))
+    : query(colRef, where('allowedEmails', 'array-contains', (viewerEmail ?? '').toLowerCase()));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => docToNotification(d.id, farmId, d.data()))
+        .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    },
+  );
+}
+
+export async function syncWithCloud(
+  userId: string,
+  userEmail: string | null,
+  localData: LocalStoreData,
+): Promise<{
+  merged: LocalStoreData;
+  uploadedCount: number;
+  downloadedCount: number;
+  invitedFarmOwnerId: string | null;
+}> {
+  await ensureUserProfile();
+  let uploadedCount = 0;
+  let downloadedCount = 0;
+  const cleanEmail = (userEmail ?? '').trim().toLowerCase();
+
+  // First check if this Google account is an invited User on an Admin's farm
+  if (cleanEmail) {
+    const invitedLinks = await fetchInvitedFarmLinks(cleanEmail);
+    const foreignLink = invitedLinks.find((l) => l.ownerId && l.ownerId !== userId);
+    if (foreignLink) {
+      const ownerId = foreignLink.ownerId;
+      let invitedFarms: Farm[] = [];
+      try {
+        const snap = await getDocs(
+          query(
+            collection(db, 'users', ownerId, 'farms'),
+            where('caretakerEmails', 'array-contains', cleanEmail),
+          ),
+        );
+        invitedFarms = snap.docs.map((d) => docToFarm(d.id, ownerId, d.data()));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, `users/${ownerId}/farms`);
+      }
+
+      if (invitedFarms.length > 0) {
+        const mergedEntries: LedgerEntry[] = [];
+        const mergedComments: ReportComment[] = [];
+        const mergedNotifications: FarmNotification[] = [];
+
+        for (const farm of invitedFarms) {
+          try {
+            const eSnap = await getDocs(
+              query(
+                collection(db, 'users', ownerId, 'farms', farm.id, 'entries'),
+                where('allowedEmails', 'array-contains', cleanEmail),
+              ),
+            );
+            mergedEntries.push(...eSnap.docs.map((d) => docToEntry(d.id, farm.id, d.data())));
+          } catch (err) {
+            handleFirestoreError(err, OperationType.LIST, `users/${ownerId}/farms/${farm.id}/entries`);
+          }
+          try {
+            const cSnap = await getDocs(
+              query(
+                collection(db, 'users', ownerId, 'farms', farm.id, 'comments'),
+                where('allowedEmails', 'array-contains', cleanEmail),
+              ),
+            );
+            mergedComments.push(...cSnap.docs.map((d) => docToComment(d.id, farm.id, d.data())));
+          } catch (err) {
+            handleFirestoreError(err, OperationType.LIST, `users/${ownerId}/farms/${farm.id}/comments`);
+          }
+          try {
+            const nSnap = await getDocs(
+              query(
+                collection(db, 'users', ownerId, 'farms', farm.id, 'notifications'),
+                where('allowedEmails', 'array-contains', cleanEmail),
+              ),
+            );
+            mergedNotifications.push(
+              ...nSnap.docs.map((d) => docToNotification(d.id, farm.id, d.data())),
+            );
+          } catch (err) {
+            handleFirestoreError(
+              err,
+              OperationType.LIST,
+              `users/${ownerId}/farms/${farm.id}/notifications`,
+            );
+          }
+        }
+
+        const merged: LocalStoreData = {
+          farms: invitedFarms.sort((a, b) => a.createdAtMillis - b.createdAtMillis),
+          entries: mergedEntries.sort((a, b) => b.entryDateMillis - a.entryDateMillis),
+          comments: mergedComments.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
+          notifications: mergedNotifications.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
+        };
+        downloadedCount = mergedEntries.length + mergedComments.length + mergedNotifications.length;
+        saveLocalStore(merged);
+        return { merged, uploadedCount: 0, downloadedCount, invitedFarmOwnerId: ownerId };
+      }
+    }
+  }
+
+  // Standard Owner / Admin sync
+  const farmsPath = `users/${userId}/farms`;
+  let remoteFarms: Farm[] = [];
+  try {
+    const snap = await getDocs(collection(db, 'users', userId, 'farms'));
+    remoteFarms = snap.docs.map((d) => docToFarm(d.id, userId, d.data()));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, farmsPath);
+  }
+
+  const farmMap = new Map<string, Farm>();
+  for (const rf of remoteFarms) farmMap.set(rf.id, rf);
+
+  for (const lf of localData.farms) {
+    const rf = farmMap.get(lf.id);
+    const enrichedAdminEmail = lf.adminEmail || cleanEmail;
+    if (!rf) {
+      const toUpload = { ...lf, ownerId: userId, adminEmail: enrichedAdminEmail };
+      await saveFarmRemote(userId, toUpload);
+      farmMap.set(lf.id, toUpload);
+      uploadedCount++;
+    } else if (lf.updatedAtMillis > rf.updatedAtMillis) {
+      const toUpload = { ...lf, ownerId: userId, adminEmail: enrichedAdminEmail };
+      await saveFarmRemote(userId, toUpload);
+      farmMap.set(lf.id, toUpload);
+      uploadedCount++;
+    } else if (rf.updatedAtMillis > lf.updatedAtMillis) {
+      downloadedCount++;
+    }
+  }
+
+  for (const rf of remoteFarms) {
+    if (!localData.farms.some((lf) => lf.id === rf.id)) {
+      downloadedCount++;
+    }
+  }
+
+  const mergedFarms = Array.from(farmMap.values()).sort(
+    (a, b) => a.createdAtMillis - b.createdAtMillis,
+  );
+  if (mergedFarms.length === 0) {
+    const def = createDefaultFarm(userId, cleanEmail);
+    await saveFarmRemote(userId, def);
+    mergedFarms.push(def);
+    uploadedCount++;
+  }
+
+  const mergedEntriesMap = new Map<string, LedgerEntry>();
+  const mergedCommentsMap = new Map<string, ReportComment>();
+  const mergedNotificationsMap = new Map<string, FarmNotification>();
+
+  for (const farm of mergedFarms) {
+    const entriesPath = `users/${userId}/farms/${farm.id}/entries`;
+    let remoteEntries: LedgerEntry[] = [];
+    try {
+      const snap = await getDocs(collection(db, 'users', userId, 'farms', farm.id, 'entries'));
+      remoteEntries = snap.docs.map((d) => docToEntry(d.id, farm.id, d.data()));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.LIST, entriesPath);
+    }
+
+    const remoteEntryMap = new Map(remoteEntries.map((e) => [e.id, e]));
+    const localFarmEntries = localData.entries.filter((e) => e.farmId === farm.id);
+
+    for (const re of remoteEntries) mergedEntriesMap.set(re.id, re);
+    for (const le of localFarmEntries) {
+      const re = remoteEntryMap.get(le.id);
+      const syncedEntry = { ...le, allowedEmails: farm.caretakerEmails };
+      if (!re || le.updatedAtMillis > re.updatedAtMillis) {
+        await saveEntryRemote(userId, syncedEntry);
+        mergedEntriesMap.set(le.id, syncedEntry);
+        uploadedCount++;
+      } else if (re.updatedAtMillis > le.updatedAtMillis) {
+        downloadedCount++;
+      }
+    }
+    for (const re of remoteEntries) {
+      if (!localFarmEntries.some((le) => le.id === re.id)) downloadedCount++;
+    }
+
+    const commentsPath = `users/${userId}/farms/${farm.id}/comments`;
+    let remoteComments: ReportComment[] = [];
+    try {
+      const snap = await getDocs(collection(db, 'users', userId, 'farms', farm.id, 'comments'));
+      remoteComments = snap.docs.map((d) => docToComment(d.id, farm.id, d.data()));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.LIST, commentsPath);
+    }
+
+    const remoteCommentMap = new Map(remoteComments.map((c) => [c.id, c]));
+    const localFarmComments = localData.comments.filter((c) => c.farmId === farm.id);
+
+    for (const rc of remoteComments) mergedCommentsMap.set(rc.id, rc);
+    for (const lc of localFarmComments) {
+      const rc = remoteCommentMap.get(lc.id);
+      const syncedComment = { ...lc, allowedEmails: farm.caretakerEmails };
+      if (!rc || lc.updatedAtMillis > rc.updatedAtMillis) {
+        await saveCommentRemote(userId, syncedComment);
+        mergedCommentsMap.set(lc.id, syncedComment);
+        uploadedCount++;
+      } else if (rc.updatedAtMillis > lc.updatedAtMillis) {
+        downloadedCount++;
+      }
+    }
+    for (const rc of remoteComments) {
+      if (!localFarmComments.some((lc) => lc.id === rc.id)) downloadedCount++;
+    }
+
+    const notifPath = `users/${userId}/farms/${farm.id}/notifications`;
+    let remoteNotifications: FarmNotification[] = [];
+    try {
+      const snap = await getDocs(collection(db, 'users', userId, 'farms', farm.id, 'notifications'));
+      remoteNotifications = snap.docs.map((d) => docToNotification(d.id, farm.id, d.data()));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.LIST, notifPath);
+    }
+
+    const remoteNotifMap = new Map(remoteNotifications.map((n) => [n.id, n]));
+    const localFarmNotifs = (localData.notifications ?? []).filter((n) => n.farmId === farm.id);
+
+    for (const rn of remoteNotifications) mergedNotificationsMap.set(rn.id, rn);
+    for (const ln of localFarmNotifs) {
+      const rn = remoteNotifMap.get(ln.id);
+      const syncedNotif = { ...ln, allowedEmails: farm.caretakerEmails };
+      if (!rn || ln.updatedAtMillis > rn.updatedAtMillis) {
+        await saveNotificationRemote(userId, syncedNotif);
+        mergedNotificationsMap.set(ln.id, syncedNotif);
+        uploadedCount++;
+      } else if (rn.updatedAtMillis > ln.updatedAtMillis) {
+        downloadedCount++;
+      }
+    }
+    for (const rn of remoteNotifications) {
+      if (!localFarmNotifs.some((ln) => ln.id === rn.id)) downloadedCount++;
+    }
+  }
+
+  const merged: LocalStoreData = {
+    farms: mergedFarms,
+    entries: Array.from(mergedEntriesMap.values()).sort(
+      (a, b) => b.entryDateMillis - a.entryDateMillis,
+    ),
+    comments: Array.from(mergedCommentsMap.values()).sort(
+      (a, b) => b.createdAtMillis - a.createdAtMillis,
+    ),
+    notifications: Array.from(mergedNotificationsMap.values()).sort(
+      (a, b) => b.createdAtMillis - a.createdAtMillis,
+    ),
+  };
+
+  saveLocalStore(merged);
+  return { merged, uploadedCount, downloadedCount, invitedFarmOwnerId: null };
+}
+
+export function getCaretakerAllowedCategories(): EntryCategory[] {
+  return [
+    EntryCategory.EXPENSE,
+    EntryCategory.MEDICINE_VET,
+    EntryCategory.LIVESTOCK_BUY,
+    EntryCategory.LIVESTOCK_SELL,
+    EntryCategory.SHEPHERD_SALARY,
+  ];
+}

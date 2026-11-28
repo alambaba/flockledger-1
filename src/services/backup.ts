@@ -1,0 +1,461 @@
+import {
+  ApprovalStatus,
+  AvailableAppUpdate,
+  BackupExecutionResult,
+  Farm,
+  FarmSummary,
+  LedgerEntry,
+  PaymentMethod,
+  UserPreferences,
+} from '../types/farm';
+import {
+  makeCleanId,
+  parseApprovalStatus,
+  parseEntryCategory,
+  parsePaymentMethod,
+} from '../utils/farmCalculations';
+
+const SNAPSHOTS_KEY = 'flockledger_backup_snapshots_v1';
+
+export const GOOGLE_APPS_SCRIPT_TEMPLATE = `function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("FlockLedger") || ss.insertSheet("FlockLedger");
+  sheet.clear();
+  sheet.appendRow(["Date", "Category", "SubCategory", "Title", "Amount (PKR)", "Sheep Count", "Shepherd", "Note", "Payment Method", "Logged By"]);
+  data.entries.forEach(function(row) {
+    sheet.appendRow([row.date, row.category, row.subCategory || "", row.title, row.amount, row.livestockCount, row.shepherdName, row.note, row.paymentMethod || "CASH", row.loggedBy]);
+  });
+  return ContentService.createTextOutput(JSON.stringify({status: "ok", rows: data.entries.length}))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+function formatTimestampIso(millis: number): string {
+  const d = new Date(millis);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+export function getSnapshotCount(): number {
+  try {
+    const raw = localStorage.getItem(SNAPSHOTS_KEY);
+    if (!raw) return 0;
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveLocalSnapshot(farmId: string, timestamp: number, json: string): boolean {
+  try {
+    const raw = localStorage.getItem(SNAPSHOTS_KEY);
+    const list: { id: string; timestamp: number; json: string }[] = raw ? JSON.parse(raw) : [];
+    const next = [{ id: `${farmId.slice(0, 10)}_${timestamp}`, timestamp, json }, ...list].slice(0, 8);
+    localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(next));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function buildBackupJson(
+  farm: Farm,
+  entries: LedgerEntry[],
+  summary: FarmSummary,
+  timestampMillis: number,
+): Record<string, unknown> {
+  return {
+    app: 'FlockLedger',
+    farmId: farm.id,
+    farmName: farm.name,
+    backupTimestamp: timestampMillis,
+    backupDate: formatTimestampIso(timestampMillis),
+    entryCount: entries.length,
+    summary: {
+      ownerFundsReceived: summary.ownerFundsReceived,
+      totalOutflows: summary.totalOutflows,
+      livestockSalesRevenue: summary.livestockSalesRevenue,
+      remainingCashBalance: summary.remainingCashBalance,
+      generalExpenses: summary.generalExpenses,
+      medicineVetExpenses: summary.medicineVetExpenses,
+      livestockBuyCost: summary.livestockBuyCost,
+      shepherdAdvancesTotal: summary.shepherdAdvancesTotal,
+      shepherdSalariesTotal: summary.shepherdSalariesTotal,
+      livestockBoughtCount: summary.livestockBoughtCount,
+      livestockSoldCount: summary.livestockSoldCount,
+      currentFlockCount: summary.currentFlockCount,
+    },
+    entries: entries.map((entry) => ({
+      id: entry.id,
+      date: formatTimestampIso(entry.entryDateMillis),
+      category: entry.category,
+      subCategory: entry.subCategory,
+      title: entry.title,
+      amount: entry.amount,
+      livestockCount: entry.livestockCount,
+      shepherdName: entry.shepherdName,
+      note: entry.note,
+      paymentMethod: entry.paymentMethod,
+      loggedBy: entry.createdByName,
+      hasReceipt: Boolean(entry.receiptBase64),
+    })),
+  };
+}
+
+export async function performBackup(
+  farm: Farm,
+  entries: LedgerEntry[],
+  summary: FarmSummary,
+  prefs: UserPreferences,
+): Promise<BackupExecutionResult> {
+  const now = Date.now();
+  const payload = buildBackupJson(farm, entries, summary, now);
+  const jsonString = JSON.stringify(payload, null, 2);
+
+  const localFileSaved = saveLocalSnapshot(farm.id, now, jsonString);
+
+  let googleSheetStatus = 'Not configured (Saved locally)';
+  if (prefs.googleSheetWebhookUrl.trim()) {
+    try {
+      const resp = await fetch(prefs.googleSheetWebhookUrl.trim(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: jsonString,
+      });
+      googleSheetStatus = resp.ok ? `Synced (${resp.status})` : `HTTP ${resp.status}`;
+    } catch (err) {
+      googleSheetStatus = `Error: ${err instanceof Error ? err.message : 'Network failed'}`;
+    }
+  }
+
+  let siaStorageStatus = 'Not configured (Saved locally)';
+  if (prefs.siaEndpointUrl.trim()) {
+    try {
+      const cleanBase = prefs.siaEndpointUrl.trim().replace(/\/+$/, '');
+      const objectKey = `flock_${farm.id.slice(0, 12)}_${now}.json`;
+      const bucket = prefs.siaBucket.trim() || 'flockledger';
+      const targetUrl = cleanBase.includes('/api/worker/objects')
+        ? `${cleanBase}/${objectKey}?bucket=${encodeURIComponent(bucket)}`
+        : `${cleanBase}/${bucket}/${objectKey}`;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const token = prefs.siaAuthToken.trim();
+      if (token) {
+        headers.Authorization =
+          /^bearer\s+/i.test(token) || /^basic\s+/i.test(token)
+            ? token
+            : `Basic ${btoa(`:${token}`)}`;
+      }
+      const resp = await fetch(targetUrl, {
+        method: 'PUT',
+        headers,
+        body: jsonString,
+      });
+      siaStorageStatus = resp.ok ? `Synced (${resp.status})` : `HTTP ${resp.status}`;
+    } catch (err) {
+      siaStorageStatus = `Error: ${err instanceof Error ? err.message : 'Network failed'}`;
+    }
+  }
+
+  const timeText = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(now));
+
+  return {
+    timestampMillis: now,
+    localFileSaved,
+    googleSheetStatus,
+    siaStorageStatus,
+    overallSummary: `${timeText} · Local: ${localFileSaved ? 'OK' : 'Fail'} · Sheet: ${googleSheetStatus} · Sia: ${siaStorageStatus}`,
+  };
+}
+
+export function triggerDownload(filename: string, content: string, mimeType: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function csvEscape(raw: string): string {
+  return `"${raw.replace(/"/g, '""').replace(/\n/g, ' ')}"`;
+}
+
+export function exportCsvFile(farm: Farm, entries: LedgerEntry[]): void {
+  const header =
+    'ID,Date,Category,Sub_Category,Title,Amount_PKR,Sheep_Count,Shepherd,Note,Payment_Method,Logged_By,Has_Receipt';
+  const rows = entries.map((e) =>
+    [
+      e.id,
+      formatTimestampIso(e.entryDateMillis).slice(0, 16),
+      e.category,
+      csvEscape(e.subCategory),
+      csvEscape(e.title),
+      String(e.amount),
+      String(e.livestockCount),
+      csvEscape(e.shepherdName),
+      csvEscape(e.note),
+      e.paymentMethod,
+      csvEscape(e.createdByName),
+      e.receiptBase64 ? 'YES' : 'NO',
+    ].join(','),
+  );
+  triggerDownload(
+    `flock_ledger_${farm.id.slice(0, 12)}.csv`,
+    [header, ...rows].join('\n'),
+    'text/csv;charset=utf-8;',
+  );
+}
+
+export function buildFullSafetyBackupJson(farms: Farm[], entries: LedgerEntry[]): string {
+  const now = Date.now();
+  return JSON.stringify(
+    {
+      app: 'FlockLedger',
+      backupFormatVersion: 2,
+      backupTimestamp: now,
+      backupDate: formatTimestampIso(now),
+      farmCount: farms.length,
+      entryCount: entries.length,
+      farms: farms.map((f) => ({
+        id: f.id,
+        ownerId: f.ownerId,
+        name: f.name,
+        shepherds: f.shepherds,
+        initialFlockCount: f.initialFlockCount,
+        adminEmail: f.adminEmail,
+        caretakerEmails: f.caretakerEmails,
+        createdAtMillis: f.createdAtMillis,
+        updatedAtMillis: f.updatedAtMillis,
+      })),
+      entries: entries.map((e) => ({
+        id: e.id,
+        farmId: e.farmId,
+        createdByUid: e.createdByUid,
+        createdByName: e.createdByName,
+        category: e.category,
+        subCategory: e.subCategory,
+        amount: e.amount,
+        livestockCount: e.livestockCount,
+        shepherdName: e.shepherdName,
+        title: e.title,
+        note: e.note,
+        ...(e.receiptBase64 ? { receiptBase64: e.receiptBase64 } : {}),
+        entryDateMillis: e.entryDateMillis,
+        createdAtMillis: e.createdAtMillis,
+        updatedAtMillis: e.updatedAtMillis,
+        approvalStatus: e.approvalStatus,
+        adminNote: e.adminNote,
+        userReply: e.userReply,
+        allowedEmails: e.allowedEmails,
+        paymentMethod: e.paymentMethod,
+      })),
+    },
+    null,
+    2,
+  );
+}
+
+export function downloadFullSafetyBackup(farms: Farm[], entries: LedgerEntry[]): void {
+  const json = buildFullSafetyBackupJson(farms, entries);
+  triggerDownload('FlockLedger_Safety_Backup.json', json, 'application/json;charset=utf-8;');
+}
+
+export function parseFullSafetyBackupJson(rawJson: string): {
+  farms: Farm[];
+  entries: LedgerEntry[];
+} {
+  const root = JSON.parse(rawJson) as Record<string, unknown>;
+  const now = Date.now();
+
+  const farms: Farm[] = [];
+  if (Array.isArray(root.farms)) {
+    for (const item of root.farms) {
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Record<string, unknown>;
+      const shepherds = Array.isArray(obj.shepherds)
+        ? obj.shepherds.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+        : [];
+      const caretakerEmails = Array.isArray(obj.caretakerEmails)
+        ? obj.caretakerEmails
+            .filter((e): e is string => typeof e === 'string' && e.trim().length > 0)
+            .map((e) => e.trim().toLowerCase())
+        : [];
+      farms.push({
+        id: typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : 'farm_default',
+        ownerId:
+          typeof obj.ownerId === 'string' && obj.ownerId.trim()
+            ? obj.ownerId.trim()
+            : 'local_admin',
+        name: typeof obj.name === 'string' && obj.name.trim() ? obj.name.trim() : 'My Sheep Farm',
+        shepherds,
+        initialFlockCount: Number(obj.initialFlockCount ?? 0),
+        adminEmail: typeof obj.adminEmail === 'string' ? obj.adminEmail.trim().toLowerCase() : '',
+        caretakerEmails,
+        createdAtMillis: Number(obj.createdAtMillis ?? now),
+        updatedAtMillis: Number(obj.updatedAtMillis ?? now),
+      });
+    }
+  } else {
+    farms.push({
+      id: typeof root.farmId === 'string' && root.farmId.trim() ? root.farmId.trim() : 'farm_default',
+      ownerId: 'local_admin',
+      name:
+        typeof root.farmName === 'string' && root.farmName.trim()
+          ? root.farmName.trim()
+          : 'My Sheep Farm',
+      shepherds: [],
+      initialFlockCount: 0,
+      adminEmail: '',
+      caretakerEmails: [],
+      createdAtMillis: now,
+      updatedAtMillis: now,
+    });
+  }
+
+  const defaultFarmId = farms[0]?.id ?? 'farm_default';
+  const entries: LedgerEntry[] = [];
+  if (Array.isArray(root.entries)) {
+    for (const item of root.entries) {
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Record<string, unknown>;
+      const cat = parseEntryCategory(typeof obj.category === 'string' ? obj.category : null);
+      const amount = Number(obj.amount ?? 0);
+      if (!Number.isFinite(amount) || amount < 0) continue;
+      if (amount === 0 && cat !== 'LIVESTOCK_DEATH') continue;
+      const entryDateMillis = Number(obj.entryDateMillis ?? now);
+      const allowedEmails = Array.isArray(obj.allowedEmails)
+        ? obj.allowedEmails
+            .filter((e): e is string => typeof e === 'string' && e.trim().length > 0)
+            .map((e) => e.trim().toLowerCase())
+        : [];
+      entries.push({
+        id:
+          typeof obj.id === 'string' && obj.id.trim()
+            ? obj.id.trim()
+            : makeCleanId('e_restored'),
+        farmId:
+          typeof obj.farmId === 'string' && obj.farmId.trim() ? obj.farmId.trim() : defaultFarmId,
+        createdByUid: typeof obj.createdByUid === 'string' ? obj.createdByUid : '',
+        createdByName: String(obj.createdByName ?? obj.loggedBy ?? 'Admin'),
+        category: cat,
+        subCategory: typeof obj.subCategory === 'string' ? obj.subCategory : '',
+        amount,
+        livestockCount: Number(obj.livestockCount ?? 0),
+        shepherdName: typeof obj.shepherdName === 'string' ? obj.shepherdName : '',
+        title: typeof obj.title === 'string' && obj.title.trim() ? obj.title.trim() : 'Entry',
+        note: typeof obj.note === 'string' ? obj.note : '',
+        receiptBase64:
+          typeof obj.receiptBase64 === 'string' && obj.receiptBase64.trim()
+            ? obj.receiptBase64
+            : null,
+        entryDateMillis,
+        createdAtMillis: Number(obj.createdAtMillis ?? entryDateMillis),
+        updatedAtMillis: Number(obj.updatedAtMillis ?? now),
+        approvalStatus: parseApprovalStatus(
+          typeof obj.approvalStatus === 'string' ? obj.approvalStatus : ApprovalStatus.APPROVED,
+        ),
+        adminNote: typeof obj.adminNote === 'string' ? obj.adminNote : '',
+        userReply: typeof obj.userReply === 'string' ? obj.userReply : '',
+        allowedEmails,
+        paymentMethod: parsePaymentMethod(
+          typeof obj.paymentMethod === 'string' ? obj.paymentMethod : PaymentMethod.CASH,
+        ),
+      });
+    }
+  }
+
+  return { farms, entries };
+}
+
+function normalizeUpdateUrl(repoOrUrl: string): string | null {
+  const clean = repoOrUrl.trim().replace(/\/+$/, '');
+  if (!clean) return null;
+  const ghMatch = /^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/]+?)(?:\.git)?(?:\/releases.*)?$/i.exec(
+    clean,
+  );
+  if (ghMatch) {
+    return `https://api.github.com/repos/${ghMatch[1]}/${ghMatch[2]}/releases/latest`;
+  }
+  if (/^https?:\/\//i.test(clean)) return clean;
+  if (clean.split('/').length === 2 && !clean.includes(' ')) {
+    return `https://api.github.com/repos/${clean.replace(/\.git$/, '')}/releases/latest`;
+  }
+  return null;
+}
+
+function isVersionNewer(candidateRaw: string, currentRaw: string): boolean {
+  const parse = (raw: string) =>
+    raw
+      .trim()
+      .replace(/^v/i, '')
+      .split('.')
+      .map((part) => parseInt(part.replace(/\D.*$/, ''), 10))
+      .filter((n) => !Number.isNaN(n));
+  const cand = parse(candidateRaw);
+  const curr = parse(currentRaw);
+  if (cand.length === 0 || curr.length === 0) return false;
+  const len = Math.max(cand.length, curr.length);
+  for (let i = 0; i < len; i++) {
+    const a = cand[i] ?? 0;
+    const b = curr[i] ?? 0;
+    if (a > b) return true;
+    if (a < b) return false;
+  }
+  return false;
+}
+
+export async function checkAppUpdate(
+  repoOrUrl: string,
+  currentVersionCode = 2,
+  currentVersionName = '1.1',
+): Promise<AvailableAppUpdate | null> {
+  const target = normalizeUpdateUrl(repoOrUrl);
+  if (!target) return null;
+  try {
+    const resp = await fetch(target, {
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!resp.ok) return null;
+    const obj = (await resp.json()) as Record<string, unknown>;
+    if (obj.versionCode !== undefined || obj.apkUrl !== undefined) {
+      const remoteCode = Number(obj.versionCode ?? 0);
+      const remoteName = String(obj.versionName ?? '');
+      const downloadUrl = String(obj.apkUrl ?? '');
+      const notes = String(obj.notes ?? '');
+      if (downloadUrl && (remoteCode > currentVersionCode || isVersionNewer(remoteName, currentVersionName))) {
+        return {
+          versionName: remoteName || `v${remoteCode}`,
+          versionCode: remoteCode,
+          downloadUrl,
+          releaseNotes: notes,
+        };
+      }
+      return null;
+    }
+
+    const tagName = String(obj.tag_name ?? '').trim();
+    const htmlUrl = String(obj.html_url ?? '');
+    const notes = String(obj.body ?? '');
+    if (htmlUrl && isVersionNewer(tagName, currentVersionName)) {
+      return {
+        versionName: tagName,
+        versionCode: currentVersionCode + 1,
+        downloadUrl: htmlUrl,
+        releaseNotes: notes.slice(0, 180),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

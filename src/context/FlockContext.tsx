@@ -1,0 +1,1681 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import { auth, googleProvider } from '../firebase/config';
+import { AppStrings, getStrings } from '../i18n/strings';
+import {
+  checkAppUpdate,
+  downloadFullSafetyBackup,
+  exportCsvFile,
+  parseFullSafetyBackupJson,
+  performBackup,
+} from '../services/backup';
+import {
+  generateSalt,
+  hashPin,
+  loadPreferences,
+  savePreferences,
+  verifyPin,
+} from '../services/preferences';
+import {
+  createDefaultFarm,
+  deleteCommentRemote,
+  deleteEntryRemote,
+  getCaretakerAllowedCategories,
+  loadLocalStore,
+  loadSheepCounts,
+  LocalStoreData,
+  saveCommentRemote,
+  saveEntryRemote,
+  saveFarmRemote,
+  saveLocalStore,
+  saveNotificationRemote,
+  saveSheepCounts,
+  subscribeToFarmComments,
+  subscribeToFarmEntries,
+  subscribeToFarmNotifications,
+  subscribeToFarms,
+  syncWithCloud,
+} from '../services/storage';
+import {
+  AppLanguage,
+  AppRole,
+  AppRoute,
+  ApprovalStatus,
+  AvailableAppUpdate,
+  CommentStatus,
+  EntryCategory,
+  Farm,
+  FarmNotification,
+  FarmSummary,
+  LedgerEntry,
+  MonthlyBudgetStatus,
+  NotificationType,
+  PaymentMethod,
+  ReportComment,
+  SheepCountRecord,
+  SheepMarker,
+  UserPreferences,
+} from '../types/farm';
+import {
+  computeFarmSummary,
+  computeMonthlyBudgetStatus,
+  formatPKR,
+  makeCleanId,
+} from '../utils/farmCalculations';
+
+export const USER_ALLOWED_ROUTES: AppRoute[] = ['fundflow', 'ledger', 'reports', 'counter'];
+
+export interface EntryDraft {
+  id?: string;
+  category: EntryCategory;
+  subCategory: string;
+  amount: number;
+  livestockCount: number;
+  shepherdName: string;
+  title: string;
+  note: string;
+  receiptBase64: string | null;
+  entryDateMillis: number;
+  paymentMethod: PaymentMethod;
+}
+
+interface FlockContextValue {
+  authReady: boolean;
+  firebaseUser: User | null;
+  isSigningIn: boolean;
+  isSyncing: boolean;
+  authError: string | null;
+  prefs: UserPreferences;
+  s: AppStrings;
+  isRtl: boolean;
+  hasPinsConfigured: boolean;
+  unlockedRole: AppRole | null;
+  isAdmin: boolean;
+  isInvitedUserOnly: boolean;
+  canUnlockAdmin: boolean;
+  activeRoute: AppRoute;
+  setActiveRoute: (route: AppRoute) => void;
+  farms: Farm[];
+  activeFarm: Farm;
+  entries: LedgerEntry[];
+  allEntries: LedgerEntry[];
+  comments: ReportComment[];
+  notifications: FarmNotification[];
+  unreadNotificationCount: number;
+  sheepCounts: SheepCountRecord[];
+  summary: FarmSummary;
+  monthlyBudgetStatus: MonthlyBudgetStatus;
+  toastMessage: string | null;
+  clearToast: () => void;
+  showToast: (msg: string) => void;
+  availableUpdate: AvailableAppUpdate | null;
+  dismissUpdate: () => void;
+  // Auth & Sync
+  signInWithGoogle: () => Promise<void>;
+  continueOffline: () => void;
+  signOutGoogle: () => Promise<void>;
+  syncNow: () => Promise<void>;
+  // Language & Theme
+  toggleLanguage: () => void;
+  toggleTheme: () => void;
+  // PINs & Role Lock
+  setupPins: (adminPin: string, caretakerPin: string) => Promise<string | null>;
+  unlockWithPin: (pin: string, expectedRole?: AppRole) => Promise<{ ok: boolean; error?: string }>;
+  lockWorkspace: () => void;
+  changePins: (adminPin: string, caretakerPin: string) => Promise<string | null>;
+  // Farms & Shepherds
+  selectFarm: (farmId: string) => void;
+  updateFarm: (
+    farmId: string,
+    name: string,
+    initialFlockCount: number,
+    caretakerEmails?: string[],
+  ) => Promise<void>;
+  createFarm: (name: string, initialFlockCount: number) => Promise<void>;
+  addShepherd: (name: string) => Promise<void>;
+  // Ledger Entries & Approval / Question Workflow
+  saveEntry: (draft: EntryDraft) => Promise<boolean>;
+  deleteEntry: (entryId: string) => Promise<void>;
+  approveEntry: (entryId: string, adminNote?: string) => Promise<void>;
+  rejectEntry: (entryId: string, reason?: string) => Promise<void>;
+  askQuestionOnEntry: (entryId: string, questionText: string) => Promise<boolean>;
+  replyToQuestionEntry: (
+    entryId: string,
+    replyText: string,
+    updatedDraft?: Partial<EntryDraft>,
+  ) => Promise<boolean>;
+  // Notifications
+  markNotificationRead: (notificationId: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
+  // Comments
+  submitComment: (entryId: string | null, commentText: string) => Promise<void>;
+  resolveComment: (commentId: string, adminResponse: string) => Promise<void>;
+  deleteComment: (commentId: string) => Promise<void>;
+  // Budgets & Backups
+  saveBudgetCaps: (feedCap: number, medVetCap: number, thresholdPercent: number) => void;
+  saveBackupConfig: (
+    googleSheetWebhookUrl: string,
+    siaEndpointUrl: string,
+    siaBucket: string,
+    siaAuthToken: string,
+    updateSourceUrl: string,
+  ) => void;
+  triggerManualBackup: () => Promise<void>;
+  exportCsv: () => void;
+  exportSafetyJson: () => void;
+  restoreSafetyJson: (rawJson: string) => Promise<boolean>;
+  runUpdateCheck: () => Promise<void>;
+  // Sheep Counter
+  saveSheepCountRecord: (params: {
+    countedSheep: number;
+    note: string;
+    photoDataUrl: string | null;
+    markers: SheepMarker[];
+  }) => SheepCountRecord;
+  downloadSheepCountText: (record: SheepCountRecord) => void;
+}
+
+const FlockContext = createContext<FlockContextValue | null>(null);
+
+export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
+  const [store, setStore] = useState<LocalStoreData>(() => loadLocalStore());
+  const [sheepCounts, setSheepCounts] = useState<SheepCountRecord[]>(() => loadSheepCounts());
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [invitedFarmOwnerId, setInvitedFarmOwnerId] = useState<string | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [unlockedRole, setUnlockedRole] = useState<AppRole | null>(null);
+  const [activeRouteState, setActiveRouteState] = useState<AppRoute>('fundflow');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [availableUpdate, setAvailableUpdate] = useState<AvailableAppUpdate | null>(null);
+  const [fatalError, setFatalError] = useState<Error | null>(null);
+  const seenNotifIdsRef = useRef<Set<string>>(new Set());
+
+  if (fatalError) {
+    throw fatalError;
+  }
+
+  const s = useMemo(() => getStrings(prefs.language), [prefs.language]);
+  const isRtl = prefs.language === AppLanguage.SINDHI;
+
+  const currentUserEmail = (firebaseUser?.email ?? '').trim().toLowerCase();
+
+  const activeFarm = useMemo(() => {
+    return (
+      store.farms.find((f) => f.id === prefs.selectedFarmId) ??
+      store.farms[0] ??
+      createDefaultFarm(firebaseUser?.uid ?? 'local_admin', currentUserEmail)
+    );
+  }, [store.farms, prefs.selectedFarmId, firebaseUser?.uid, currentUserEmail]);
+
+  const activeFarmOwnerId = useMemo(() => {
+    if (invitedFarmOwnerId) return invitedFarmOwnerId;
+    if (activeFarm.ownerId && activeFarm.ownerId !== 'local_admin') return activeFarm.ownerId;
+    return firebaseUser?.uid ?? 'local_admin';
+  }, [invitedFarmOwnerId, activeFarm.ownerId, firebaseUser?.uid]);
+
+  const isInvitedUserOnly = useMemo(() => {
+    if (!firebaseUser) return false;
+    if (invitedFarmOwnerId && invitedFarmOwnerId !== firebaseUser.uid) return true;
+    if (
+      activeFarm.ownerId &&
+      activeFarm.ownerId !== 'local_admin' &&
+      activeFarm.ownerId !== firebaseUser.uid
+    ) {
+      return true;
+    }
+    return false;
+  }, [firebaseUser, invitedFarmOwnerId, activeFarm.ownerId]);
+
+  const canUnlockAdmin = useMemo(() => {
+    if (isInvitedUserOnly) return false;
+    if (firebaseUser && prefs.boundAdminEmail) {
+      return currentUserEmail === prefs.boundAdminEmail.trim().toLowerCase();
+    }
+    if (firebaseUser && activeFarm.adminEmail) {
+      return currentUserEmail === activeFarm.adminEmail.trim().toLowerCase();
+    }
+    return true;
+  }, [isInvitedUserOnly, firebaseUser, prefs.boundAdminEmail, currentUserEmail, activeFarm.adminEmail]);
+
+  const isAdmin = unlockedRole === AppRole.ADMIN && canUnlockAdmin;
+  const hasPinsConfigured = Boolean(
+    prefs.adminPinHash && prefs.caretakerPinHash && prefs.pinSalt,
+  );
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+  }, []);
+
+  const clearToast = useCallback(() => {
+    setToastMessage(null);
+  }, []);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(null), 4000);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', prefs.isDarkTheme);
+    document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+    document.documentElement.lang = prefs.language;
+  }, [prefs.isDarkTheme, prefs.language, isRtl]);
+
+  const setActiveRoute = useCallback(
+    (route: AppRoute) => {
+      if (!isAdmin && !USER_ALLOWED_ROUTES.includes(route)) {
+        setActiveRouteState('fundflow');
+        showToast(s.userCannotAccessAdminMsg);
+        return;
+      }
+      setActiveRouteState(route);
+    },
+    [isAdmin, s.userCannotAccessAdminMsg, showToast],
+  );
+
+  const activeRoute = useMemo<AppRoute>(() => {
+    if (!isAdmin && !USER_ALLOWED_ROUTES.includes(activeRouteState)) {
+      return 'fundflow';
+    }
+    return activeRouteState;
+  }, [isAdmin, activeRouteState]);
+
+  const updatePrefs = useCallback((updater: (prev: UserPreferences) => UserPreferences) => {
+    setPrefs((prev) => {
+      const next = updater(prev);
+      savePreferences(next);
+      return next;
+    });
+  }, []);
+
+  const updateStore = useCallback((updater: (prev: LocalStoreData) => LocalStoreData) => {
+    setStore((prev) => {
+      const next = updater(prev);
+      saveLocalStore(next);
+      return next;
+    });
+  }, []);
+
+  // Auth listener & initial bidirectional sync
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      setFirebaseUser(user);
+      setAuthReady(true);
+      if (user) {
+        setIsSyncing(true);
+        try {
+          const currentLocal = loadLocalStore();
+          const { merged, invitedFarmOwnerId: foreignOwner } = await syncWithCloud(
+            user.uid,
+            user.email,
+            currentLocal,
+          );
+          setStore(merged);
+          setInvitedFarmOwnerId(foreignOwner);
+          if (foreignOwner) {
+            setUnlockedRole(AppRole.CARETAKER);
+            setActiveRouteState('fundflow');
+          }
+        } catch (err) {
+          setFatalError(err instanceof Error ? err : new Error(String(err)));
+        } finally {
+          setIsSyncing(false);
+        }
+      } else {
+        setInvitedFarmOwnerId(null);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  // Live Firestore subscriptions when authenticated
+  useEffect(() => {
+    if (!authReady || !firebaseUser) return;
+    const ownerUid = invitedFarmOwnerId ?? firebaseUser.uid;
+    const isSelfOwner = ownerUid === firebaseUser.uid;
+    const unsubFarms = subscribeToFarms(
+      ownerUid,
+      firebaseUser.email,
+      isSelfOwner,
+      (remoteFarms) => {
+        if (remoteFarms.length === 0) return;
+        updateStore((prev) => ({
+          ...prev,
+          farms: remoteFarms,
+        }));
+      },
+      (err) => setFatalError(err),
+    );
+    return () => unsubFarms();
+  }, [authReady, firebaseUser, invitedFarmOwnerId, updateStore]);
+
+  useEffect(() => {
+    if (!authReady || !firebaseUser || !activeFarm.id) return;
+    const ownerUid = activeFarmOwnerId;
+    if (!ownerUid || ownerUid === 'local_admin') return;
+    const isSelfOwner = ownerUid === firebaseUser.uid;
+    const fid = activeFarm.id;
+
+    const unsubEntries = subscribeToFarmEntries(
+      ownerUid,
+      fid,
+      firebaseUser.email,
+      isSelfOwner,
+      (remoteEntries) => {
+        updateStore((prev) => ({
+          ...prev,
+          entries: [
+            ...prev.entries.filter((e) => e.farmId !== fid),
+            ...remoteEntries,
+          ].sort((a, b) => b.entryDateMillis - a.entryDateMillis),
+        }));
+      },
+      (err) => setFatalError(err),
+    );
+
+    const unsubComments = subscribeToFarmComments(
+      ownerUid,
+      fid,
+      firebaseUser.email,
+      isSelfOwner,
+      (remoteComments) => {
+        updateStore((prev) => ({
+          ...prev,
+          comments: [
+            ...prev.comments.filter((c) => c.farmId !== fid),
+            ...remoteComments,
+          ].sort((a, b) => b.createdAtMillis - a.createdAtMillis),
+        }));
+      },
+      (err) => setFatalError(err),
+    );
+
+    const unsubNotifs = subscribeToFarmNotifications(
+      ownerUid,
+      fid,
+      firebaseUser.email,
+      isSelfOwner,
+      (remoteNotifs) => {
+        updateStore((prev) => ({
+          ...prev,
+          notifications: [
+            ...(prev.notifications ?? []).filter((n) => n.farmId !== fid),
+            ...remoteNotifs,
+          ].sort((a, b) => b.createdAtMillis - a.createdAtMillis),
+        }));
+      },
+      (err) => setFatalError(err),
+    );
+
+    return () => {
+      unsubEntries();
+      unsubComments();
+      unsubNotifs();
+    };
+  }, [authReady, firebaseUser, activeFarm.id, activeFarmOwnerId, updateStore]);
+
+  const farmEntries = useMemo(
+    () =>
+      store.entries
+        .filter((e) => e.farmId === activeFarm.id)
+        .sort((a, b) => {
+          if (b.entryDateMillis !== a.entryDateMillis) {
+            return b.entryDateMillis - a.entryDateMillis;
+          }
+          return b.createdAtMillis - a.createdAtMillis;
+        }),
+    [store.entries, activeFarm.id],
+  );
+
+  const farmComments = useMemo(
+    () =>
+      store.comments
+        .filter((c) => c.farmId === activeFarm.id)
+        .sort((a, b) => b.createdAtMillis - a.createdAtMillis),
+    [store.comments, activeFarm.id],
+  );
+
+  const roleNotifications = useMemo(() => {
+    const targetRecipient = isAdmin ? 'ADMIN' : 'USER';
+    return (store.notifications ?? [])
+      .filter((n) => n.farmId === activeFarm.id && n.recipientRole === targetRecipient)
+      .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+  }, [store.notifications, activeFarm.id, isAdmin]);
+
+  const unreadNotificationCount = useMemo(
+    () => roleNotifications.filter((n) => !n.isRead).length,
+    [roleNotifications],
+  );
+
+  // Surface a live toast when a brand-new unread notification arrives for the active role
+  useEffect(() => {
+    if (!unlockedRole) return;
+    if (seenNotifIdsRef.current.size === 0 && roleNotifications.length > 0) {
+      roleNotifications.forEach((n) => seenNotifIdsRef.current.add(n.id));
+      return;
+    }
+    for (const n of roleNotifications) {
+      if (!seenNotifIdsRef.current.has(n.id)) {
+        seenNotifIdsRef.current.add(n.id);
+        if (!n.isRead) {
+          const titlePrefix =
+            n.type === NotificationType.APPROVED
+              ? s.notifApprovedTitle
+              : n.type === NotificationType.REJECTED
+                ? s.notifRejectedTitle
+                : n.type === NotificationType.QUESTION
+                  ? s.notifQuestionTitle
+                  : n.type === NotificationType.USER_REPLY
+                    ? s.notifUserReplyTitle
+                    : s.notifNewEntryTitle;
+          showToast(`${titlePrefix}: ${n.entryTitle}${n.message ? ` — ${n.message}` : ''}`);
+          break;
+        }
+      }
+    }
+  }, [roleNotifications, unlockedRole, s, showToast]);
+
+  const farmSheepCounts = useMemo(
+    () =>
+      sheepCounts
+        .filter((c) => c.farmId === activeFarm.id)
+        .sort((a, b) => b.timestampMillis - a.timestampMillis),
+    [sheepCounts, activeFarm.id],
+  );
+
+  const summary = useMemo(
+    () => computeFarmSummary(activeFarm, farmEntries),
+    [activeFarm, farmEntries],
+  );
+
+  const monthlyBudgetStatus = useMemo(
+    () =>
+      computeMonthlyBudgetStatus(
+        farmEntries,
+        prefs.feedMonthlyBudget,
+        prefs.medVetMonthlyBudget,
+        prefs.budgetAlertThresholdPercent,
+      ),
+    [
+      farmEntries,
+      prefs.feedMonthlyBudget,
+      prefs.medVetMonthlyBudget,
+      prefs.budgetAlertThresholdPercent,
+    ],
+  );
+
+  const createNotification = useCallback(
+    async (params: {
+      entry: LedgerEntry;
+      type: NotificationType;
+      message: string;
+      recipientRole: 'USER' | 'ADMIN';
+      actorRole: 'USER' | 'ADMIN';
+    }) => {
+      const now = Date.now();
+      const notif: FarmNotification = {
+        id: makeCleanId('notif'),
+        farmId: params.entry.farmId,
+        entryId: params.entry.id,
+        entryTitle: params.entry.title,
+        entryAmount: params.entry.amount,
+        type: params.type,
+        message: params.message.trim().slice(0, 400),
+        recipientRole: params.recipientRole,
+        actorRole: params.actorRole,
+        isRead: false,
+        allowedEmails: activeFarm.caretakerEmails,
+        createdAtMillis: now,
+        updatedAtMillis: now,
+      };
+      seenNotifIdsRef.current.add(notif.id);
+      updateStore((prev) => ({
+        ...prev,
+        notifications: [notif, ...(prev.notifications ?? [])].slice(0, 100),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await saveNotificationRemote(activeFarmOwnerId, notif);
+      }
+    },
+    [activeFarm.caretakerEmails, activeFarmOwnerId, firebaseUser, updateStore],
+  );
+
+  const markNotificationRead = useCallback(
+    async (notificationId: string) => {
+      const target = (store.notifications ?? []).find((n) => n.id === notificationId);
+      if (!target || target.isRead) return;
+      const updated: FarmNotification = {
+        ...target,
+        isRead: true,
+        updatedAtMillis: Date.now(),
+      };
+      updateStore((prev) => ({
+        ...prev,
+        notifications: (prev.notifications ?? []).map((n) =>
+          n.id === notificationId ? updated : n,
+        ),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await saveNotificationRemote(activeFarmOwnerId, updated);
+      }
+    },
+    [activeFarmOwnerId, firebaseUser, store.notifications, updateStore],
+  );
+
+  const markAllNotificationsRead = useCallback(async () => {
+    const unread = roleNotifications.filter((n) => !n.isRead);
+    if (unread.length === 0) return;
+    const now = Date.now();
+    const unreadIds = new Set(unread.map((u) => u.id));
+    updateStore((prev) => ({
+      ...prev,
+      notifications: (prev.notifications ?? []).map((n) =>
+        unreadIds.has(n.id) ? { ...n, isRead: true, updatedAtMillis: now } : n,
+      ),
+    }));
+    if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      for (const n of unread) {
+        await saveNotificationRemote(activeFarmOwnerId, {
+          ...n,
+          isRead: true,
+          updatedAtMillis: now,
+        });
+      }
+    }
+  }, [activeFarmOwnerId, firebaseUser, roleNotifications, updateStore]);
+
+  const signInWithGoogle = useCallback(async () => {
+    setIsSigningIn(true);
+    setAuthError(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google Sign-In failed';
+      setAuthError(msg);
+      showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
+    } finally {
+      setIsSigningIn(false);
+    }
+  }, [s.cloudSyncErrorPrefix, showToast, updatePrefs]);
+
+  const continueOffline = useCallback(() => {
+    updatePrefs((p) => ({ ...p, offlineContinueEnabled: true }));
+  }, [updatePrefs]);
+
+  const signOutGoogle = useCallback(async () => {
+    await signOut(auth);
+    updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
+    setInvitedFarmOwnerId(null);
+    setUnlockedRole(null);
+    seenNotifIdsRef.current.clear();
+  }, [updatePrefs]);
+
+  const syncNow = useCallback(async () => {
+    if (!firebaseUser) {
+      showToast(s.offlineCloudBadge);
+      return;
+    }
+    setIsSyncing(true);
+    try {
+      const { merged, uploadedCount, downloadedCount, invitedFarmOwnerId: foreignOwner } =
+        await syncWithCloud(firebaseUser.uid, firebaseUser.email, store);
+      setStore(merged);
+      setInvitedFarmOwnerId(foreignOwner);
+      saveLocalStore(merged);
+      showToast(
+        s.cloudSyncDoneMsg
+          .replace('%d', String(uploadedCount))
+          .replace('%d', String(downloadedCount)),
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [firebaseUser, s, showToast, store]);
+
+  const toggleLanguage = useCallback(() => {
+    updatePrefs((p) => ({
+      ...p,
+      language: p.language === AppLanguage.SINDHI ? AppLanguage.ENGLISH : AppLanguage.SINDHI,
+    }));
+  }, [updatePrefs]);
+
+  const toggleTheme = useCallback(() => {
+    updatePrefs((p) => ({ ...p, isDarkTheme: !p.isDarkTheme }));
+  }, [updatePrefs]);
+
+  const setupPins = useCallback(
+    async (adminPin: string, caretakerPin: string): Promise<string | null> => {
+      if (isInvitedUserOnly) {
+        setUnlockedRole(AppRole.CARETAKER);
+        return null;
+      }
+      const a = adminPin.trim();
+      const c = caretakerPin.trim();
+      if (a.length < 4 || c.length < 4) return s.pinLengthError;
+      if (a === c) return s.pinDuplicateError;
+      const salt = generateSalt();
+      const [adminHash, caretakerHash] = await Promise.all([
+        hashPin(a, salt),
+        hashPin(c, salt),
+      ]);
+      const boundAdmin = currentUserEmail || prefs.boundAdminEmail;
+      updatePrefs((p) => ({
+        ...p,
+        pinSalt: salt,
+        adminPinHash: adminHash,
+        caretakerPinHash: caretakerHash,
+        boundAdminEmail: boundAdmin,
+      }));
+      setUnlockedRole(AppRole.ADMIN);
+      setActiveRouteState('fundflow');
+      return null;
+    },
+    [
+      currentUserEmail,
+      isInvitedUserOnly,
+      prefs.boundAdminEmail,
+      s.pinDuplicateError,
+      s.pinLengthError,
+      updatePrefs,
+    ],
+  );
+
+  const unlockWithPin = useCallback(
+    async (
+      pin: string,
+      expectedRole?: AppRole,
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const clean = pin.trim();
+      if (!prefs.pinSalt) return { ok: false, error: s.invalidPinError };
+
+      const matchesAdmin = await verifyPin(clean, prefs.pinSalt, prefs.adminPinHash);
+      const matchesCaretaker = await verifyPin(clean, prefs.pinSalt, prefs.caretakerPinHash);
+
+      if (expectedRole === AppRole.ADMIN) {
+        if (!canUnlockAdmin) {
+          return { ok: false, error: s.adminOnlyRestrictedMsg };
+        }
+        if (matchesAdmin) {
+          setUnlockedRole(AppRole.ADMIN);
+          setActiveRouteState('fundflow');
+          return { ok: true };
+        }
+        return { ok: false, error: s.invalidPinError };
+      }
+
+      if (expectedRole === AppRole.CARETAKER) {
+        if (matchesCaretaker) {
+          setUnlockedRole(AppRole.CARETAKER);
+          setActiveRouteState('fundflow');
+          return { ok: true };
+        }
+        return { ok: false, error: s.invalidPinError };
+      }
+
+      if (matchesAdmin) {
+        if (!canUnlockAdmin) {
+          return { ok: false, error: s.adminOnlyRestrictedMsg };
+        }
+        setUnlockedRole(AppRole.ADMIN);
+        setActiveRouteState('fundflow');
+        return { ok: true };
+      }
+      if (matchesCaretaker) {
+        setUnlockedRole(AppRole.CARETAKER);
+        setActiveRouteState('fundflow');
+        return { ok: true };
+      }
+      return { ok: false, error: s.invalidPinError };
+    },
+    [
+      canUnlockAdmin,
+      prefs.adminPinHash,
+      prefs.caretakerPinHash,
+      prefs.pinSalt,
+      s.adminOnlyRestrictedMsg,
+      s.invalidPinError,
+    ],
+  );
+
+  const lockWorkspace = useCallback(() => {
+    if (isInvitedUserOnly) {
+      // Invited users stay locked out to Google Sign-In or User mode; they cannot enter Admin mode
+      setUnlockedRole(null);
+      return;
+    }
+    setUnlockedRole(null);
+  }, [isInvitedUserOnly]);
+
+  const changePins = useCallback(
+    async (adminPin: string, caretakerPin: string): Promise<string | null> => {
+      if (!isAdmin) return s.userCannotAccessAdminMsg;
+      const a = adminPin.trim();
+      const c = caretakerPin.trim();
+      if (a.length < 4 || c.length < 4) return s.pinLengthError;
+      if (a === c) return s.pinDuplicateError;
+      const salt = generateSalt();
+      const [adminHash, caretakerHash] = await Promise.all([
+        hashPin(a, salt),
+        hashPin(c, salt),
+      ]);
+      updatePrefs((p) => ({
+        ...p,
+        pinSalt: salt,
+        adminPinHash: adminHash,
+        caretakerPinHash: caretakerHash,
+      }));
+      showToast(s.pinsUpdatedMsg);
+      return null;
+    },
+    [
+      isAdmin,
+      s.pinDuplicateError,
+      s.pinLengthError,
+      s.pinsUpdatedMsg,
+      s.userCannotAccessAdminMsg,
+      showToast,
+      updatePrefs,
+    ],
+  );
+
+  const selectFarm = useCallback(
+    (farmId: string) => {
+      updatePrefs((p) => ({ ...p, selectedFarmId: farmId }));
+    },
+    [updatePrefs],
+  );
+
+  const updateFarm = useCallback(
+    async (
+      farmId: string,
+      name: string,
+      initialFlockCount: number,
+      caretakerEmails?: string[],
+    ) => {
+      if (!isAdmin) return;
+      const now = Date.now();
+      let updatedFarm: Farm | null = null;
+      const normalizedEmails = caretakerEmails
+        ? Array.from(
+            new Set(
+              caretakerEmails
+                .map((e) => e.trim().toLowerCase())
+                .filter((e) => e.includes('@')),
+            ),
+          ).slice(0, 10)
+        : undefined;
+
+      updateStore((prev) => {
+        const nextFarms = prev.farms.map((f) => {
+          if (f.id !== farmId) return f;
+          updatedFarm = {
+            ...f,
+            name: name.trim() || f.name,
+            initialFlockCount: Math.max(0, Math.round(initialFlockCount)),
+            adminEmail: f.adminEmail || currentUserEmail,
+            caretakerEmails: normalizedEmails ?? f.caretakerEmails ?? [],
+            updatedAtMillis: now,
+          };
+          return updatedFarm;
+        });
+
+        const nextAllowed = updatedFarm?.caretakerEmails ?? [];
+        const nextEntries = normalizedEmails
+          ? prev.entries.map((e) =>
+              e.farmId === farmId ? { ...e, allowedEmails: nextAllowed, updatedAtMillis: now } : e,
+            )
+          : prev.entries;
+        const nextComments = normalizedEmails
+          ? prev.comments.map((c) =>
+              c.farmId === farmId ? { ...c, allowedEmails: nextAllowed, updatedAtMillis: now } : c,
+            )
+          : prev.comments;
+        const nextNotifications = normalizedEmails
+          ? (prev.notifications ?? []).map((n) =>
+              n.farmId === farmId ? { ...n, allowedEmails: nextAllowed, updatedAtMillis: now } : n,
+            )
+          : prev.notifications ?? [];
+
+        return {
+          ...prev,
+          farms: nextFarms,
+          entries: nextEntries,
+          comments: nextComments,
+          notifications: nextNotifications,
+        };
+      });
+
+      if (firebaseUser && updatedFarm) {
+        const farmSnapshot = updatedFarm as Farm;
+        await saveFarmRemote(firebaseUser.uid, farmSnapshot);
+        if (normalizedEmails) {
+          const farmEntriesToSync = store.entries.filter((e) => e.farmId === farmId);
+          for (const e of farmEntriesToSync) {
+            await saveEntryRemote(firebaseUser.uid, {
+              ...e,
+              allowedEmails: farmSnapshot.caretakerEmails,
+              updatedAtMillis: now,
+            });
+          }
+          const farmNotifsToSync = (store.notifications ?? []).filter((n) => n.farmId === farmId);
+          for (const n of farmNotifsToSync) {
+            await saveNotificationRemote(firebaseUser.uid, {
+              ...n,
+              allowedEmails: farmSnapshot.caretakerEmails,
+              updatedAtMillis: now,
+            });
+          }
+        }
+      }
+    },
+    [currentUserEmail, firebaseUser, isAdmin, store.entries, store.notifications, updateStore],
+  );
+
+  const createFarm = useCallback(
+    async (name: string, initialFlockCount: number) => {
+      if (!isAdmin) return;
+      const now = Date.now();
+      const newFarm: Farm = {
+        id: makeCleanId('farm'),
+        ownerId: firebaseUser?.uid ?? 'local_admin',
+        name: name.trim() || 'Sheep Farm',
+        shepherds: [],
+        initialFlockCount: Math.max(0, Math.round(initialFlockCount)),
+        adminEmail: currentUserEmail,
+        caretakerEmails: [],
+        createdAtMillis: now,
+        updatedAtMillis: now,
+      };
+      updateStore((prev) => ({ ...prev, farms: [...prev.farms, newFarm] }));
+      updatePrefs((p) => ({ ...p, selectedFarmId: newFarm.id }));
+      if (firebaseUser) {
+        await saveFarmRemote(firebaseUser.uid, newFarm);
+      }
+    },
+    [currentUserEmail, firebaseUser, isAdmin, updatePrefs, updateStore],
+  );
+
+  const addShepherd = useCallback(
+    async (name: string) => {
+      if (!isAdmin) return;
+      const clean = name.trim();
+      if (!clean) return;
+      if (activeFarm.shepherds.some((sName) => sName.toLowerCase() === clean.toLowerCase())) {
+        return;
+      }
+      const updatedFarm: Farm = {
+        ...activeFarm,
+        shepherds: [...activeFarm.shepherds, clean].slice(0, 30),
+        updatedAtMillis: Date.now(),
+      };
+      updateStore((prev) => ({
+        ...prev,
+        farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
+      }));
+      if (firebaseUser) {
+        await saveFarmRemote(firebaseUser.uid, updatedFarm);
+      }
+    },
+    [activeFarm, firebaseUser, isAdmin, updateStore],
+  );
+
+  const runBackupAndRecord = useCallback(
+    async (nextEntriesForFarm: LedgerEntry[]) => {
+      const nextSummary = computeFarmSummary(activeFarm, nextEntriesForFarm);
+      const res = await performBackup(activeFarm, nextEntriesForFarm, nextSummary, prefs);
+      updatePrefs((p) => ({
+        ...p,
+        approvedEntriesSinceBackup: 0,
+        lastBackupStatus: res.overallSummary,
+      }));
+    },
+    [activeFarm, prefs, updatePrefs],
+  );
+
+  const saveEntry = useCallback(
+    async (draft: EntryDraft): Promise<boolean> => {
+      const isEdit = Boolean(draft.id);
+      if (isEdit && !isAdmin) return false;
+
+      if (!isAdmin && !getCaretakerAllowedCategories().includes(draft.category)) {
+        return false;
+      }
+
+      const now = Date.now();
+      const existing = isEdit ? store.entries.find((e) => e.id === draft.id) : undefined;
+      const approvalStatus = isEdit
+        ? existing?.approvalStatus ?? ApprovalStatus.APPROVED
+        : isAdmin
+          ? ApprovalStatus.APPROVED
+          : ApprovalStatus.PENDING;
+
+      const userLabel =
+        firebaseUser?.displayName?.trim() ||
+        (firebaseUser?.email ? firebaseUser.email.split('@')[0] : '') ||
+        'User';
+
+      const entry: LedgerEntry = {
+        id: draft.id ?? makeCleanId('e'),
+        farmId: activeFarm.id,
+        createdByName: existing?.createdByName ?? (isAdmin ? 'Admin' : userLabel),
+        createdByUid: existing?.createdByUid ?? (firebaseUser?.uid ?? ''),
+        category: draft.category,
+        subCategory: draft.category === EntryCategory.EXPENSE ? draft.subCategory : '',
+        amount: draft.category === EntryCategory.LIVESTOCK_DEATH ? 0 : draft.amount,
+        livestockCount: draft.livestockCount,
+        shepherdName: draft.shepherdName.trim(),
+        title: draft.title.trim(),
+        note: draft.note.trim(),
+        receiptBase64: draft.receiptBase64,
+        entryDateMillis: draft.entryDateMillis,
+        createdAtMillis: existing?.createdAtMillis ?? now,
+        updatedAtMillis: now,
+        approvalStatus,
+        adminNote: existing?.adminNote ?? '',
+        userReply: existing?.userReply ?? '',
+        paymentMethod: draft.paymentMethod,
+        allowedEmails: activeFarm.caretakerEmails ?? [],
+      };
+
+      const nextAllEntries = isEdit
+        ? store.entries.map((e) => (e.id === entry.id ? entry : e))
+        : [entry, ...store.entries];
+
+      updateStore((prev) => ({
+        ...prev,
+        entries: nextAllEntries,
+      }));
+
+      // Auto-add shepherd to farm roster if Admin adds a new shepherd category
+      const isShepherdEntry =
+        entry.category === EntryCategory.SHEPHERD_ADVANCE ||
+        entry.category === EntryCategory.SHEPHERD_ADVANCE_RECOVERY ||
+        entry.category === EntryCategory.SHEPHERD_SALARY;
+
+      if (
+        isAdmin &&
+        isShepherdEntry &&
+        entry.shepherdName &&
+        !activeFarm.shepherds.some(
+          (sh) => sh.toLowerCase() === entry.shepherdName.toLowerCase(),
+        )
+      ) {
+        const updatedFarm: Farm = {
+          ...activeFarm,
+          shepherds: [...activeFarm.shepherds, entry.shepherdName].slice(0, 30),
+          updatedAtMillis: now,
+        };
+        updateStore((prev) => ({
+          ...prev,
+          farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
+        }));
+        if (firebaseUser) {
+          await saveFarmRemote(firebaseUser.uid, updatedFarm);
+        }
+      }
+
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await saveEntryRemote(activeFarmOwnerId, entry, {
+          isCaretakerAction: !isAdmin,
+        });
+      }
+
+      if (!isEdit && !isAdmin) {
+        await createNotification({
+          entry,
+          type: NotificationType.NEW_ENTRY,
+          message:
+            entry.amount > 0
+              ? `${formatPKR(entry.amount, s.currencyPrefix)}${entry.note ? ` · ${entry.note}` : ''}`
+              : entry.note,
+          recipientRole: 'ADMIN',
+          actorRole: 'USER',
+        });
+      }
+
+      if (!isEdit && approvalStatus === ApprovalStatus.APPROVED) {
+        const nextCounter = prefs.approvedEntriesSinceBackup + 1;
+        if (nextCounter >= 5) {
+          showToast(s.autoBackupTriggeredMsg);
+          const nextFarmEntries = nextAllEntries.filter((e) => e.farmId === activeFarm.id);
+          await runBackupAndRecord(nextFarmEntries);
+        } else {
+          updatePrefs((p) => ({ ...p, approvedEntriesSinceBackup: nextCounter }));
+          showToast(s.entrySavedMessage);
+        }
+      } else {
+        showToast(isAdmin ? s.entrySavedMessage : s.entryPendingMsg);
+      }
+
+      return true;
+    },
+    [
+      activeFarm,
+      activeFarmOwnerId,
+      createNotification,
+      firebaseUser,
+      isAdmin,
+      prefs.approvedEntriesSinceBackup,
+      runBackupAndRecord,
+      s.autoBackupTriggeredMsg,
+      s.currencyPrefix,
+      s.entryPendingMsg,
+      s.entrySavedMessage,
+      showToast,
+      store.entries,
+      updatePrefs,
+      updateStore,
+    ],
+  );
+
+  const deleteEntry = useCallback(
+    async (entryId: string) => {
+      if (!isAdmin) return;
+      updateStore((prev) => ({
+        ...prev,
+        entries: prev.entries.filter((e) => e.id !== entryId),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await deleteEntryRemote(activeFarmOwnerId, activeFarm.id, entryId);
+      }
+    },
+    [activeFarm.id, activeFarmOwnerId, firebaseUser, isAdmin, updateStore],
+  );
+
+  const approveEntry = useCallback(
+    async (entryId: string, adminNote = '') => {
+      if (!isAdmin) return;
+      const target = store.entries.find((e) => e.id === entryId);
+      if (!target) return;
+      const cleanNote = adminNote.trim().slice(0, 400);
+      const updated: LedgerEntry = {
+        ...target,
+        approvalStatus: ApprovalStatus.APPROVED,
+        adminNote: cleanNote || target.adminNote,
+        allowedEmails: activeFarm.caretakerEmails ?? target.allowedEmails ?? [],
+        updatedAtMillis: Date.now(),
+      };
+      const nextAll = store.entries.map((e) => (e.id === entryId ? updated : e));
+      updateStore((prev) => ({ ...prev, entries: nextAll }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await saveEntryRemote(activeFarmOwnerId, updated);
+      }
+      await createNotification({
+        entry: updated,
+        type: NotificationType.APPROVED,
+        message: cleanNote,
+        recipientRole: 'USER',
+        actorRole: 'ADMIN',
+      });
+      const nextCounter = prefs.approvedEntriesSinceBackup + 1;
+      if (nextCounter >= 5) {
+        showToast(s.autoBackupTriggeredMsg);
+        await runBackupAndRecord(nextAll.filter((e) => e.farmId === activeFarm.id));
+      } else {
+        updatePrefs((p) => ({ ...p, approvedEntriesSinceBackup: nextCounter }));
+        showToast(s.entryApprovedMsg);
+      }
+    },
+    [
+      activeFarm.caretakerEmails,
+      activeFarm.id,
+      activeFarmOwnerId,
+      createNotification,
+      firebaseUser,
+      isAdmin,
+      prefs.approvedEntriesSinceBackup,
+      runBackupAndRecord,
+      s.autoBackupTriggeredMsg,
+      s.entryApprovedMsg,
+      showToast,
+      store.entries,
+      updatePrefs,
+      updateStore,
+    ],
+  );
+
+  const rejectEntry = useCallback(
+    async (entryId: string, reason = '') => {
+      if (!isAdmin) return;
+      const target = store.entries.find((e) => e.id === entryId);
+      if (!target) return;
+      const cleanReason = reason.trim().slice(0, 400);
+      const updated: LedgerEntry = {
+        ...target,
+        approvalStatus: ApprovalStatus.REJECTED,
+        adminNote: cleanReason,
+        allowedEmails: activeFarm.caretakerEmails ?? target.allowedEmails ?? [],
+        updatedAtMillis: Date.now(),
+      };
+      updateStore((prev) => ({
+        ...prev,
+        entries: prev.entries.map((e) => (e.id === entryId ? updated : e)),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await saveEntryRemote(activeFarmOwnerId, updated);
+      }
+      await createNotification({
+        entry: updated,
+        type: NotificationType.REJECTED,
+        message: cleanReason,
+        recipientRole: 'USER',
+        actorRole: 'ADMIN',
+      });
+      showToast(s.entryRejectedMsg);
+    },
+    [
+      activeFarm.caretakerEmails,
+      activeFarmOwnerId,
+      createNotification,
+      firebaseUser,
+      isAdmin,
+      s.entryRejectedMsg,
+      showToast,
+      store.entries,
+      updateStore,
+    ],
+  );
+
+  const askQuestionOnEntry = useCallback(
+    async (entryId: string, questionText: string): Promise<boolean> => {
+      if (!isAdmin) return false;
+      const cleanQuestion = questionText.trim().slice(0, 400);
+      if (!cleanQuestion) return false;
+      const target = store.entries.find((e) => e.id === entryId);
+      if (!target) return false;
+      const updated: LedgerEntry = {
+        ...target,
+        approvalStatus: ApprovalStatus.QUESTION,
+        adminNote: cleanQuestion,
+        allowedEmails: activeFarm.caretakerEmails ?? target.allowedEmails ?? [],
+        updatedAtMillis: Date.now(),
+      };
+      updateStore((prev) => ({
+        ...prev,
+        entries: prev.entries.map((e) => (e.id === entryId ? updated : e)),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await saveEntryRemote(activeFarmOwnerId, updated);
+      }
+      await createNotification({
+        entry: updated,
+        type: NotificationType.QUESTION,
+        message: cleanQuestion,
+        recipientRole: 'USER',
+        actorRole: 'ADMIN',
+      });
+      showToast(s.entryQuestionSentMsg);
+      return true;
+    },
+    [
+      activeFarm.caretakerEmails,
+      activeFarmOwnerId,
+      createNotification,
+      firebaseUser,
+      isAdmin,
+      s.entryQuestionSentMsg,
+      showToast,
+      store.entries,
+      updateStore,
+    ],
+  );
+
+  const replyToQuestionEntry = useCallback(
+    async (
+      entryId: string,
+      replyText: string,
+      updatedDraft?: Partial<EntryDraft>,
+    ): Promise<boolean> => {
+      const cleanReply = replyText.trim().slice(0, 400);
+      if (!cleanReply) return false;
+      const target = store.entries.find((e) => e.id === entryId);
+      if (!target) return false;
+      if (target.approvalStatus !== ApprovalStatus.QUESTION && !isAdmin) {
+        return false;
+      }
+
+      const updated: LedgerEntry = {
+        ...target,
+        title: updatedDraft?.title?.trim() || target.title,
+        amount:
+          updatedDraft?.amount !== undefined && Number.isFinite(updatedDraft.amount)
+            ? updatedDraft.amount
+            : target.amount,
+        note: updatedDraft?.note !== undefined ? updatedDraft.note.trim() : target.note,
+        receiptBase64:
+          updatedDraft?.receiptBase64 !== undefined
+            ? updatedDraft.receiptBase64
+            : target.receiptBase64,
+        userReply: cleanReply,
+        approvalStatus: ApprovalStatus.PENDING,
+        updatedAtMillis: Date.now(),
+      };
+      updateStore((prev) => ({
+        ...prev,
+        entries: prev.entries.map((e) => (e.id === entryId ? updated : e)),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await saveEntryRemote(activeFarmOwnerId, updated, {
+          isCaretakerAction: !isAdmin,
+        });
+      }
+      await createNotification({
+        entry: updated,
+        type: NotificationType.USER_REPLY,
+        message: cleanReply,
+        recipientRole: 'ADMIN',
+        actorRole: 'USER',
+      });
+      showToast(s.entryResubmittedMsg);
+      return true;
+    },
+    [
+      activeFarmOwnerId,
+      createNotification,
+      firebaseUser,
+      isAdmin,
+      s.entryResubmittedMsg,
+      showToast,
+      store.entries,
+      updateStore,
+    ],
+  );
+
+  const submitComment = useCallback(
+    async (entryId: string | null, commentText: string) => {
+      const clean = commentText.trim();
+      if (!clean) return;
+      const linked = entryId ? store.entries.find((e) => e.id === entryId) : null;
+      const now = Date.now();
+      const comment: ReportComment = {
+        id: makeCleanId('c'),
+        farmId: activeFarm.id,
+        entryId: linked?.id ?? null,
+        entryTitleSnapshot: linked?.title ?? '',
+        authorRole: isAdmin ? 'Admin' : 'Caretaker',
+        commentText: clean,
+        status: CommentStatus.OPEN,
+        adminResponse: '',
+        allowedEmails: activeFarm.caretakerEmails ?? [],
+        createdAtMillis: now,
+        updatedAtMillis: now,
+      };
+      updateStore((prev) => ({
+        ...prev,
+        comments: [comment, ...prev.comments],
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await saveCommentRemote(activeFarmOwnerId, comment);
+      }
+      showToast(s.commentSubmittedMsg);
+    },
+    [
+      activeFarm.caretakerEmails,
+      activeFarm.id,
+      activeFarmOwnerId,
+      firebaseUser,
+      isAdmin,
+      s.commentSubmittedMsg,
+      showToast,
+      store.entries,
+      updateStore,
+    ],
+  );
+
+  const resolveComment = useCallback(
+    async (commentId: string, adminResponse: string) => {
+      if (!isAdmin) return;
+      const target = store.comments.find((c) => c.id === commentId);
+      if (!target) return;
+      const updated: ReportComment = {
+        ...target,
+        status: CommentStatus.RESOLVED,
+        adminResponse: adminResponse.trim(),
+        allowedEmails: activeFarm.caretakerEmails ?? target.allowedEmails ?? [],
+        updatedAtMillis: Date.now(),
+      };
+      updateStore((prev) => ({
+        ...prev,
+        comments: prev.comments.map((c) => (c.id === commentId ? updated : c)),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await saveCommentRemote(activeFarmOwnerId, updated);
+      }
+      showToast(s.commentResolvedMsg);
+    },
+    [
+      activeFarm.caretakerEmails,
+      activeFarmOwnerId,
+      firebaseUser,
+      isAdmin,
+      s.commentResolvedMsg,
+      showToast,
+      store.comments,
+      updateStore,
+    ],
+  );
+
+  const deleteComment = useCallback(
+    async (commentId: string) => {
+      if (!isAdmin) return;
+      updateStore((prev) => ({
+        ...prev,
+        comments: prev.comments.filter((c) => c.id !== commentId),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        await deleteCommentRemote(activeFarmOwnerId, activeFarm.id, commentId);
+      }
+    },
+    [activeFarm.id, activeFarmOwnerId, firebaseUser, isAdmin, updateStore],
+  );
+
+  const saveBudgetCaps = useCallback(
+    (feedCap: number, medVetCap: number, thresholdPercent: number) => {
+      if (!isAdmin) return;
+      updatePrefs((p) => ({
+        ...p,
+        feedMonthlyBudget: Math.max(0, feedCap),
+        medVetMonthlyBudget: Math.max(0, medVetCap),
+        budgetAlertThresholdPercent: thresholdPercent,
+      }));
+      showToast(s.budgetSavedMsg);
+    },
+    [isAdmin, s.budgetSavedMsg, showToast, updatePrefs],
+  );
+
+  const saveBackupConfig = useCallback(
+    (
+      googleSheetWebhookUrl: string,
+      siaEndpointUrl: string,
+      siaBucket: string,
+      siaAuthToken: string,
+      updateSourceUrl: string,
+    ) => {
+      if (!isAdmin) return;
+      updatePrefs((p) => ({
+        ...p,
+        googleSheetWebhookUrl: googleSheetWebhookUrl.trim(),
+        siaEndpointUrl: siaEndpointUrl.trim(),
+        siaBucket: siaBucket.trim() || 'flockledger',
+        siaAuthToken: siaAuthToken.trim(),
+        updateSourceUrl: updateSourceUrl.trim(),
+      }));
+    },
+    [isAdmin, updatePrefs],
+  );
+
+  const triggerManualBackup = useCallback(async () => {
+    if (!isAdmin) return;
+    await runBackupAndRecord(farmEntries);
+    showToast(s.autoSafetyBackupSavedMsg);
+  }, [farmEntries, isAdmin, runBackupAndRecord, s.autoSafetyBackupSavedMsg, showToast]);
+
+  const exportCsv = useCallback(() => {
+    exportCsvFile(activeFarm, farmEntries);
+  }, [activeFarm, farmEntries]);
+
+  const exportSafetyJson = useCallback(() => {
+    downloadFullSafetyBackup(store.farms, store.entries);
+    showToast(s.autoSafetyBackupSavedMsg);
+  }, [s.autoSafetyBackupSavedMsg, showToast, store.entries, store.farms]);
+
+  const restoreSafetyJson = useCallback(
+    async (rawJson: string): Promise<boolean> => {
+      if (!isAdmin) return false;
+      try {
+        const { farms: restoredFarms, entries: restoredEntries } =
+          parseFullSafetyBackupJson(rawJson);
+
+        const farmMap = new Map(store.farms.map((f) => [f.id, f]));
+        for (const rf of restoredFarms) {
+          const existing = farmMap.get(rf.id);
+          if (!existing || rf.updatedAtMillis >= existing.updatedAtMillis) {
+            farmMap.set(rf.id, {
+              ...rf,
+              ownerId: firebaseUser?.uid ?? rf.ownerId,
+              adminEmail: rf.adminEmail ?? currentUserEmail,
+              caretakerEmails: rf.caretakerEmails ?? [],
+            });
+          }
+        }
+
+        const entryMap = new Map(store.entries.map((e) => [e.id, e]));
+        for (const re of restoredEntries) {
+          const existing = entryMap.get(re.id);
+          if (!existing || re.updatedAtMillis >= existing.updatedAtMillis) {
+            entryMap.set(re.id, {
+              ...re,
+              createdByUid: re.createdByUid ?? '',
+              adminNote: re.adminNote ?? '',
+              userReply: re.userReply ?? '',
+              allowedEmails: re.allowedEmails ?? [],
+            });
+          }
+        }
+
+        const nextFarms = Array.from(farmMap.values());
+        const nextEntries = Array.from(entryMap.values()).sort(
+          (a, b) => b.entryDateMillis - a.entryDateMillis,
+        );
+
+        updateStore((prev) => ({
+          ...prev,
+          farms: nextFarms,
+          entries: nextEntries,
+        }));
+
+        if (restoredFarms[0]) {
+          updatePrefs((p) => ({ ...p, selectedFarmId: restoredFarms[0].id }));
+        }
+
+        if (firebaseUser) {
+          for (const f of nextFarms) {
+            await saveFarmRemote(firebaseUser.uid, f);
+          }
+          for (const e of restoredEntries) {
+            await saveEntryRemote(firebaseUser.uid, {
+              ...e,
+              createdByUid: e.createdByUid ?? firebaseUser.uid,
+              adminNote: e.adminNote ?? '',
+              userReply: e.userReply ?? '',
+              allowedEmails: e.allowedEmails ?? [],
+            });
+          }
+        }
+
+        showToast(
+          s.restoreSuccessMsg
+            .replace('%d', String(restoredFarms.length))
+            .replace('%d', String(restoredEntries.length)),
+        );
+        return true;
+      } catch {
+        showToast(s.restoreFailedMsg);
+        return false;
+      }
+    },
+    [
+      currentUserEmail,
+      firebaseUser,
+      isAdmin,
+      s.restoreFailedMsg,
+      s.restoreSuccessMsg,
+      showToast,
+      store.entries,
+      store.farms,
+      updatePrefs,
+      updateStore,
+    ],
+  );
+
+  const runUpdateCheck = useCallback(async () => {
+    const upd = await checkAppUpdate(prefs.updateSourceUrl);
+    if (upd) {
+      setAvailableUpdate(upd);
+    } else {
+      showToast(s.noUpdateAvailableMsg);
+    }
+  }, [prefs.updateSourceUrl, s.noUpdateAvailableMsg, showToast]);
+
+  const dismissUpdate = useCallback(() => {
+    setAvailableUpdate(null);
+  }, []);
+
+  const buildSheepCountReportText = useCallback((rec: SheepCountRecord): string => {
+    const diff = rec.variance > 0 ? `+${rec.variance}` : String(rec.variance);
+    return [
+      'FlockLedger - Sheep Count Record',
+      '================================',
+      `Farm: ${rec.farmName}`,
+      `Date & Time: ${new Date(rec.timestampMillis).toLocaleString()}`,
+      `Counted Sheep: ${rec.countedSheep}`,
+      `Book Flock Count: ${rec.expectedFlock}`,
+      `Difference (Counted - Book): ${diff}`,
+      `Photo Markers Dropped: ${rec.markers.length}`,
+      `Photo Attached: ${rec.photoDataUrl ? 'YES' : 'NO'}`,
+      `Note: ${rec.note || '-'}`,
+    ].join('\n');
+  }, []);
+
+  const downloadSheepCountText = useCallback(
+    (record: SheepCountRecord) => {
+      const content = buildSheepCountReportText(record);
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = record.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+    [buildSheepCountReportText],
+  );
+
+  const saveSheepCountRecord = useCallback(
+    (params: {
+      countedSheep: number;
+      note: string;
+      photoDataUrl: string | null;
+      markers: SheepMarker[];
+    }): SheepCountRecord => {
+      const now = Date.now();
+      const d = new Date(now);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
+      const record: SheepCountRecord = {
+        id: makeCleanId('cnt'),
+        farmId: activeFarm.id,
+        farmName: activeFarm.name,
+        countedSheep: params.countedSheep,
+        expectedFlock: summary.currentFlockCount,
+        variance: params.countedSheep - summary.currentFlockCount,
+        note: params.note.trim(),
+        photoDataUrl: params.photoDataUrl,
+        markers: params.markers,
+        timestampMillis: now,
+        fileName: `SheepCount_${stamp}.txt`,
+      };
+      const next = [record, ...sheepCounts].slice(0, 30);
+      setSheepCounts(next);
+      saveSheepCounts(next);
+      downloadSheepCountText(record);
+      showToast(s.counterSavedToast);
+      return record;
+    },
+    [
+      activeFarm.id,
+      activeFarm.name,
+      downloadSheepCountText,
+      s.counterSavedToast,
+      sheepCounts,
+      showToast,
+      summary.currentFlockCount,
+    ],
+  );
+
+  const value: FlockContextValue = {
+    authReady,
+    firebaseUser,
+    isSigningIn,
+    isSyncing,
+    authError,
+    prefs,
+    s,
+    isRtl,
+    hasPinsConfigured,
+    unlockedRole,
+    isAdmin,
+    isInvitedUserOnly,
+    canUnlockAdmin,
+    activeRoute,
+    setActiveRoute,
+    farms: store.farms,
+    activeFarm,
+    entries: farmEntries,
+    allEntries: store.entries,
+    comments: farmComments,
+    notifications: roleNotifications,
+    unreadNotificationCount,
+    sheepCounts: farmSheepCounts,
+    summary,
+    monthlyBudgetStatus,
+    toastMessage,
+    clearToast,
+    showToast,
+    availableUpdate,
+    dismissUpdate,
+    signInWithGoogle,
+    continueOffline,
+    signOutGoogle,
+    syncNow,
+    toggleLanguage,
+    toggleTheme,
+    setupPins,
+    unlockWithPin,
+    lockWorkspace,
+    changePins,
+    selectFarm,
+    updateFarm,
+    createFarm,
+    addShepherd,
+    saveEntry,
+    deleteEntry,
+    approveEntry,
+    rejectEntry,
+    askQuestionOnEntry,
+    replyToQuestionEntry,
+    markNotificationRead,
+    markAllNotificationsRead,
+    submitComment,
+    resolveComment,
+    deleteComment,
+    saveBudgetCaps,
+    saveBackupConfig,
+    triggerManualBackup,
+    exportCsv,
+    exportSafetyJson,
+    restoreSafetyJson,
+    runUpdateCheck,
+    saveSheepCountRecord,
+    downloadSheepCountText,
+  };
+
+  return <FlockContext.Provider value={value}>{children}</FlockContext.Provider>;
+};
+
+export function useFlock(): FlockContextValue {
+  const ctx = useContext(FlockContext);
+  if (!ctx) throw new Error('useFlock must be used inside FlockProvider');
+  return ctx;
+}

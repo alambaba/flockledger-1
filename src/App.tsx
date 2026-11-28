@@ -1,0 +1,685 @@
+import React, { useState } from 'react';
+import {
+  ArrowLeftRight,
+  Bell,
+  Calculator,
+  Cloud,
+  CloudOff,
+  CloudUpload,
+  FileText,
+  Globe,
+  HardDrive,
+  Home,
+  KeyRound,
+  Landmark,
+  LayoutList,
+  Lock,
+  LogOut,
+  Menu,
+  Moon,
+  PieChart,
+  Plus,
+  RefreshCw,
+  Settings,
+  SlidersHorizontal,
+  Stethoscope,
+  Sun,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  AdminReviewDialog,
+  AdminReviewMode,
+  NotificationsModal,
+  UserReplyDialog,
+} from './components/ApprovalAndNotificationModals';
+import {
+  GoogleSignInScreen,
+  PinSetupScreen,
+  PinUnlockScreen,
+} from './components/AuthAndPinScreens';
+import {
+  EntryEditorDialog,
+  EntryModalSeed,
+  ReceiptViewerDialog,
+} from './components/EntryModals';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import {
+  BackupSettingsDialog,
+  ChangePinsDialog,
+  FarmSettingsDialog,
+  MonthlyBudgetDialog,
+  StorageInfoDialog,
+} from './components/SettingsModals';
+import { FlockProvider, USER_ALLOWED_ROUTES, useFlock } from './context/FlockContext';
+import { FundflowScreen } from './pages/FundflowScreen';
+import { ReportsScreen } from './pages/ReportsScreen';
+import {
+  BudgetScreen,
+  LedgerScreen,
+  LoansScreen,
+  MedicalScreen,
+  SalariesScreen,
+  TradeScreen,
+} from './pages/SectionScreens';
+import { SheepCounterScreen } from './pages/SheepCounterScreen';
+import { AppLanguage, AppRoute, EntryCategory, LedgerEntry } from './types/farm';
+
+const AppContent: React.FC = () => {
+  const {
+    authReady,
+    firebaseUser,
+    isSyncing,
+    prefs,
+    s,
+    hasPinsConfigured,
+    unlockedRole,
+    isAdmin,
+    isInvitedUserOnly,
+    unreadNotificationCount,
+    activeRoute,
+    setActiveRoute,
+    activeFarm,
+    toastMessage,
+    clearToast,
+    availableUpdate,
+    dismissUpdate,
+    toggleLanguage,
+    toggleTheme,
+    lockWorkspace,
+    syncNow,
+    signInWithGoogle,
+    signOutGoogle,
+  } = useFlock();
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [entryModalSeed, setEntryModalSeed] = useState<EntryModalSeed | null>(null);
+  const [viewingReceipt, setViewingReceipt] = useState<string | null>(null);
+  const [showFarmModal, setShowFarmModal] = useState(false);
+  const [showBackupModal, setShowBackupModal] = useState(false);
+  const [showBudgetModal, setShowBudgetModal] = useState(false);
+  const [showPinsModal, setShowPinsModal] = useState(false);
+  const [showStorageModal, setShowStorageModal] = useState(false);
+  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+  const [reviewState, setReviewState] = useState<{
+    entry: LedgerEntry;
+    mode: AdminReviewMode;
+  } | null>(null);
+  const [replyEntry, setReplyEntry] = useState<LedgerEntry | null>(null);
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--ink)]">
+        <p className="text-sm font-semibold text-[var(--muted)]">{s.loadingText}</p>
+      </div>
+    );
+  }
+
+  if (!firebaseUser && !prefs.offlineContinueEnabled) {
+    return <GoogleSignInScreen />;
+  }
+
+  if (!isInvitedUserOnly && !hasPinsConfigured) {
+    return <PinSetupScreen />;
+  }
+
+  if (!isInvitedUserOnly && !unlockedRole) {
+    return <PinUnlockScreen />;
+  }
+
+  const allNavItems: { route: AppRoute; label: string; icon: React.ReactNode }[] = [
+    { route: 'fundflow', label: s.navFundflow, icon: <Home className="w-4 h-4" /> },
+    { route: 'ledger', label: s.navLedger, icon: <LayoutList className="w-4 h-4" /> },
+    { route: 'trade', label: s.navTrade, icon: <ArrowLeftRight className="w-4 h-4" /> },
+    { route: 'salaries', label: s.navSalaries, icon: <Users className="w-4 h-4" /> },
+    { route: 'medical', label: s.navMedical, icon: <Stethoscope className="w-4 h-4" /> },
+    { route: 'budget', label: s.navBudget, icon: <PieChart className="w-4 h-4" /> },
+    { route: 'loans', label: s.navLoans, icon: <Landmark className="w-4 h-4" /> },
+    { route: 'reports', label: s.navReports, icon: <FileText className="w-4 h-4" /> },
+    { route: 'counter', label: s.navCounter, icon: <Calculator className="w-4 h-4" /> },
+  ];
+
+  const navItems = isAdmin
+    ? allNavItems
+    : allNavItems.filter((item) => USER_ALLOWED_ROUTES.includes(item.route));
+
+  const bottomNavRoutes: AppRoute[] = isAdmin
+    ? ['fundflow', 'ledger', 'trade', 'salaries', 'reports']
+    : ['fundflow', 'ledger', 'reports', 'counter'];
+
+  const handleReviewEntry = (entry: LedgerEntry, mode: AdminReviewMode) => {
+    if (!isAdmin) return;
+    setReviewState({ entry, mode });
+  };
+
+  const handleReplyQuestion = (entry: LedgerEntry) => {
+    if (isAdmin) return;
+    setReplyEntry(entry);
+  };
+
+  const renderPage = () => {
+    const safeRoute: AppRoute =
+      !isAdmin && !USER_ALLOWED_ROUTES.includes(activeRoute) ? 'fundflow' : activeRoute;
+
+    switch (safeRoute) {
+      case 'fundflow':
+        return (
+          <FundflowScreen
+            onOpenEntryModal={setEntryModalSeed}
+            onViewReceipt={setViewingReceipt}
+            onOpenBudgetDialog={() => setShowBudgetModal(true)}
+            onOpenBackupDialog={() => setShowBackupModal(true)}
+            onReviewEntry={handleReviewEntry}
+            onReplyQuestion={handleReplyQuestion}
+            onOpenNotifications={() => setShowNotificationsModal(true)}
+          />
+        );
+      case 'ledger':
+        return (
+          <LedgerScreen
+            onOpenEntryModal={setEntryModalSeed}
+            onViewReceipt={setViewingReceipt}
+            onReviewEntry={handleReviewEntry}
+            onReplyQuestion={handleReplyQuestion}
+          />
+        );
+      case 'trade':
+        return (
+          <TradeScreen
+            onOpenEntryModal={setEntryModalSeed}
+            onViewReceipt={setViewingReceipt}
+            onReviewEntry={handleReviewEntry}
+            onReplyQuestion={handleReplyQuestion}
+          />
+        );
+      case 'salaries':
+        return (
+          <SalariesScreen
+            onOpenEntryModal={setEntryModalSeed}
+            onViewReceipt={setViewingReceipt}
+            onReviewEntry={handleReviewEntry}
+            onReplyQuestion={handleReplyQuestion}
+          />
+        );
+      case 'medical':
+        return (
+          <MedicalScreen
+            onOpenEntryModal={setEntryModalSeed}
+            onViewReceipt={setViewingReceipt}
+            onReviewEntry={handleReviewEntry}
+            onReplyQuestion={handleReplyQuestion}
+          />
+        );
+      case 'budget':
+        return (
+          <BudgetScreen
+            onOpenEntryModal={setEntryModalSeed}
+            onViewReceipt={setViewingReceipt}
+            onOpenBudgetDialog={() => setShowBudgetModal(true)}
+            onReviewEntry={handleReviewEntry}
+            onReplyQuestion={handleReplyQuestion}
+          />
+        );
+      case 'loans':
+        return (
+          <LoansScreen
+            onOpenEntryModal={setEntryModalSeed}
+            onViewReceipt={setViewingReceipt}
+            onReviewEntry={handleReviewEntry}
+            onReplyQuestion={handleReplyQuestion}
+          />
+        );
+      case 'reports':
+        return (
+          <ReportsScreen
+            onOpenEntryModal={setEntryModalSeed}
+            onViewReceipt={setViewingReceipt}
+            onReviewEntry={handleReviewEntry}
+            onReplyQuestion={handleReplyQuestion}
+          />
+        );
+      case 'counter':
+        return <SheepCounterScreen />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col">
+      {/* Top App Bar */}
+      <header className="no-print sticky top-0 z-30 border-b border-[var(--outline)] bg-[var(--surface)]/95 backdrop-blur-xs px-4 py-3">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="md:hidden p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer"
+              aria-label={s.menuTitle}
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <img
+              src="/flock_icon_art.png"
+              alt={s.appTitle}
+              className="w-8 h-8 rounded-xl object-cover border border-[var(--outline)] shrink-0"
+            />
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-bold truncate leading-tight">
+                {s.appTitle}
+              </h1>
+              <p className="text-[11px] text-[var(--muted)] truncate">
+                {activeFarm.name} · {isAdmin ? s.adminSideTitle : s.userSideTitle}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowNotificationsModal(true)}
+              title={s.notificationsTitle}
+              className="relative p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)]"
+              aria-label={s.notificationsTitle}
+            >
+              <Bell className="w-4 h-4" />
+              {unreadNotificationCount > 0 && (
+                <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                </span>
+              )}
+            </button>
+
+            {firebaseUser ? (
+              <button
+                type="button"
+                onClick={syncNow}
+                disabled={isSyncing}
+                title={s.firebaseSyncMenu}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+              >
+                {isSyncing ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--emerald)]" />
+                ) : (
+                  <Cloud className="w-3.5 h-3.5 text-[var(--emerald)]" />
+                )}
+                <span className="hidden sm:inline">
+                  {isSyncing ? s.cloudSyncingStatus : s.cloudSyncedStatus}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={signInWithGoogle}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+              >
+                <CloudOff className="w-3.5 h-3.5 text-[var(--muted)]" />
+                <span className="hidden sm:inline">{s.signInCloudAction}</span>
+              </button>
+            )}
+
+            {!isInvitedUserOnly && (
+              <button
+                type="button"
+                onClick={lockWorkspace}
+                title={s.switchUserLock}
+                className="p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)]"
+                aria-label={s.switchUserLock}
+              >
+                <Lock className="w-4 h-4" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-bold cursor-pointer hover:bg-[var(--card-hi)]"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>{prefs.language === AppLanguage.SINDHI ? 'EN' : 'سنڌي'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)]"
+              aria-label={s.themeLabel}
+            >
+              {prefs.isDarkTheme ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content + Desktop Sidebar */}
+      <div className="flex-1 max-w-7xl w-full mx-auto flex">
+        <aside className="no-print hidden md:flex flex-col w-60 shrink-0 border-e border-[var(--outline)] bg-[var(--surface)] p-3 justify-between">
+          <nav className="space-y-1">
+            {navItems.map((item) => {
+              const active = activeRoute === item.route;
+              return (
+                <button
+                  key={item.route}
+                  type="button"
+                  onClick={() => setActiveRoute(item.route)}
+                  className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    active
+                      ? 'bg-[var(--emerald-container)] text-[var(--on-emerald-container)] font-bold'
+                      : 'text-[var(--ink)] hover:bg-[var(--card)]'
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="space-y-1 border-t border-[var(--outline)] pt-3">
+            {isAdmin && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowFarmModal(true)}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                >
+                  <Settings className="w-4 h-4 text-[var(--muted)]" />
+                  <span>{s.farmTeamMenu}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBudgetModal(true)}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-4 h-4 text-[var(--muted)]" />
+                  <span>{s.monthlyBudgetsMenu}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBackupModal(true)}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                >
+                  <CloudUpload className="w-4 h-4 text-[var(--muted)]" />
+                  <span className="truncate">
+                    {s.autoBackupCounter.replace(
+                      '%d',
+                      String(prefs.approvedEntriesSinceBackup),
+                    )}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPinsModal(true)}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                >
+                  <KeyRound className="w-4 h-4 text-[var(--muted)]" />
+                  <span>{s.changePinsMenu}</span>
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowStorageModal(true)}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+            >
+              <HardDrive className="w-4 h-4 text-[var(--muted)]" />
+              <span>{s.storageInfoMenu}</span>
+            </button>
+            {firebaseUser && (
+              <button
+                type="button"
+                onClick={signOutGoogle}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>{s.firebaseSignOutAction}</span>
+              </button>
+            )}
+          </div>
+        </aside>
+
+        <main className="flex-1 min-w-0 p-4 sm:p-6 pb-24 md:pb-10">
+          {availableUpdate && (
+            <div className="no-print mb-4 rounded-2xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <p className="font-bold">
+                  {s.updateAvailableTitle.replace('%s', availableUpdate.versionName)}
+                </p>
+                {availableUpdate.releaseNotes && (
+                  <p className="opacity-85">{availableUpdate.releaseNotes}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={availableUpdate.downloadUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold"
+                >
+                  {s.updateDownloadButton}
+                </a>
+                <button
+                  type="button"
+                  onClick={dismissUpdate}
+                  className="px-2.5 py-1.5 rounded-xl border border-current/25 font-semibold cursor-pointer"
+                >
+                  {s.dismissAction}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {renderPage()}
+        </main>
+      </div>
+
+      {/* Mobile Slide-Over Drawer */}
+      {drawerOpen && (
+        <div
+          className="no-print fixed inset-0 z-50 bg-black/50 md:hidden flex"
+          onClick={() => setDrawerOpen(false)}
+        >
+          <div
+            className="w-72 max-w-[85vw] bg-[var(--surface)] h-full p-4 flex flex-col justify-between overflow-y-auto border-e border-[var(--outline)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-[var(--outline)] pb-3">
+                <span className="font-bold text-sm">{s.menuTitle}</span>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-[var(--card)] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                {navItems.map((item) => (
+                  <button
+                    key={item.route}
+                    type="button"
+                    onClick={() => {
+                      setActiveRoute(item.route);
+                      setDrawerOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold cursor-pointer ${
+                      activeRoute === item.route
+                        ? 'bg-[var(--emerald-container)] text-[var(--on-emerald-container)] font-bold'
+                        : 'hover:bg-[var(--card)]'
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="border-t border-[var(--outline)] pt-3 space-y-1">
+                {isAdmin && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerOpen(false);
+                        setShowFarmModal(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                    >
+                      <Settings className="w-4 h-4" />
+                      <span>{s.farmTeamMenu}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerOpen(false);
+                        setShowBudgetModal(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                    >
+                      <SlidersHorizontal className="w-4 h-4" />
+                      <span>{s.monthlyBudgetsMenu}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerOpen(false);
+                        setShowBackupModal(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                    >
+                      <CloudUpload className="w-4 h-4" />
+                      <span>{s.backupSettingsMenu}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerOpen(false);
+                        setShowPinsModal(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                    >
+                      <KeyRound className="w-4 h-4" />
+                      <span>{s.changePinsMenu}</span>
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    setShowStorageModal(true);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                >
+                  <HardDrive className="w-4 h-4" />
+                  <span>{s.storageInfoMenu}</span>
+                </button>
+              </div>
+            </div>
+
+            {firebaseUser && (
+              <button
+                type="button"
+                onClick={signOutGoogle}
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>{s.firebaseSignOutAction}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        className={`no-print md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--outline)] bg-[var(--surface)]/95 backdrop-blur-xs grid ${
+          isAdmin ? 'grid-cols-5' : 'grid-cols-4'
+        }`}
+      >
+        {navItems
+          .filter((item) => bottomNavRoutes.includes(item.route))
+          .map((item) => {
+            const active = activeRoute === item.route;
+            return (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => setActiveRoute(item.route)}
+                className={`py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] font-semibold cursor-pointer ${
+                  active ? 'text-[var(--emerald)] font-bold' : 'text-[var(--muted)]'
+                }`}
+              >
+                {item.icon}
+                <span className="truncate max-w-[60px]">{item.label}</span>
+              </button>
+            );
+          })}
+      </nav>
+
+      {/* Floating Quick-Add Button */}
+      <button
+        type="button"
+        onClick={() => setEntryModalSeed({ initialCategory: EntryCategory.EXPENSE })}
+        className="no-print fixed bottom-20 md:bottom-6 end-5 z-40 w-14 h-14 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] shadow-lg flex items-center justify-center cursor-pointer hover:opacity-95 transition"
+        aria-label={s.addEntryTitle}
+      >
+        <Plus className="w-6 h-6" />
+      </button>
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div
+          onClick={clearToast}
+          className="no-print fixed bottom-36 md:bottom-24 inset-x-4 max-w-md mx-auto z-50 rounded-2xl bg-[var(--ink)] text-[var(--bg)] px-4 py-3 text-xs font-semibold shadow-lg text-center cursor-pointer"
+        >
+          {toastMessage}
+        </div>
+      )}
+
+      {/* Modals */}
+      {entryModalSeed && (
+        <EntryEditorDialog seed={entryModalSeed} onClose={() => setEntryModalSeed(null)} />
+      )}
+      {viewingReceipt && (
+        <ReceiptViewerDialog
+          receiptBase64={viewingReceipt}
+          onClose={() => setViewingReceipt(null)}
+        />
+      )}
+      {showFarmModal && <FarmSettingsDialog onClose={() => setShowFarmModal(false)} />}
+      {showBackupModal && <BackupSettingsDialog onClose={() => setShowBackupModal(false)} />}
+      {showBudgetModal && <MonthlyBudgetDialog onClose={() => setShowBudgetModal(false)} />}
+      {showPinsModal && <ChangePinsDialog onClose={() => setShowPinsModal(false)} />}
+      {showStorageModal && <StorageInfoDialog onClose={() => setShowStorageModal(false)} />}
+      {showNotificationsModal && (
+        <NotificationsModal
+          onClose={() => setShowNotificationsModal(false)}
+          onReplyQuestion={handleReplyQuestion}
+        />
+      )}
+      {reviewState && isAdmin && (
+        <AdminReviewDialog
+          entry={reviewState.entry}
+          mode={reviewState.mode}
+          onClose={() => setReviewState(null)}
+        />
+      )}
+      {replyEntry && !isAdmin && (
+        <UserReplyDialog entry={replyEntry} onClose={() => setReplyEntry(null)} />
+      )}
+    </div>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <ErrorBoundary>
+      <FlockProvider>
+        <AppContent />
+      </FlockProvider>
+    </ErrorBoundary>
+  );
+};
+
+export default App;

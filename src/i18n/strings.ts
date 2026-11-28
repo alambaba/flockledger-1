@@ -1,0 +1,1131 @@
+import { AppLanguage, EntryCategory, ExpenseSubCategory } from '../types/farm';
+
+export interface AppStrings {
+  appTitle: string;
+  appSubtitle: string;
+  currencyPrefix: string;
+  pinSetupTitle: string;
+  pinSetupSubtitle: string;
+  adminPinLabel: string;
+  caretakerPinLabel: string;
+  savePinsAction: string;
+  pinUnlockTitle: string;
+  pinUnlockSubtitle: string;
+  enterPinHint: string;
+  unlockAction: string;
+  invalidPinError: string;
+  pinLengthError: string;
+  pinDuplicateError: string;
+  switchUserLock: string;
+  changePinsMenu: string;
+  pinsUpdatedMsg: string;
+  caretakerRestrictedHint: string;
+  menuTitle: string;
+  languageLabel: string;
+  switchToEnglish: string;
+  switchToSindhi: string;
+  themeLabel: string;
+  darkMode: string;
+  lightMode: string;
+  roleModeLabel: string;
+  adminMode: string;
+  caretakerMode: string;
+  adminOnlyTag: string;
+  downloadPdfReport: string;
+  backupSettingsMenu: string;
+  farmTeamMenu: string;
+  autoBackupCounter: string;
+  navFundflow: string;
+  navBudget: string;
+  navLedger: string;
+  navTrade: string;
+  navSalaries: string;
+  navMedical: string;
+  navLoans: string;
+  navReports: string;
+  pendingApprovalBadge: string;
+  approvedBadge: string;
+  rejectedBadge: string;
+  pendingApprovalsHeading: string;
+  approveAction: string;
+  rejectAction: string;
+  entryPendingMsg: string;
+  entryApprovedMsg: string;
+  entryRejectedMsg: string;
+  ownerFundsReceived: string;
+  totalSpent: string;
+  remainingBalance: string;
+  livestockSales: string;
+  livestockBought: string;
+  currentFlock: string;
+  sheepUnit: string;
+  generalExpenses: string;
+  medicineAndVet: string;
+  shepherdAdvances: string;
+  shepherdSalaries: string;
+  catExpense: string;
+  catMedicineVet: string;
+  catLivestockBuy: string;
+  catLivestockSell: string;
+  catLivestockDeath: string;
+  catShepherdAdvance: string;
+  catAdvanceRecovery: string;
+  catShepherdSalary: string;
+  catOwnerFunds: string;
+  catOtherIncome: string;
+  catLoanTaken: string;
+  catLoanGiven: string;
+  catLoanRepay: string;
+  catLoanRecover: string;
+  catAll: string;
+  fieldPaymentMethod: string;
+  methodCash: string;
+  methodCredit: string;
+  kpiOwnerCapital: string;
+  kpiLivestockInvestment: string;
+  kpiOperatingExpenses: string;
+  kpiTotalSales: string;
+  kpiLoansGiven: string;
+  kpiLoansTaken: string;
+  kpiCashInHand: string;
+  kpiCurrentFlock: string;
+  kpiInventoryValue: string;
+  kpiNetAssets: string;
+  includePendingPdfLabel: string;
+  generatePdfAction: string;
+  openingFlockLabel: string;
+  deathsCountLabel: string;
+  avgCostPerSheepLabel: string;
+  salaryPayableLabel: string;
+  advanceRecoveryLabel: string;
+  outstandingAdvanceLabel: string;
+  balanceSheetHeading: string;
+  retainedProfitLossLabel: string;
+  totalAssetsLabel: string;
+  totalLiabilitiesLabel: string;
+  totalOwnerEquityLabel: string;
+  totalCashAvailableLabel: string;
+  deathOption: string;
+  recordDeathAction: string;
+  recoverAdvanceAction: string;
+  fieldSubCategory: string;
+  subTreatment: string;
+  subFeed: string;
+  subMaintenance: string;
+  subMachinery: string;
+  subOther: string;
+  caretakerHeader: string;
+  caretakerHint: string;
+  addEntryTitle: string;
+  editEntryTitle: string;
+  quickExpense: string;
+  quickMedicine: string;
+  quickAdvanceSalary: string;
+  quickLivestockTrade: string;
+  quickOwnerFunds: string;
+  loansPageTitle: string;
+  loansPayableTitle: string;
+  loansReceivableTitle: string;
+  loansTakenTotalLabel: string;
+  loansGivenTotalLabel: string;
+  loansRepaidLabel: string;
+  loansRecoveredLabel: string;
+  quickLoanTaken: string;
+  quickLoanGiven: string;
+  quickLoanRepay: string;
+  quickLoanRecover: string;
+  fieldPartyName: string;
+  noLoansYet: string;
+  fieldCategory: string;
+  fieldTitle: string;
+  fieldAmount: string;
+  fieldSheepCount: string;
+  fieldShepherdName: string;
+  fieldNote: string;
+  fieldDate: string;
+  attachBillPhoto: string;
+  pickFromGallery: string;
+  takePhotoCamera: string;
+  removePhoto: string;
+  photoAttached: string;
+  saveEntry: string;
+  updateEntry: string;
+  deleteEntry: string;
+  cancel: string;
+  confirm: string;
+  buyOption: string;
+  sellOption: string;
+  advanceOption: string;
+  salaryOption: string;
+  shepherdsHeading: string;
+  addShepherd: string;
+  shepherdNameHint: string;
+  noShepherdsYet: string;
+  totalAdvanceGiven: string;
+  totalSalaryPaid: string;
+  totalPaidToShepherd: string;
+  payShepherdQuick: string;
+  farmSettingsTitle: string;
+  farmNameLabel: string;
+  initialFlockLabel: string;
+  backupScreenTitle: string;
+  backupEveryFiveRule: string;
+  entriesUntilNextBackup: string;
+  backupNow: string;
+  exportCsvShare: string;
+  googleSheetUrlLabel: string;
+  googleSheetHint: string;
+  copyAppsScript: string;
+  siaEndpointLabel: string;
+  siaBucketLabel: string;
+  siaTokenLabel: string;
+  saveBackupConfig: string;
+  lastBackupLabel: string;
+  noBackupYet: string;
+  pdfGeneratedSuccess: string;
+  openOrSharePdf: string;
+  storageInfoMenu: string;
+  storageInfoTitle: string;
+  storageAppFilesDirLabel: string;
+  storageDatabasePathLabel: string;
+  storageBackupsFolderLabel: string;
+  storagePdfPublicFolderLabel: string;
+  storageSnapshotCount: string;
+  storagePrivateNote: string;
+  copyPathAction: string;
+  pathCopiedMsg: string;
+  closeAction: string;
+  saveSafetyBackupNow: string;
+  exportBackupFile: string;
+  restoreBackupFile: string;
+  restoreSuccessMsg: string;
+  restoreFailedMsg: string;
+  autoSafetyBackupSavedMsg: string;
+  updateAvailableTitle: string;
+  updateDownloadButton: string;
+  updateSourceLabel: string;
+  updateSourceHint: string;
+  checkUpdateNow: string;
+  noUpdateAvailableMsg: string;
+  dismissAction: string;
+  emptyEntriesTitle: string;
+  emptyEntriesBody: string;
+  searchPlaceholder: string;
+  recentEntries: string;
+  viewReceipt: string;
+  loggedByPrefix: string;
+  errorInvalidAmount: string;
+  errorMissingTitle: string;
+  errorMissingShepherd: string;
+  errorMissingParty: string;
+  errorMissingSheepCount: string;
+  entrySavedMessage: string;
+  autoBackupTriggeredMsg: string;
+  loadingText: string;
+  retry: string;
+  // Monthly Budgets
+  monthlyBudgetsTitle: string;
+  monthlyBudgetsMenu: string;
+  setBudgetCapsAction: string;
+  feedMonthlyCapLabel: string;
+  medVetMonthlyCapLabel: string;
+  alertThresholdLabel: string;
+  budgetNoCapSetHint: string;
+  budgetSpentOfCap: string;
+  budgetRemainingLabel: string;
+  budgetOverByLabel: string;
+  budgetApproachingBadge: string;
+  budgetExceededBadge: string;
+  budgetOnTrackBadge: string;
+  budgetSavedMsg: string;
+  budgetCapHelperText: string;
+  budgetApproachingAlertMsg: string;
+  budgetExceededAlertMsg: string;
+  budgetPageHint: string;
+  budgetThisMonthExpenses: string;
+  // Reports & Comments
+  reportsPageTitle: string;
+  openReportsBoldBtn: string;
+  filterMonthly: string;
+  filterYearly: string;
+  filterCategories: string;
+  filterCustom: string;
+  previousMonthAction: string;
+  nextMonthAction: string;
+  startDateLabel: string;
+  endDateLabel: string;
+  printA4Action: string;
+  runningBalanceLabel: string;
+  filteredCountLabel: string;
+  reportCommentsHeading: string;
+  sendCommentAction: string;
+  commentPlaceholder: string;
+  selectEntryOptional: string;
+  generalReportComment: string;
+  commentSubmittedMsg: string;
+  markResolvedAction: string;
+  editFlaggedEntryAction: string;
+  adminReplyHint: string;
+  commentResolvedMsg: string;
+  openCommentsCountLabel: string;
+  noCommentsYet: string;
+  commentResolvedBadge: string;
+  // Firebase Cloud Sync
+  firebaseSignInTitle: string;
+  firebaseSignInSubtitle: string;
+  continueWithGoogleAction: string;
+  signingInLabel: string;
+  firebaseSyncMenu: string;
+  firebaseSignOutAction: string;
+  cloudSyncedStatus: string;
+  cloudSyncingStatus: string;
+  cloudSyncDoneMsg: string;
+  cloudSyncErrorPrefix: string;
+  googleAccountConnected: string;
+  continueOfflineAction: string;
+  offlineModeSubtitle: string;
+  offlineCloudBadge: string;
+  signInCloudAction: string;
+  // Sheep Counter
+  navCounter: string;
+  counterPageTitle: string;
+  counterCountLabel: string;
+  counterExpectedFlock: string;
+  counterVarianceLabel: string;
+  counterMatchedLabel: string;
+  counterResetBtn: string;
+  counterCameraBtn: string;
+  counterTapPhotoHint: string;
+  counterUndoMarker: string;
+  counterClearMarkers: string;
+  counterNoteHint: string;
+  counterSaveToFileBtn: string;
+  counterSavedToast: string;
+  counterSaveErrorToast: string;
+  counterHistoryHeading: string;
+  counterNoHistoryYet: string;
+  counterShareFileAction: string;
+  counterPhotoAttachedLabel: string;
+  // Strict Role Separation, Question & Notifications
+  adminSideTitle: string;
+  userSideTitle: string;
+  adminOnlyRestrictedMsg: string;
+  userWorkspaceSubtitle: string;
+  userAccountInvitedNotice: string;
+  authorizedUsersLabel: string;
+  authorizedUsersHint: string;
+  adminEmailLabel: string;
+  questionBadge: string;
+  askQuestionAction: string;
+  askQuestionTitle: string;
+  askQuestionPlaceholder: string;
+  rejectWithReasonTitle: string;
+  rejectReasonPlaceholder: string;
+  approveWithNoteTitle: string;
+  approveNotePlaceholder: string;
+  adminQuestionLabel: string;
+  adminRejectionLabel: string;
+  adminNoteLabel: string;
+  userReplyLabel: string;
+  replyAndResubmitAction: string;
+  replyModalTitle: string;
+  replyPlaceholder: string;
+  entryQuestionSentMsg: string;
+  entryResubmittedMsg: string;
+  notificationsTitle: string;
+  noNotificationsYet: string;
+  markAllReadAction: string;
+  notifApprovedTitle: string;
+  notifRejectedTitle: string;
+  notifQuestionTitle: string;
+  notifNewEntryTitle: string;
+  notifUserReplyTitle: string;
+  userAddDataHeading: string;
+  userMyEntriesHeading: string;
+  adminPendingSectionHint: string;
+  userCannotAccessAdminMsg: string;
+  questionRequiredError: string;
+}
+
+export const sindhiStrings: AppStrings = {
+  appTitle: 'رڍن جو حساب ڪتاب',
+  appSubtitle: 'رڍون سنڀال، خرچ ۽ مال جو کاتو',
+  currencyPrefix: 'PKR',
+  pinSetupTitle: 'ايڊمن ۽ سنڀاليندڙ جو PIN سيٽ ڪريو',
+  pinSetupSubtitle:
+    'ايڊمن وٽ مڪمل اختيار ھوندو، جڏھن ته سنڀاليندڙ خرچ، مال خريد/وڪرو ۽ ڌراڙ پگھار لکي سگھندو ۽ رپورٽس تي ڪمينٽ موڪلي سگھندو.',
+  adminPinLabel: 'ايڊمن PIN (گھٽ ۾ گھٽ 4 انگ)',
+  caretakerPinLabel: 'سنڀاليندڙ PIN (الڳ 4+ انگ)',
+  savePinsAction: 'PIN محفوظ ڪريو ۽ شروع ڪريو',
+  pinUnlockTitle: 'FlockLedger کولو',
+  pinUnlockSubtitle: 'ايڊمن يا سنڀاليندڙ جو PIN لکو',
+  enterPinHint: 'PIN ڪوڊ لکو',
+  unlockAction: 'کوليو',
+  invalidPinError: 'غلط PIN ڪوڊ! مھرباني ڪري صحيح PIN لکو.',
+  pinLengthError: 'PIN گھٽ ۾ گھٽ 4 انگن جو ھجڻ گھرجي',
+  pinDuplicateError: 'ايڊمن ۽ سنڀاليندڙ جا PIN الڳ الڳ ھجڻ گھرجن',
+  switchUserLock: 'يوزر تبديل ڪريو / لاڪ',
+  changePinsMenu: 'PIN ڪوڊ تبديل ڪريو',
+  pinsUpdatedMsg: 'نئون PIN ڪوڊ محفوظ ٿي ويو',
+  caretakerRestrictedHint:
+    'سنڀاليندڙ خرچ، علاج، مال خريد/وڪرو ۽ ڌراڙ پگھار داخل ڪري سگھي ٿو. ايڊمن جي منظوري کان پوءِ کاتي ۾ شامل ٿيندو.',
+  menuTitle: 'مينيو',
+  languageLabel: 'ٻولي تبديل ڪريو',
+  switchToEnglish: 'English',
+  switchToSindhi: 'سنڌي',
+  themeLabel: 'اسڪرين جو رنگ',
+  darkMode: 'اوندھ (رات)',
+  lightMode: 'روشني (ڏينھن)',
+  roleModeLabel: 'استعمال جو طريقو',
+  adminMode: 'ايڊمن (مڪمل اختيار)',
+  caretakerMode: 'سنڀاليندڙ (محدود موڊ)',
+  adminOnlyTag: 'فقط ايڊمن',
+  downloadPdfReport: 'PDF سمري رپورٽ',
+  backupSettingsMenu: 'آٽو بيڪ اپ (Sheet / Sia)',
+  farmTeamMenu: 'فارم سيٽنگ',
+  autoBackupCounter: 'آٽو بيڪ اپ (%d/5)',
+  navFundflow: 'ڊيشبورڊ',
+  navBudget: 'بجيٽ',
+  navLedger: 'خرچ',
+  navTrade: 'واپار',
+  navSalaries: 'ڌراڙ کاتو',
+  navMedical: 'علاج',
+  navLoans: 'لون (قرض)',
+  navReports: 'رپورٽس',
+  pendingApprovalBadge: 'منظوري جي انتظار ۾',
+  approvedBadge: 'منظور ٿيل',
+  rejectedBadge: 'رد ٿيل',
+  pendingApprovalsHeading: 'ايڊمن منظوري لاءِ التوا ۾ (%d)',
+  approveAction: 'منظور ڪريو',
+  rejectAction: 'رد ڪريو',
+  entryPendingMsg: 'داخلا ايڊمن جي منظوري لاءِ موڪلي وئي',
+  entryApprovedMsg: 'داخلا منظور ٿي کاتي ۾ شامل ٿي وئي',
+  entryRejectedMsg: 'داخلا رد ڪئي وئي',
+  ownerFundsReceived: 'مالڪ کان مليل',
+  totalSpent: 'ڪل خرچ',
+  remainingBalance: 'باقي بچيل رقم',
+  livestockSales: 'مال وڪرو',
+  livestockBought: 'مال خريد',
+  currentFlock: 'موجوده مال',
+  sheepUnit: 'رڍون',
+  generalExpenses: 'فارم جا خرچ',
+  medicineAndVet: 'دوائون ۽ ڊاڪٽر',
+  shepherdAdvances: 'ڌراڙ ايڊوانس',
+  shepherdSalaries: 'ڌراڙ پگھار',
+  catExpense: 'فارم خرچ',
+  catMedicineVet: 'دوائون ۽ علاج',
+  catLivestockBuy: 'مال خريد',
+  catLivestockSell: 'مال وڪرو',
+  catLivestockDeath: 'رڍ فوت',
+  catShepherdAdvance: 'ڌراڙ ايڊوانس',
+  catAdvanceRecovery: 'ايڊوانس واپسي',
+  catShepherdSalary: 'ڌراڙ پگھار',
+  catOwnerFunds: 'مالڪ کان پئيسا',
+  catOtherIncome: 'ٻي آمدني',
+  catLoanTaken: 'قرض ورتو',
+  catLoanGiven: 'قرض ڏنو',
+  catLoanRepay: 'قرض واپسي ادا',
+  catLoanRecover: 'قرض وصولي',
+  catAll: 'سڀ',
+  fieldPaymentMethod: 'ادائيگي جو طريقو',
+  methodCash: 'نقد (Cash)',
+  methodCredit: 'اوڌر (Credit)',
+  kpiOwnerCapital: 'مالڪ جي موڙي',
+  kpiLivestockInvestment: 'مال خريداري موڙي',
+  kpiOperatingExpenses: 'آپريٽنگ خرچ',
+  kpiTotalSales: 'ڪل مال وڪرو',
+  kpiLoansGiven: 'ڏنل قرض',
+  kpiLoansTaken: 'ورتل قرض',
+  kpiCashInHand: 'ھٿ ۾ نقد',
+  kpiCurrentFlock: 'موجوده مال',
+  kpiInventoryValue: 'مال جي ماليت',
+  kpiNetAssets: 'خالص اثاثا',
+  includePendingPdfLabel: 'رپورٽ ۾ التوا واريون داخلائون الڳ شامل ڪريو',
+  generatePdfAction: 'PDF / پرنٽ تيار ڪريو',
+  openingFlockLabel: 'شروعاتي مال',
+  deathsCountLabel: 'فوت ٿيل',
+  avgCostPerSheepLabel: 'في رڍ سراسري',
+  salaryPayableLabel: 'باقي پگھار',
+  advanceRecoveryLabel: 'ايڊوانس وصولي',
+  outstandingAdvanceLabel: 'باقي ايڊوانس',
+  balanceSheetHeading: 'اثاثا، ذميواريون ۽ مالڪ جو حصو',
+  retainedProfitLossLabel: 'خالص منافعو / نقصان',
+  totalAssetsLabel: 'ڪل اثاثا',
+  totalLiabilitiesLabel: 'ڪل ذميواريون',
+  totalOwnerEquityLabel: 'مالڪ جو حصو',
+  totalCashAvailableLabel: 'ڪل دستياب نقد',
+  deathOption: 'فوت ٿيل',
+  recordDeathAction: 'فوتگي لکو',
+  recoverAdvanceAction: 'ايڊوانس وصولي',
+  fieldSubCategory: 'فارم خرچ جو ذيلي قسم',
+  subTreatment: 'علاج (Treatment)',
+  subFeed: 'چارو ۽ داڻو (Feed)',
+  subMaintenance: 'فارم مرمت',
+  subMachinery: 'مشينري',
+  subOther: 'ٻيو خرچ',
+  caretakerHeader: 'سنڀاليندڙ داخلا',
+  caretakerHint:
+    'فارم خرچ، علاج، مال خريد/وڪرو ۽ ڌراڙ پگھار لکو، يا رپورٽس ڏسي غلطي جي درستگي لاءِ ڪمينٽ موڪليو.',
+  addEntryTitle: 'نئين داخلا شامل ڪريو',
+  editEntryTitle: 'داخلا تبديل ڪريو',
+  quickExpense: 'فارم خرچ',
+  quickMedicine: 'دوائون / ڊاڪٽر',
+  quickAdvanceSalary: 'ڌراڙ ايڊوانس / پگھار',
+  quickLivestockTrade: 'مال خريد / وڪرو',
+  quickOwnerFunds: 'مالڪ کان پئيسا',
+  loansPageTitle: 'لون / قرض جو کاتو',
+  loansPayableTitle: 'باقي قرض ڏيڻو (ورتل)',
+  loansReceivableTitle: 'باقي قرض وٺڻو (ڏنل)',
+  loansTakenTotalLabel: 'ڪل ورتل',
+  loansGivenTotalLabel: 'ڪل ڏنل',
+  loansRepaidLabel: 'واپس ڪيل',
+  loansRecoveredLabel: 'وصول ٿيل',
+  quickLoanTaken: 'قرض ورتو',
+  quickLoanGiven: 'قرض ڏنو',
+  quickLoanRepay: 'قرض واپس ڪيو',
+  quickLoanRecover: 'قرض وصول ڪيو',
+  fieldPartyName: 'ماڻھو يا پارٽي جو نالو',
+  noLoansYet: 'اڃا تائين ڪو به لون يا قرض رڪارڊ ناهي.',
+  fieldCategory: 'قسم',
+  fieldTitle: 'تفصيل (مثال: چارو، گاهه، دوا)',
+  fieldAmount: 'رقم (PKR)',
+  fieldSheepCount: 'رڍن جو تعداد',
+  fieldShepherdName: 'ڌراڙ جو نالو',
+  fieldNote: 'وڌيڪ نوٽ (اختياري)',
+  fieldDate: 'تاريخ',
+  attachBillPhoto: 'بل يا تصوير لڳايو',
+  pickFromGallery: 'تصوير چونڊيو',
+  takePhotoCamera: 'ڪيمرا سان',
+  removePhoto: 'تصوير هٽايو',
+  photoAttached: 'بل جي تصوير لڳل آهي',
+  saveEntry: 'محفوظ ڪريو',
+  updateEntry: 'تبديلي محفوظ ڪريو',
+  deleteEntry: 'ڊليٽ ڪريو',
+  cancel: 'رد ڪريو',
+  confirm: 'تصديق',
+  buyOption: 'ورتو (خريد)',
+  sellOption: 'وڪرو ڪيو',
+  advanceOption: 'ايڊوانس',
+  salaryOption: 'پگھار',
+  shepherdsHeading: 'ڌراڙن جو حساب',
+  addShepherd: 'ڌراڙ شامل ڪريو',
+  shepherdNameHint: 'نئون ڌراڙ جو نالو',
+  noShepherdsYet: 'اڃا تائين ڪنهن به ڌراڙ جو رڪارڊ ناهي.',
+  totalAdvanceGiven: 'ڪل ايڊوانس',
+  totalSalaryPaid: 'ڪل پگھار',
+  totalPaidToShepherd: 'مجموعي ادا ڪيل',
+  payShepherdQuick: 'ادائيگي لکو',
+  farmSettingsTitle: 'فارم سيٽنگ',
+  farmNameLabel: 'فارم جو نالو',
+  initialFlockLabel: 'شروعاتي رڍن جو تعداد',
+  backupScreenTitle: 'آٽو بيڪ اپ (Google Sheet ۽ Sia)',
+  backupEveryFiveRule: 'ھر 5 نين منظور ٿيل اينٽرين کان پوءِ آٽو بيڪ اپ پاڻمرادو ھلندو آھي.',
+  entriesUntilNextBackup: 'ايندڙ بيڪ اپ تائين: %d / 5',
+  backupNow: 'ھاڻي بيڪ اپ ڪريو',
+  exportCsvShare: 'CSV ڊائونلوڊ',
+  googleSheetUrlLabel: 'Google Apps Script Web App URL',
+  googleSheetHint: 'گوگل شيٽ Apps Script جو URL هتي لڳايو',
+  copyAppsScript: 'Google Sheet Script ڪاپي ڪريو',
+  siaEndpointLabel: 'Sia Storage (renterd) URL',
+  siaBucketLabel: 'Sia Bucket جو نالو',
+  siaTokenLabel: 'Sia پاسورڊ / API ٽوڪن',
+  saveBackupConfig: 'سيٽنگ محفوظ ڪريو',
+  lastBackupLabel: 'آخري بيڪ اپ',
+  noBackupYet: 'اڃا تائين ڪو به بيڪ اپ ناهي ٿيو',
+  pdfGeneratedSuccess: 'رپورٽ پرنٽ / PDF تيار آهي!',
+  openOrSharePdf: 'پرنٽ / PDF محفوظ ڪريو',
+  storageInfoMenu: 'ڊيٽا اسٽوريج تفصيل',
+  storageInfoTitle: 'ويب ۽ ڪلائوڊ اسٽوريج تفصيل',
+  storageAppFilesDirLabel: 'برائوزر مقامي اسٽوريج (LocalStorage)',
+  storageDatabasePathLabel: 'Firebase Firestore ڊيٽابيس',
+  storageBackupsFolderLabel: 'مقامي JSON بيڪ اپ سنيپ شاٽس',
+  storagePdfPublicFolderLabel: 'A4 پرنٽ ۽ PDF ايڪسپورٽ',
+  storageSnapshotCount: '%d محفوظ بيڪ اپ سنيپ شاٽس',
+  storagePrivateNote:
+    'جيڪڏھن توھان Google سان سائن ان آھيو ته ڊيٽا Firebase ڪلائوڊ ۾ محفوظ رھي ٿي، ۽ آف لائن صورت ۾ برائوزر اسٽوريج ۾ رھي ٿي. باقاعدي JSON بيڪ اپ پڻ ڊائونلوڊ ڪري سگھجي ٿو.',
+  copyPathAction: 'ڪاپي ڪريو',
+  pathCopiedMsg: 'ڪاپي ٿي ويو!',
+  closeAction: 'بند ڪريو',
+  saveSafetyBackupNow: 'محفوظ بيڪ اپ فائل سيو ڪريو',
+  exportBackupFile: 'بيڪ اپ فائل سيو (.json)',
+  restoreBackupFile: 'بيڪ اپ بحال ڪريو (.json)',
+  restoreSuccessMsg: '%d فارم ۽ %d اينٽريون ڪاميابي سان بحال ٿي ويون!',
+  restoreFailedMsg: 'بيڪ اپ فائل پڙهڻ يا بحال ڪرڻ ۾ مسئلو آيو.',
+  autoSafetyBackupSavedMsg: 'محفوظ JSON بيڪ اپ ڊائونلوڊ ٿي ويو!',
+  updateAvailableTitle: 'نئين ايپ اپڊيٽ موجود آهي (%s)',
+  updateDownloadButton: 'رليز صفحو کوليو',
+  updateSourceLabel: 'App Update Source (GitHub Repo / URL)',
+  updateSourceHint: 'مثال: alambaba/FlockLedger يا JSON URL',
+  checkUpdateNow: 'نئين اپڊيٽ چيڪ ڪريو',
+  noUpdateAvailableMsg: 'توهان وٽ اڳ ئي تازي اپڊيٽ موجود آهي.',
+  dismissAction: 'ٺيڪ آهي',
+  emptyEntriesTitle: 'اڃا تائين ڪا به داخلا ناهي',
+  emptyEntriesBody: 'شروع ڪرڻ لاءِ ھيٺ + بٽڻ دٻائي خرچ، مال يا قرض لکو.',
+  searchPlaceholder: 'تفصيل يا نالي سان ڳوليو...',
+  recentEntries: 'تازيون داخلائون',
+  viewReceipt: 'بل ڏسو',
+  loggedByPrefix: 'داخلا:',
+  errorInvalidAmount: 'مھرباني ڪري صحيح رقم لکو',
+  errorMissingTitle: 'تفصيل لکڻ ضروري آھي',
+  errorMissingShepherd: 'ڌراڙ جو نالو چونڊيو يا لکو',
+  errorMissingParty: 'پارٽي يا ماڻھو جو نالو لکو',
+  errorMissingSheepCount: 'رڍن جو تعداد لکو',
+  entrySavedMessage: 'داخلا ڪاميابي سان محفوظ ٿي وئي',
+  autoBackupTriggeredMsg: '5 اينٽريون مڪمل! آٽو بيڪ اپ شروع ڪيو ويو.',
+  loadingText: 'ڊيٽا لوڊ پئي ٿئي...',
+  retry: 'ٻيھر ڪوشش',
+  monthlyBudgetsTitle: 'ماھوار بجيٽ ۽ حدون',
+  monthlyBudgetsMenu: 'ماھوار بجيٽ حدون',
+  setBudgetCapsAction: 'حد مقرر ڪريو',
+  feedMonthlyCapLabel: 'چارو ۽ داڻو (Feed) ماھوار حد',
+  medVetMonthlyCapLabel: 'دوائون ۽ علاج (Med & Vet) ماھوار حد',
+  alertThresholdLabel: 'خبرداري الرٽ جي حد',
+  budgetNoCapSetHint: 'اڃا تائين حد مقرر نه آھي — الرٽ حاصل ڪرڻ لاءِ ماھوار حد مقرر ڪريو.',
+  budgetSpentOfCap: 'ھن مھيني %s خرچ (حد %s)',
+  budgetRemainingLabel: 'باقي: %s',
+  budgetOverByLabel: 'حد کان وڌيڪ: %s',
+  budgetApproachingBadge: 'حد جي ويجهو',
+  budgetExceededBadge: 'حد کان وڌي ويو',
+  budgetOnTrackBadge: 'حد اندر',
+  budgetSavedMsg: 'ماھوار بجيٽ حدون محفوظ ٿي ويون',
+  budgetCapHelperText: 'مھيني جي حد ختم ڪرڻ لاءِ 0 لکو يا خالي ڇڏيو.',
+  budgetApproachingAlertMsg: 'خبردار: %s جو ماھوار خرچ مقرر حد جي %d%% تائين پھچي ويو آھي!',
+  budgetExceededAlertMsg: 'الرٽ: %s جو ماھوار خرچ (%s) مقرر حد کان وڌي ويو آھي!',
+  budgetPageHint:
+    'ھر مھيني چارو ۽ علاج جي خرچن تي نظر رکو. جڏھن خرچ مقرر حد جي ويجھو پھچي ته فوري الرٽ ملندو.',
+  budgetThisMonthExpenses: 'ھن مھيني جون چارو ۽ علاج داخلائون',
+  reportsPageTitle: 'رپورٽس ۽ A4 پرنٽ',
+  openReportsBoldBtn: 'رپورٽس ۽ A4 پرنٽ',
+  filterMonthly: 'ماھوار',
+  filterYearly: 'ساليانو',
+  filterCategories: 'ڪيٽيگري',
+  filterCustom: 'مخصوص تاريخ',
+  previousMonthAction: 'پويون',
+  nextMonthAction: 'اڳيون',
+  startDateLabel: 'شروعاتي تاريخ',
+  endDateLabel: 'آخري تاريخ',
+  printA4Action: 'A4 پرنٽ ڪريو',
+  runningBalanceLabel: 'نقد بيلنس',
+  filteredCountLabel: '%d داخلائون',
+  reportCommentsHeading: 'غلطي يا تبديلي لاءِ ڪمينٽس',
+  sendCommentAction: 'ايڊمن کي ڪمينٽ موڪليو',
+  commentPlaceholder: 'جيڪا غلطي يا تبديلي ڪرائڻي آھي ھتي لکو...',
+  selectEntryOptional: 'داخلا چونڊيو (اختياري)',
+  generalReportComment: 'عام رپورٽ بابت',
+  commentSubmittedMsg: 'توھان جو ڪمينٽ ايڊمن ڏانھن موڪليو ويو!',
+  markResolvedAction: 'درست / حل ٿيو',
+  editFlaggedEntryAction: 'داخلا درست ڪريو',
+  adminReplyHint: 'ايڊمن جو جواب (اختياري)',
+  commentResolvedMsg: 'ڪمينٽ حل قرار ڏنو ويو',
+  openCommentsCountLabel: '%d نوان ڪمينٽ',
+  noCommentsYet: 'اڃا تائين ڪو به ڪمينٽ ناهي.',
+  commentResolvedBadge: 'حل ٿيل',
+  firebaseSignInTitle: 'Firebase ڪلائوڊ سائن ان',
+  firebaseSignInSubtitle:
+    'توھان جي فارم جو رڪارڊ Firebase تي محفوظ رکڻ لاءِ گوگل سان سائن ان ڪريو. برائوزر ۾ موجود پراڻو رڪارڊ مڪمل سلامت رھندو.',
+  continueWithGoogleAction: 'Google سان سائن ان ڪريو',
+  signingInLabel: 'سائن ان پيو ٿئي...',
+  firebaseSyncMenu: 'Firebase سنڪ ھاڻي',
+  firebaseSignOutAction: 'Google سائن آئوٽ',
+  cloudSyncedStatus: 'Firebase تي محفوظ',
+  cloudSyncingStatus: 'Firebase سنڪ پيو ٿئي...',
+  cloudSyncDoneMsg: 'Firebase سنڪ مڪمل: %d اپلوڊ، %d ڊائونلوڊ.',
+  cloudSyncErrorPrefix: 'Firebase سنڪ مسئلو:',
+  googleAccountConnected: 'گوگل اڪائونٽ:',
+  continueOfflineAction: 'بغير سائن ان برائوزر تي هلايو',
+  offlineModeSubtitle:
+    'توهان جو سمورو رڪارڊ هن برائوزر ۾ محفوظ رهندو. جڏهن چاهيو مٿي مينيو مان گوگل سان سنڪ ڪري سگهو ٿا.',
+  offlineCloudBadge: 'آف لائن موڊ (مقامي اسٽوريج)',
+  signInCloudAction: 'Google ڪلائوڊ سائن ان',
+  navCounter: 'رڍ ڳڻپ',
+  counterPageTitle: 'رڍن جي ڳڻپ ۽ فوٽو',
+  counterCountLabel: 'ڳڻيل رڍون',
+  counterExpectedFlock: 'رجسٽر مطابق رڍون',
+  counterVarianceLabel: 'فرق:',
+  counterMatchedLabel: 'مڪمل برابر',
+  counterResetBtn: 'ري سيٽ',
+  counterCameraBtn: 'فوٽو اپلوڊ / ڪيمرا',
+  counterTapPhotoHint: 'فوٽو تي هر رڍ تي ڪلڪ ڪري ڳڻپ جو نشان لڳايو',
+  counterUndoMarker: 'آخري نشان هٽايو',
+  counterClearMarkers: 'نشان صاف ڪريو',
+  counterNoteHint: 'واڙو / هنڌ يا نوٽ لکو (اختياري)',
+  counterSaveToFileBtn: 'نتيجو تاريخ ۽ وقت سان فائل ۾ محفوظ ڪريو',
+  counterSavedToast: 'ڳڻپ جو نتيجو تاريخ ۽ وقت سان محفوظ ٿي ويو!',
+  counterSaveErrorToast: 'ڳڻپ جي فائل محفوظ نه ٿي سگهي',
+  counterHistoryHeading: 'محفوظ ڪيل ڳڻپ جون فائلون',
+  counterNoHistoryYet: 'اڃا تائين ڪا به ڳڻپ محفوظ ناهي ڪئي وئي.',
+  counterShareFileAction: 'فائل ڊائونلوڊ',
+  counterPhotoAttachedLabel: 'فوٽو شامل آھي',
+  adminSideTitle: 'ايڊمن سائڊ (فقط ايڊمن)',
+  userSideTitle: 'يوزر سائڊ (داخلا موڊ)',
+  adminOnlyRestrictedMsg: 'ايڊمن سائڊ فقط فارم جي ايڊمن لاءِ آھي. توھان جو اڪائونٽ فقط يوزر موڊ لاءِ آھي.',
+  userWorkspaceSubtitle: 'يوزر سائڊ: ھتان نئين داخلا لکو، ايڊمن جا سوال يا منظوري/رد جا اطلاع ڏسو.',
+  userAccountInvitedNotice: 'توھان کي ھن فارم تي يوزر (سنڀاليندڙ) طور شامل ڪيو ويو آھي.',
+  authorizedUsersLabel: 'مجاز يوزر اي ميلز (ٻي ڊيوائس تان داخلا لاءِ)',
+  authorizedUsersHint: 'ڪاما سان اي ميلز لکو (مثال: user1@gmail.com)',
+  adminEmailLabel: 'ايڊمن اي ميل',
+  questionBadge: 'سوال / وضاحت',
+  askQuestionAction: 'سوال پڇو',
+  askQuestionTitle: 'يوزر کان سوال پڇو',
+  askQuestionPlaceholder: 'وضاحت يا بل بابت سوال لکو...',
+  rejectWithReasonTitle: 'داخلا رد ڪرڻ جو سبب',
+  rejectReasonPlaceholder: 'رد ڪرڻ جو سبب لکو (اختياري)...',
+  approveWithNoteTitle: 'داخلا منظور ڪريو',
+  approveNotePlaceholder: 'منظوري نوٽ (اختياري)...',
+  adminQuestionLabel: 'ايڊمن جو سوال:',
+  adminRejectionLabel: 'رد ڪرڻ جو سبب:',
+  adminNoteLabel: 'ايڊمن نوٽ:',
+  userReplyLabel: 'يوزر جو جواب:',
+  replyAndResubmitAction: 'جواب ڏيو ۽ ٻيهر موڪليو',
+  replyModalTitle: 'ايڊمن جي سوال جو جواب ڏيو',
+  replyPlaceholder: 'پنھنجو جواب يا وضاحت لکو...',
+  entryQuestionSentMsg: 'سوال يوزر ڏانھن موڪليو ويو ۽ اطلاع ڏنو ويو',
+  entryResubmittedMsg: 'توهان جو جواب ۽ داخلا منظوري لاءِ ٻيهر موڪلي وئي',
+  notificationsTitle: 'نوٽيفڪيشن / اطلاع',
+  noNotificationsYet: 'اڃا تائين ڪو به نوٽيفڪيشن ناهي.',
+  markAllReadAction: 'سڀ پڙهيل ڪريو',
+  notifApprovedTitle: 'داخلا منظور ٿي وئي',
+  notifRejectedTitle: 'داخلا رد ڪئي وئي',
+  notifQuestionTitle: 'ايڊمن سوال پڇيو آهي',
+  notifNewEntryTitle: 'يوزر نئين داخلا موڪلي',
+  notifUserReplyTitle: 'يوزر سوال جو جواب ڏنو',
+  userAddDataHeading: 'نئين داخلا شامل ڪريو (منظوري لاءِ)',
+  userMyEntriesHeading: 'موڪليل داخلائون ۽ اسٽيٽس',
+  adminPendingSectionHint: 'يوزر جي موڪليل داخلائن کي منظور ڪريو، رد ڪريو يا سوال پڇو. يوزر کي فوري نوٽيفڪيشن ملندو.',
+  userCannotAccessAdminMsg: 'ايڊمن سيڪشن تائين رسائي فقط ايڊمن وٽ آھي.',
+  questionRequiredError: 'مھرباني ڪري سوال لکو',
+};
+
+export const englishStrings: AppStrings = {
+  appTitle: 'FlockLedger',
+  appSubtitle: 'Sheep Farm Expenses & Accounts',
+  currencyPrefix: 'PKR',
+  pinSetupTitle: 'Set Admin & Caretaker PINs',
+  pinSetupSubtitle:
+    'Admin has full control. Caretaker can log expenses, livestock buy/sell, and shepherd salaries for Admin approval, and send comments on Reports.',
+  adminPinLabel: 'Admin PIN (4+ digits)',
+  caretakerPinLabel: 'Caretaker PIN (different 4+ digits)',
+  savePinsAction: 'Save PINs & Continue',
+  pinUnlockTitle: 'Unlock FlockLedger',
+  pinUnlockSubtitle: 'Enter Admin PIN or Caretaker PIN',
+  enterPinHint: 'Enter PIN',
+  unlockAction: 'Unlock',
+  invalidPinError: 'Incorrect PIN. Please try again.',
+  pinLengthError: 'PIN must be at least 4 digits',
+  pinDuplicateError: 'Admin PIN and Caretaker PIN must be different',
+  switchUserLock: 'Switch User / Lock',
+  changePinsMenu: 'Change User PINs',
+  pinsUpdatedMsg: 'User PINs updated successfully',
+  caretakerRestrictedHint:
+    'Caretaker mode: Expenses, medicine, livestock buy/sell, and shepherd salaries are allowed for Admin approval.',
+  menuTitle: 'Menu',
+  languageLabel: 'Language',
+  switchToEnglish: 'English',
+  switchToSindhi: 'سنڌي',
+  themeLabel: 'Appearance',
+  darkMode: 'Dark Mode',
+  lightMode: 'Light Mode',
+  roleModeLabel: 'Active Role',
+  adminMode: 'Admin (Full Control)',
+  caretakerMode: 'Caretaker (Restricted)',
+  adminOnlyTag: 'Admin Only',
+  downloadPdfReport: 'PDF Report',
+  backupSettingsMenu: 'Auto-Backup (Sheet & Sia)',
+  farmTeamMenu: 'Farm Settings',
+  autoBackupCounter: 'Auto-Backup (%d/5)',
+  navFundflow: 'Dashboard',
+  navBudget: 'Budget',
+  navLedger: 'Expenses',
+  navTrade: 'Trade',
+  navSalaries: 'Shepherds',
+  navMedical: 'Medical',
+  navLoans: 'Loans',
+  navReports: 'Reports',
+  pendingApprovalBadge: 'Pending Approval',
+  approvedBadge: 'Approved',
+  rejectedBadge: 'Rejected',
+  pendingApprovalsHeading: 'Pending Admin Approval (%d)',
+  approveAction: 'Approve',
+  rejectAction: 'Reject',
+  entryPendingMsg: 'Submitted for Admin approval',
+  entryApprovedMsg: 'Entry approved and added to records',
+  entryRejectedMsg: 'Entry rejected',
+  ownerFundsReceived: 'From Owner',
+  totalSpent: 'Total Spent',
+  remainingBalance: 'Remaining Cash',
+  livestockSales: 'Livestock Sales',
+  livestockBought: 'Livestock Bought',
+  currentFlock: 'Current Flock',
+  sheepUnit: 'sheep',
+  generalExpenses: 'Farm Expenses',
+  medicineAndVet: 'Medicine & Vet',
+  shepherdAdvances: 'Shepherd Advances',
+  shepherdSalaries: 'Shepherd Salaries',
+  catExpense: 'Farm Expense',
+  catMedicineVet: 'Medicine & Vet',
+  catLivestockBuy: 'Bought Sheep',
+  catLivestockSell: 'Sold Sheep',
+  catLivestockDeath: 'Sheep Death',
+  catShepherdAdvance: 'Shepherd Advance',
+  catAdvanceRecovery: 'Advance Recovery',
+  catShepherdSalary: 'Shepherd Salary',
+  catOwnerFunds: 'Owner Capital',
+  catOtherIncome: 'Other Income',
+  catLoanTaken: 'Loan Taken',
+  catLoanGiven: 'Loan Given',
+  catLoanRepay: 'Loan Repaid',
+  catLoanRecover: 'Loan Recovered',
+  catAll: 'All',
+  fieldPaymentMethod: 'Payment Method',
+  methodCash: 'Cash',
+  methodCredit: 'Credit',
+  kpiOwnerCapital: 'Owner Capital',
+  kpiLivestockInvestment: 'Livestock Invest.',
+  kpiOperatingExpenses: 'Operating Exp.',
+  kpiTotalSales: 'Total Sales',
+  kpiLoansGiven: 'Loans Given',
+  kpiLoansTaken: 'Loans Taken',
+  kpiCashInHand: 'Cash in Hand',
+  kpiCurrentFlock: 'Livestock Count',
+  kpiInventoryValue: 'Inventory Value',
+  kpiNetAssets: 'Net Assets',
+  includePendingPdfLabel: 'Include Pending Transactions separately',
+  generatePdfAction: 'Print / Save PDF',
+  openingFlockLabel: 'Opening',
+  deathsCountLabel: 'Deaths',
+  avgCostPerSheepLabel: 'Avg Cost / Sheep',
+  salaryPayableLabel: 'Salary Payable',
+  advanceRecoveryLabel: 'Adv. Recovery',
+  outstandingAdvanceLabel: 'Outst. Advance',
+  balanceSheetHeading: "Assets, Liabilities & Owner's Equity",
+  retainedProfitLossLabel: 'Retained Profit / Loss',
+  totalAssetsLabel: 'Total Assets',
+  totalLiabilitiesLabel: 'Total Liabilities',
+  totalOwnerEquityLabel: "Owner's Equity",
+  totalCashAvailableLabel: 'Cash Available',
+  deathOption: 'Death',
+  recordDeathAction: 'Record Death',
+  recoverAdvanceAction: 'Recover Adv.',
+  fieldSubCategory: 'Expense Sub-Category',
+  subTreatment: 'Treatment',
+  subFeed: 'Feed',
+  subMaintenance: 'Farm Maintenance',
+  subMachinery: 'Machinery',
+  subOther: 'Other',
+  caretakerHeader: 'Caretaker Entry',
+  caretakerHint:
+    'Log expenses, medicine, livestock buy/sell, or shepherd salaries. View Reports and comment if any correction is needed.',
+  addEntryTitle: 'Add Ledger Entry',
+  editEntryTitle: 'Edit Ledger Entry',
+  quickExpense: 'Farm Expense',
+  quickMedicine: 'Medicine / Vet',
+  quickAdvanceSalary: 'Advance / Salary',
+  quickLivestockTrade: 'Buy / Sell Sheep',
+  quickOwnerFunds: 'Owner Funds',
+  loansPageTitle: 'Loans & Credit',
+  loansPayableTitle: 'Payable (Loan Taken)',
+  loansReceivableTitle: 'Receivable (Loan Given)',
+  loansTakenTotalLabel: 'Borrowed',
+  loansGivenTotalLabel: 'Lent',
+  loansRepaidLabel: 'Repaid',
+  loansRecoveredLabel: 'Recovered',
+  quickLoanTaken: 'Loan Taken',
+  quickLoanGiven: 'Loan Given',
+  quickLoanRepay: 'Repay Loan',
+  quickLoanRecover: 'Recover Loan',
+  fieldPartyName: 'Person / Party Name',
+  noLoansYet: 'No loans recorded yet.',
+  fieldCategory: 'Category',
+  fieldTitle: 'Item / Description',
+  fieldAmount: 'Amount (PKR)',
+  fieldSheepCount: 'Sheep Count',
+  fieldShepherdName: 'Shepherd Name',
+  fieldNote: 'Notes (optional)',
+  fieldDate: 'Date',
+  attachBillPhoto: 'Attach Bill or Photo',
+  pickFromGallery: 'Choose Photo',
+  takePhotoCamera: 'Camera',
+  removePhoto: 'Remove Photo',
+  photoAttached: 'Bill photo attached',
+  saveEntry: 'Save Entry',
+  updateEntry: 'Save Changes',
+  deleteEntry: 'Delete',
+  cancel: 'Cancel',
+  confirm: 'Confirm',
+  buyOption: 'Bought',
+  sellOption: 'Sold',
+  advanceOption: 'Advance',
+  salaryOption: 'Salary',
+  shepherdsHeading: 'Shepherd Accounts',
+  addShepherd: 'Add Shepherd',
+  shepherdNameHint: 'New shepherd name',
+  noShepherdsYet: 'No shepherd entries recorded yet.',
+  totalAdvanceGiven: 'Total Advances',
+  totalSalaryPaid: 'Total Salary',
+  totalPaidToShepherd: 'Total Paid',
+  payShepherdQuick: 'Record Pay',
+  farmSettingsTitle: 'Farm Settings',
+  farmNameLabel: 'Farm Name',
+  initialFlockLabel: 'Starting Sheep Count',
+  backupScreenTitle: 'Auto-Backup (Google Sheet & Sia)',
+  backupEveryFiveRule: 'Auto-backup triggers automatically after every 5 approved entries.',
+  entriesUntilNextBackup: 'Progress to next backup: %d / 5',
+  backupNow: 'Backup Now',
+  exportCsvShare: 'Export CSV',
+  googleSheetUrlLabel: 'Google Apps Script Web App URL',
+  googleSheetHint: 'Paste your deployed Google Apps Script URL',
+  copyAppsScript: 'Copy Google Sheet Script',
+  siaEndpointLabel: 'Sia Storage (renterd) URL',
+  siaBucketLabel: 'Sia Bucket Name',
+  siaTokenLabel: 'Sia API Password / Token',
+  saveBackupConfig: 'Save Configuration',
+  lastBackupLabel: 'Last Backup',
+  noBackupYet: 'No backups triggered yet',
+  pdfGeneratedSuccess: 'Print / PDF view ready!',
+  openOrSharePdf: 'Print / Save PDF',
+  storageInfoMenu: 'Data Storage Details',
+  storageInfoTitle: 'Web & Cloud Storage Details',
+  storageAppFilesDirLabel: 'Browser Local Storage',
+  storageDatabasePathLabel: 'Firebase Firestore Database',
+  storageBackupsFolderLabel: 'Local JSON Backup Snapshots',
+  storagePdfPublicFolderLabel: 'A4 Print & PDF Export',
+  storageSnapshotCount: '%d saved backup snapshots',
+  storagePrivateNote:
+    'When signed in with Google, your farm data is synced securely to Firebase Firestore. Offline records persist in browser storage, and full JSON backups can be exported anytime.',
+  copyPathAction: 'Copy',
+  pathCopiedMsg: 'Copied!',
+  closeAction: 'Close',
+  saveSafetyBackupNow: 'Save Safety Backup File',
+  exportBackupFile: 'Save Full Backup (.json)',
+  restoreBackupFile: 'Restore Backup (.json)',
+  restoreSuccessMsg: 'Restored %d farm(s) and %d entries safely!',
+  restoreFailedMsg: 'Could not read or restore the selected backup file.',
+  autoSafetyBackupSavedMsg: 'Safety backup JSON downloaded!',
+  updateAvailableTitle: 'New App Update Available (%s)',
+  updateDownloadButton: 'Open Release Page',
+  updateSourceLabel: 'App Update Source (GitHub Repo / URL)',
+  updateSourceHint: 'e.g. alambaba/FlockLedger or version.json URL',
+  checkUpdateNow: 'Check for App Update',
+  noUpdateAvailableMsg: 'You already have the latest version.',
+  dismissAction: 'Got It',
+  emptyEntriesTitle: 'No entries recorded yet',
+  emptyEntriesBody: 'Click + or any quick action button to record your first entry.',
+  searchPlaceholder: 'Search description or name...',
+  recentEntries: 'Recent Entries',
+  viewReceipt: 'View Bill',
+  loggedByPrefix: 'By:',
+  errorInvalidAmount: 'Please enter a valid amount',
+  errorMissingTitle: 'Description is required',
+  errorMissingShepherd: 'Please enter or select shepherd name',
+  errorMissingParty: 'Please enter person or party name',
+  errorMissingSheepCount: 'Please enter number of sheep',
+  entrySavedMessage: 'Entry saved successfully',
+  autoBackupTriggeredMsg: '5 entries reached! Auto-backup triggered.',
+  loadingText: 'Loading farm ledger...',
+  retry: 'Retry',
+  monthlyBudgetsTitle: 'Monthly Budgets',
+  monthlyBudgetsMenu: 'Monthly Budgets',
+  setBudgetCapsAction: 'Set Caps',
+  feedMonthlyCapLabel: 'Feed Monthly Cap (PKR)',
+  medVetMonthlyCapLabel: 'Medicine & Vet Monthly Cap (PKR)',
+  alertThresholdLabel: 'Alert Warning Threshold',
+  budgetNoCapSetHint: 'No cap set yet — set monthly limits to receive spending alerts.',
+  budgetSpentOfCap: '%s spent of %s',
+  budgetRemainingLabel: 'Left: %s',
+  budgetOverByLabel: 'Over by: %s',
+  budgetApproachingBadge: 'Approaching Limit',
+  budgetExceededBadge: 'Limit Exceeded',
+  budgetOnTrackBadge: 'On Track',
+  budgetSavedMsg: 'Monthly budget caps saved',
+  budgetCapHelperText: 'Leave blank or 0 to disable a category cap.',
+  budgetApproachingAlertMsg: 'Alert: %s spending reached %d%% of your monthly cap!',
+  budgetExceededAlertMsg: 'Alert: %s spending (%s) exceeded your monthly cap!',
+  budgetPageHint:
+    'Track monthly spending caps for Feed and Medicine & Vet. Alerts trigger automatically as expenses approach your limit.',
+  budgetThisMonthExpenses: 'This Month Feed & Medicine Entries',
+  reportsPageTitle: 'Reports & A4 Print',
+  openReportsBoldBtn: 'Open Reports & A4 Print',
+  filterMonthly: 'Monthly',
+  filterYearly: 'Yearly',
+  filterCategories: 'Categories',
+  filterCustom: 'Custom',
+  previousMonthAction: 'Prev',
+  nextMonthAction: 'Next',
+  startDateLabel: 'From Date',
+  endDateLabel: 'To Date',
+  printA4Action: 'Print A4',
+  runningBalanceLabel: 'Cash Bal.',
+  filteredCountLabel: '%d entries',
+  reportCommentsHeading: 'Report Comments & Corrections',
+  sendCommentAction: 'Send Comment to Admin',
+  commentPlaceholder: 'Describe the error or edit needed...',
+  selectEntryOptional: 'Linked Entry (optional)',
+  generalReportComment: 'General Report Note',
+  commentSubmittedMsg: 'Comment sent to Admin for correction!',
+  markResolvedAction: 'Mark Resolved',
+  editFlaggedEntryAction: 'Edit Entry',
+  adminReplyHint: 'Admin response (optional)',
+  commentResolvedMsg: 'Comment marked resolved',
+  openCommentsCountLabel: '%d open',
+  noCommentsYet: 'No correction comments yet.',
+  commentResolvedBadge: 'Resolved',
+  firebaseSignInTitle: 'Sign In to Firebase Cloud',
+  firebaseSignInSubtitle:
+    'Sign in with your Google account to save and sync your sheep farm ledger on Firebase. All existing local records stay preserved.',
+  continueWithGoogleAction: 'Continue with Google',
+  signingInLabel: 'Signing in...',
+  firebaseSyncMenu: 'Sync to Firebase Now',
+  firebaseSignOutAction: 'Sign Out Google',
+  cloudSyncedStatus: 'Saved on Firebase',
+  cloudSyncingStatus: 'Syncing with Firebase...',
+  cloudSyncDoneMsg: 'Firebase sync complete (%d uploaded, %d downloaded).',
+  cloudSyncErrorPrefix: 'Firebase sync error:',
+  googleAccountConnected: 'Google Account:',
+  continueOfflineAction: 'Continue Offline on This Browser',
+  offlineModeSubtitle:
+    'All farm records stay saved locally in this browser. You can connect Google Cloud Sync anytime from the menu.',
+  offlineCloudBadge: 'Offline Mode (Local Storage)',
+  signInCloudAction: 'Sign In with Google Cloud',
+  navCounter: 'Counter',
+  counterPageTitle: 'Sheep Counter & Photo',
+  counterCountLabel: 'Counted Sheep',
+  counterExpectedFlock: 'Book Flock Count',
+  counterVarianceLabel: 'Difference:',
+  counterMatchedLabel: 'Exact Match',
+  counterResetBtn: 'Reset',
+  counterCameraBtn: 'Upload / Take Flock Photo',
+  counterTapPhotoHint: 'Click each sheep on the photo to drop numbered count markers',
+  counterUndoMarker: 'Undo Marker',
+  counterClearMarkers: 'Clear',
+  counterNoteHint: 'Pen / location or note (optional)',
+  counterSaveToFileBtn: 'Save Results in File (Date & Time)',
+  counterSavedToast: 'Count saved to file with date & time!',
+  counterSaveErrorToast: 'Could not save count result file',
+  counterHistoryHeading: 'Saved Count Result Files',
+  counterNoHistoryYet: 'No saved sheep count files yet.',
+  counterShareFileAction: 'Download File',
+  counterPhotoAttachedLabel: 'Flock photo attached',
+  adminSideTitle: 'Admin Side (Admin Only)',
+  userSideTitle: 'User Side (Entry Mode)',
+  adminOnlyRestrictedMsg: 'Admin Side is restricted to the Farm Admin only. This account is locked to User Side.',
+  userWorkspaceSubtitle: 'User Side: Add farm entries for Admin approval and view Approved, Rejected, or Question alerts.',
+  userAccountInvitedNotice: 'Connected as an authorized Farm User (User-Only access).',
+  authorizedUsersLabel: 'Authorized User Emails (for separate User login)',
+  authorizedUsersHint: 'Comma-separated emails (e.g. user@gmail.com)',
+  adminEmailLabel: 'Admin Email',
+  questionBadge: 'Question',
+  askQuestionAction: 'Ask Question',
+  askQuestionTitle: 'Ask User a Question',
+  askQuestionPlaceholder: 'Write your question or clarification request...',
+  rejectWithReasonTitle: 'Reject Entry',
+  rejectReasonPlaceholder: 'Reason for rejection (optional)...',
+  approveWithNoteTitle: 'Approve Entry',
+  approveNotePlaceholder: 'Approval note (optional)...',
+  adminQuestionLabel: 'Admin Question:',
+  adminRejectionLabel: 'Rejection Reason:',
+  adminNoteLabel: 'Admin Note:',
+  userReplyLabel: 'User Reply:',
+  replyAndResubmitAction: 'Reply & Resubmit',
+  replyModalTitle: 'Reply to Admin Question',
+  replyPlaceholder: 'Write your reply or clarification...',
+  entryQuestionSentMsg: 'Question sent to user with notification',
+  entryResubmittedMsg: 'Your reply & entry were resubmitted for Admin approval',
+  notificationsTitle: 'Notifications',
+  noNotificationsYet: 'No notifications yet.',
+  markAllReadAction: 'Mark all read',
+  notifApprovedTitle: 'Entry Approved',
+  notifRejectedTitle: 'Entry Rejected',
+  notifQuestionTitle: 'Admin Asked a Question',
+  notifNewEntryTitle: 'New Entry from User',
+  notifUserReplyTitle: 'User Replied to Question',
+  userAddDataHeading: 'Add New Entry (For Approval)',
+  userMyEntriesHeading: 'Submitted Entries & Status',
+  adminPendingSectionHint: 'Approve, reject, or ask a question on user entries. The user is notified automatically.',
+  userCannotAccessAdminMsg: 'Admin section is restricted to Admin only.',
+  questionRequiredError: 'Please enter a question for the user',
+};
+
+export function getStrings(lang: AppLanguage): AppStrings {
+  return lang === AppLanguage.SINDHI ? sindhiStrings : englishStrings;
+}
+
+export function getCategoryLabel(cat: EntryCategory, s: AppStrings): string {
+  switch (cat) {
+    case EntryCategory.EXPENSE:
+      return s.catExpense;
+    case EntryCategory.MEDICINE_VET:
+      return s.catMedicineVet;
+    case EntryCategory.LIVESTOCK_BUY:
+      return s.catLivestockBuy;
+    case EntryCategory.LIVESTOCK_SELL:
+      return s.catLivestockSell;
+    case EntryCategory.LIVESTOCK_DEATH:
+      return s.catLivestockDeath;
+    case EntryCategory.SHEPHERD_ADVANCE:
+      return s.catShepherdAdvance;
+    case EntryCategory.SHEPHERD_ADVANCE_RECOVERY:
+      return s.catAdvanceRecovery;
+    case EntryCategory.SHEPHERD_SALARY:
+      return s.catShepherdSalary;
+    case EntryCategory.OWNER_FUNDS:
+      return s.catOwnerFunds;
+    case EntryCategory.OTHER_INCOME:
+      return s.catOtherIncome;
+    case EntryCategory.LOAN_TAKEN:
+      return s.catLoanTaken;
+    case EntryCategory.LOAN_GIVEN:
+      return s.catLoanGiven;
+    case EntryCategory.LOAN_REPAY:
+      return s.catLoanRepay;
+    case EntryCategory.LOAN_RECOVER:
+      return s.catLoanRecover;
+  }
+}
+
+export function getSubCategoryLabel(sub: ExpenseSubCategory, s: AppStrings): string {
+  switch (sub) {
+    case ExpenseSubCategory.TREATMENT:
+      return s.subTreatment;
+    case ExpenseSubCategory.FEED:
+      return s.subFeed;
+    case ExpenseSubCategory.FARM_MAINTENANCE:
+      return s.subMaintenance;
+    case ExpenseSubCategory.MACHINERY:
+      return s.subMachinery;
+    case ExpenseSubCategory.OTHER:
+      return s.subOther;
+  }
+}
+
+export function getCategoryColor(cat: EntryCategory): string {
+  switch (cat) {
+    case EntryCategory.EXPENSE:
+      return '#C04235';
+    case EntryCategory.MEDICINE_VET:
+      return '#1B6B8A';
+    case EntryCategory.LIVESTOCK_BUY:
+      return '#0E7466';
+    case EntryCategory.LIVESTOCK_SELL:
+      return '#237A3F';
+    case EntryCategory.LIVESTOCK_DEATH:
+      return '#C04235';
+    case EntryCategory.SHEPHERD_ADVANCE:
+      return '#6C4B9E';
+    case EntryCategory.SHEPHERD_ADVANCE_RECOVERY:
+      return '#0E7466';
+    case EntryCategory.SHEPHERD_SALARY:
+      return '#3B5998';
+    case EntryCategory.OWNER_FUNDS:
+      return '#B57214';
+    case EntryCategory.OTHER_INCOME:
+      return '#237A3F';
+    case EntryCategory.LOAN_TAKEN:
+      return '#B45309';
+    case EntryCategory.LOAN_REPAY:
+      return '#C04235';
+    case EntryCategory.LOAN_GIVEN:
+      return '#0F766E';
+    case EntryCategory.LOAN_RECOVER:
+      return '#237A3F';
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "firestore": {
+    "database": "ai-studio-flockledger-a26201a1-ceeb-4628-b225-939329ab2604",
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8085
+    }
+  }
+}

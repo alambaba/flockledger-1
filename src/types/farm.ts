@@ -1,0 +1,306 @@
+export enum EntryCategory {
+  EXPENSE = 'EXPENSE',
+  MEDICINE_VET = 'MEDICINE_VET',
+  LIVESTOCK_BUY = 'LIVESTOCK_BUY',
+  LIVESTOCK_SELL = 'LIVESTOCK_SELL',
+  LIVESTOCK_DEATH = 'LIVESTOCK_DEATH',
+  SHEPHERD_ADVANCE = 'SHEPHERD_ADVANCE',
+  SHEPHERD_ADVANCE_RECOVERY = 'SHEPHERD_ADVANCE_RECOVERY',
+  SHEPHERD_SALARY = 'SHEPHERD_SALARY',
+  OWNER_FUNDS = 'OWNER_FUNDS',
+  OTHER_INCOME = 'OTHER_INCOME',
+  LOAN_TAKEN = 'LOAN_TAKEN',
+  LOAN_GIVEN = 'LOAN_GIVEN',
+  LOAN_REPAY = 'LOAN_REPAY',
+  LOAN_RECOVER = 'LOAN_RECOVER',
+}
+
+export enum ExpenseSubCategory {
+  TREATMENT = 'TREATMENT',
+  FEED = 'FEED',
+  FARM_MAINTENANCE = 'FARM_MAINTENANCE',
+  MACHINERY = 'MACHINERY',
+  OTHER = 'OTHER',
+}
+
+export enum PaymentMethod {
+  CASH = 'CASH',
+  CREDIT = 'CREDIT',
+}
+
+export enum ApprovalStatus {
+  APPROVED = 'APPROVED',
+  PENDING = 'PENDING',
+  REJECTED = 'REJECTED',
+  QUESTION = 'QUESTION',
+}
+
+export enum CommentStatus {
+  OPEN = 'OPEN',
+  RESOLVED = 'RESOLVED',
+}
+
+export enum NotificationType {
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+  QUESTION = 'QUESTION',
+  NEW_ENTRY = 'NEW_ENTRY',
+  USER_REPLY = 'USER_REPLY',
+}
+
+export type NotificationRecipientRole = 'USER' | 'ADMIN';
+
+export enum AppRole {
+  ADMIN = 'ADMIN',
+  CARETAKER = 'CARETAKER',
+}
+
+export enum AppLanguage {
+  SINDHI = 'sd',
+  ENGLISH = 'en',
+}
+
+export enum ReportFilterMode {
+  MONTHLY = 'MONTHLY',
+  YEARLY = 'YEARLY',
+  CATEGORY = 'CATEGORY',
+  CUSTOM = 'CUSTOM',
+}
+
+export enum BudgetAlertLevel {
+  NONE = 'NONE',
+  APPROACHING = 'APPROACHING',
+  EXCEEDED = 'EXCEEDED',
+}
+
+export type AppRoute =
+  | 'fundflow'
+  | 'budget'
+  | 'ledger'
+  | 'trade'
+  | 'salaries'
+  | 'medical'
+  | 'loans'
+  | 'reports'
+  | 'counter';
+
+export interface Farm {
+  id: string;
+  ownerId: string;
+  name: string;
+  shepherds: string[];
+  initialFlockCount: number;
+  adminEmail: string;
+  caretakerEmails: string[];
+  createdAtMillis: number;
+  updatedAtMillis: number;
+}
+
+export interface FarmAccessLink {
+  id: string;
+  ownerId: string;
+  farmId: string;
+  farmName: string;
+  adminEmail: string;
+  userEmail: string;
+}
+
+export interface LedgerEntry {
+  id: string;
+  farmId: string;
+  createdByName: string;
+  createdByUid: string;
+  category: EntryCategory;
+  subCategory: string;
+  amount: number;
+  livestockCount: number;
+  shepherdName: string;
+  title: string;
+  note: string;
+  receiptBase64: string | null;
+  entryDateMillis: number;
+  createdAtMillis: number;
+  updatedAtMillis: number;
+  approvalStatus: ApprovalStatus;
+  adminNote: string;
+  userReply: string;
+  paymentMethod: PaymentMethod;
+  allowedEmails: string[];
+}
+
+export interface ReportComment {
+  id: string;
+  farmId: string;
+  entryId: string | null;
+  entryTitleSnapshot: string;
+  authorRole: string;
+  commentText: string;
+  status: CommentStatus;
+  adminResponse: string;
+  allowedEmails: string[];
+  createdAtMillis: number;
+  updatedAtMillis: number;
+}
+
+export interface FarmNotification {
+  id: string;
+  farmId: string;
+  entryId: string;
+  entryTitle: string;
+  entryAmount: number;
+  type: NotificationType;
+  message: string;
+  recipientRole: NotificationRecipientRole;
+  actorRole: NotificationRecipientRole;
+  isRead: boolean;
+  allowedEmails: string[];
+  createdAtMillis: number;
+  updatedAtMillis: number;
+}
+
+export interface ShepherdLedgerSummary {
+  shepherdName: string;
+  totalAdvance: number;
+  advanceRecovery: number;
+  totalSalary: number;
+  salaryPaid: number;
+  salaryPayable: number;
+  entryCount: number;
+  outstandingAdvance: number;
+  totalPaid: number;
+}
+
+export interface LoanPartySummary {
+  partyName: string;
+  taken: number;
+  repaid: number;
+  given: number;
+  recovered: number;
+  payableRemaining: number;
+  receivableRemaining: number;
+}
+
+export interface FarmSummary {
+  ownerFundsReceived: number;
+  livestockSalesRevenue: number;
+  otherIncomeTotal: number;
+  generalExpenses: number;
+  feedExpenses: number;
+  operatingFarmExpenses: number;
+  farmExpenseSubTotals: Partial<Record<ExpenseSubCategory, number>>;
+  medicineVetExpenses: number;
+  livestockBuyCost: number;
+  shepherdAdvancesTotal: number;
+  shepherdAdvanceRecoveryTotal: number;
+  shepherdAdvancesOutstanding: number;
+  shepherdSalariesTotal: number;
+  shepherdSalariesPaid: number;
+  shepherdSalariesPayable: number;
+  totalOperatingExpenses: number;
+  loansTakenTotal: number;
+  loansRepaidTotal: number;
+  loansGivenTotal: number;
+  loansRecoveredTotal: number;
+  loansPayableBalance: number;
+  loansReceivableBalance: number;
+  totalCashAvailable: number;
+  totalOutflows: number;
+  remainingCashBalance: number;
+  accountsReceivableBalance: number;
+  otherPayablesBalance: number;
+  machineryEquipmentValue: number;
+  livestockInventoryValue: number;
+  totalAssets: number;
+  totalLiabilities: number;
+  netAssets: number;
+  openingFlockEquity: number;
+  costOfLivestockSold: number;
+  retainedProfitLoss: number;
+  totalOwnerEquity: number;
+  openingFlockCount: number;
+  livestockBoughtCount: number;
+  livestockSoldCount: number;
+  livestockDeathCount: number;
+  currentFlockCount: number;
+  avgPurchaseCostPerSheep: number;
+  pendingApprovalCount: number;
+  questionPendingCount: number;
+  shepherdBreakdown: ShepherdLedgerSummary[];
+  loanPartyBreakdown: LoanPartySummary[];
+}
+
+export interface CategoryBudgetStatus {
+  spentThisMonth: number;
+  monthlyCap: number;
+  utilizationFraction: number;
+  percentUsed: number;
+  remainingAmount: number;
+  alertLevel: BudgetAlertLevel;
+  isCapSet: boolean;
+  overAmount: number;
+}
+
+export interface MonthlyBudgetStatus {
+  monthTimestampMillis: number;
+  alertThresholdPercent: number;
+  feedBudget: CategoryBudgetStatus;
+  medVetBudget: CategoryBudgetStatus;
+  hasAnyCapSet: boolean;
+  hasAnyAlert: boolean;
+}
+
+export interface UserPreferences {
+  language: AppLanguage;
+  isDarkTheme: boolean;
+  selectedFarmId: string;
+  adminPinHash: string;
+  caretakerPinHash: string;
+  pinSalt: string;
+  boundAdminEmail: string;
+  googleSheetWebhookUrl: string;
+  siaEndpointUrl: string;
+  siaBucket: string;
+  siaAuthToken: string;
+  approvedEntriesSinceBackup: number;
+  lastBackupStatus: string;
+  feedMonthlyBudget: number;
+  medVetMonthlyBudget: number;
+  budgetAlertThresholdPercent: number;
+  updateSourceUrl: string;
+  offlineContinueEnabled: boolean;
+}
+
+export interface BackupExecutionResult {
+  timestampMillis: number;
+  localFileSaved: boolean;
+  googleSheetStatus: string;
+  siaStorageStatus: string;
+  overallSummary: string;
+}
+
+export interface SheepMarker {
+  id: number;
+  xPercent: number;
+  yPercent: number;
+}
+
+export interface SheepCountRecord {
+  id: string;
+  farmId: string;
+  farmName: string;
+  countedSheep: number;
+  expectedFlock: number;
+  variance: number;
+  note: string;
+  photoDataUrl: string | null;
+  markers: SheepMarker[];
+  timestampMillis: number;
+  fileName: string;
+}
+
+export interface AvailableAppUpdate {
+  versionName: string;
+  versionCode: number;
+  downloadUrl: string;
+  releaseNotes: string;
+}

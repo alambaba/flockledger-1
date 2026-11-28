@@ -1,0 +1,96 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus_jakarta_sans.ttf") format("truetype");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Sans Arabic";
+  src: url("/fonts/noto_sans_arabic.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #faf8f3;
+  --surface: #faf8f3;
+  --card: #f3efe6;
+  --card-hi: #eae4d7;
+  --ink: #1a1d19;
+  --muted: #535b52;
+  --outline: #d5cfc2;
+  --emerald: #165634;
+  --on-emerald: #ffffff;
+  --emerald-container: #cdefd9;
+  --on-emerald-container: #062915;
+  --amber: #9b5a12;
+  --amber-container: #ffdfc2;
+  --on-amber-container: #341a00;
+  --clay: #7b4e3c;
+  --clay-container: #ffdbd0;
+}
+
+.dark {
+  --bg: #0e1511;
+  --surface: #131c16;
+  --card: #1b2720;
+  --card-hi: #26352c;
+  --ink: #eaf0ea;
+  --muted: #a7b5aa;
+  --outline: #334338;
+  --emerald: #7ad89e;
+  --on-emerald: #00391d;
+  --emerald-container: #0d4428;
+  --on-emerald-container: #cdefd9;
+  --amber: #ffb870;
+  --amber-container: #6f3c04;
+  --on-amber-container: #ffdfc2;
+  --clay: #eeb7a3;
+  --clay-container: #5d3628;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: "Plus Jakarta Sans", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-card {
+    background: #ffffff !important;
+    border-color: #d4d4d4 !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

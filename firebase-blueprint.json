@@ -1,0 +1,452 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile root for FlockLedger",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching document ID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional display name",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional user email address",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": ["userId", "createdAt", "updatedAt"]
+    },
+    "FarmAccount": {
+      "title": "FarmAccount",
+      "description": "Sheep farm account metadata, shepherd roster, and authorized caretaker emails owned by an admin user",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Farm display name",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "shepherds": {
+          "type": "array",
+          "description": "Bounded list of shepherd names (max 30 items)"
+        },
+        "initialFlockCount": {
+          "type": "integer",
+          "description": "Initial flock headcount (0..100000)"
+        },
+        "adminEmail": {
+          "type": "string",
+          "description": "Farm admin email address",
+          "maxLength": 200
+        },
+        "caretakerEmails": {
+          "type": "array",
+          "description": "Bounded list of authorized user/caretaker emails (max 10 items)"
+        },
+        "createdAtMillis": {
+          "type": "integer",
+          "description": "Client creation epoch milliseconds"
+        },
+        "updatedAtMillis": {
+          "type": "integer",
+          "description": "Client last modified epoch milliseconds"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "shepherds",
+        "initialFlockCount",
+        "adminEmail",
+        "caretakerEmails",
+        "createdAtMillis",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmAccess": {
+      "title": "FarmAccess",
+      "description": "Lookup link granting an authorized user email access to a farm owned by an admin",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "adminEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "userEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "farmId", "farmName", "adminEmail", "userEmail", "createdAt", "updatedAt"]
+    },
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "Farm ledger transaction with approval workflow (APPROVED, PENDING, REJECTED, QUESTION) and admin/user Q&A",
+      "type": "object",
+      "properties": {
+        "farmId": {
+          "type": "string",
+          "description": "Parent farm ID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "description": "Creator role or name label",
+          "maxLength": 40
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "Creator Firebase UID if signed in",
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "description": "Transaction category",
+          "enum": [
+            "EXPENSE",
+            "MEDICINE_VET",
+            "LIVESTOCK_BUY",
+            "LIVESTOCK_SELL",
+            "LIVESTOCK_DEATH",
+            "SHEPHERD_ADVANCE",
+            "SHEPHERD_ADVANCE_RECOVERY",
+            "SHEPHERD_SALARY",
+            "OWNER_FUNDS",
+            "OTHER_INCOME",
+            "LOAN_TAKEN",
+            "LOAN_REPAY",
+            "LOAN_GIVEN",
+            "LOAN_RECOVER"
+          ],
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "subCategory": {
+          "type": "string",
+          "description": "Optional expense subcategory",
+          "maxLength": 40
+        },
+        "amount": {
+          "type": "number",
+          "description": "Transaction amount in PKR (0..100000000)"
+        },
+        "livestockCount": {
+          "type": "integer",
+          "description": "Sheep headcount affected (0..100000)"
+        },
+        "shepherdName": {
+          "type": "string",
+          "description": "Shepherd or loan party name",
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "description": "Entry title or item name",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional entry notes",
+          "maxLength": 500
+        },
+        "receiptBase64": {
+          "type": "string",
+          "description": "Optional compressed receipt image base64 payload",
+          "maxLength": 400000
+        },
+        "entryDateMillis": {
+          "type": "integer"
+        },
+        "createdAtMillis": {
+          "type": "integer"
+        },
+        "updatedAtMillis": {
+          "type": "integer"
+        },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["APPROVED", "PENDING", "REJECTED", "QUESTION"]
+        },
+        "adminNote": {
+          "type": "string",
+          "description": "Admin approval note, rejection reason, or question for user",
+          "maxLength": 400
+        },
+        "userReply": {
+          "type": "string",
+          "description": "User reply to admin question",
+          "maxLength": 400
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["CASH", "CREDIT"]
+        },
+        "allowedEmails": {
+          "type": "array",
+          "description": "Bounded list of authorized user emails for farm list queries (max 10 items)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "farmId",
+        "createdByName",
+        "createdByUid",
+        "category",
+        "subCategory",
+        "amount",
+        "livestockCount",
+        "shepherdName",
+        "title",
+        "note",
+        "entryDateMillis",
+        "createdAtMillis",
+        "updatedAtMillis",
+        "approvalStatus",
+        "adminNote",
+        "userReply",
+        "paymentMethod",
+        "allowedEmails",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReportComment": {
+      "title": "ReportComment",
+      "description": "Caretaker and admin report correction comments linked to a farm or entry",
+      "type": "object",
+      "properties": {
+        "farmId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entryId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "entryTitleSnapshot": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "authorRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "commentText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "RESOLVED"]
+        },
+        "adminResponse": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "allowedEmails": {
+          "type": "array",
+          "description": "Bounded list of authorized user emails (max 10 items)"
+        },
+        "createdAtMillis": {
+          "type": "integer"
+        },
+        "updatedAtMillis": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "farmId",
+        "entryTitleSnapshot",
+        "authorRole",
+        "commentText",
+        "status",
+        "adminResponse",
+        "allowedEmails",
+        "createdAtMillis",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmNotification": {
+      "title": "FarmNotification",
+      "description": "Approval, rejection, question, and reply notifications between admin and user",
+      "type": "object",
+      "properties": {
+        "farmId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entryId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "entryTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "entryAmount": {
+          "type": "number"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["APPROVED", "REJECTED", "QUESTION", "NEW_ENTRY", "USER_REPLY"]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "recipientRole": {
+          "type": "string",
+          "enum": ["USER", "ADMIN"]
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["USER", "ADMIN"]
+        },
+        "isRead": {
+          "type": "boolean"
+        },
+        "allowedEmails": {
+          "type": "array",
+          "description": "Bounded list of authorized user emails (max 10 items)"
+        },
+        "createdAtMillis": {
+          "type": "integer"
+        },
+        "updatedAtMillis": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "farmId",
+        "entryId",
+        "entryTitle",
+        "entryAmount",
+        "type",
+        "message",
+        "recipientRole",
+        "actorRole",
+        "isRead",
+        "allowedEmails",
+        "createdAtMillis",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile root for FlockLedger"
+    },
+    "/farmAccess/{accessId}": {
+      "schema": { "$ref": "#/entities/FarmAccess" },
+      "description": "Cross-account farm invitation links for authorized users"
+    },
+    "/users/{userId}/farms/{farmId}": {
+      "schema": { "$ref": "#/entities/FarmAccount" },
+      "description": "Sheep farm account metadata, shepherd roster, and authorized caretaker emails owned by userId"
+    },
+    "/users/{userId}/farms/{farmId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Ledger transactions for the farm with approval status and admin/user Q&A"
+    },
+    "/users/{userId}/farms/{farmId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ReportComment" },
+      "description": "Report correction comments linked to the farm or entry"
+    },
+    "/users/{userId}/farms/{farmId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/FarmNotification" },
+      "description": "Notifications sent to user/admin for approvals, rejections, questions, and replies"
+    }
+  }
+}

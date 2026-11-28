@@ -1,0 +1,403 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'alamnizamani@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list
+        && val.size() <= maxItems
+        && (val.size() == 0 || (val[0] is string && val[0].size() <= 200));
+    }
+
+    function isValidOptionalNullableString(data, fieldName, maxLen) {
+      return !(fieldName in data)
+        || data[fieldName] == null
+        || (data[fieldName] is string && data[fieldName].size() <= maxLen);
+    }
+
+    function isValidCreateTimestamps(data) {
+      return data.createdAt is timestamp
+        && data.createdAt <= request.time
+        && data.updatedAt is timestamp
+        && data.updatedAt <= request.time;
+    }
+
+    function isValidUpdateTimestamps(newData, oldData) {
+      return newData.createdAt == oldData.createdAt
+        && newData.updatedAt is timestamp
+        && newData.updatedAt <= request.time;
+    }
+
+    function isFarmCaretaker(userId, farmId) {
+      let farmPath = /databases/$(database)/documents/users/$(userId)/farms/$(farmId);
+      return isVerifiedUser()
+        && exists(farmPath)
+        && ('caretakerEmails' in get(farmPath).data)
+        && (request.auth.token.email in get(farmPath).data.caretakerEmails);
+    }
+
+    function isValidUserProfile(userId, data) {
+      return data.keys().hasAll(['userId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.userId == userId
+        && isValidOptionalNullableString(data, 'displayName', 120)
+        && isValidOptionalNullableString(data, 'email', 200);
+    }
+
+    function isValidFarm(data) {
+      return data.keys().hasAll([
+          'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
+          'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
+          'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.name, 1, 80)
+        && isValidStringList(data.shepherds, 30)
+        && data.initialFlockCount is int
+        && data.initialFlockCount >= 0
+        && data.initialFlockCount <= 100000
+        && isValidString(data.adminEmail, 0, 200)
+        && isValidStringList(data.caretakerEmails, 10)
+        && data.createdAtMillis is int
+        && data.createdAtMillis >= 0
+        && data.updatedAtMillis is int
+        && data.updatedAtMillis >= 0;
+    }
+
+    function isValidFarmAccess(data) {
+      return data.keys().hasAll([
+          'ownerId', 'farmId', 'farmName', 'adminEmail', 'userEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'farmId', 'farmName', 'adminEmail', 'userEmail', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.farmId)
+        && isValidString(data.farmName, 1, 80)
+        && isValidString(data.adminEmail, 0, 200)
+        && isValidString(data.userEmail, 3, 200);
+    }
+
+    function isValidLedgerEntry(farmId, data) {
+      return data.keys().hasAll([
+          'farmId', 'createdByName', 'createdByUid', 'category', 'subCategory', 'amount',
+          'livestockCount', 'shepherdName', 'title', 'note',
+          'entryDateMillis', 'createdAtMillis', 'updatedAtMillis',
+          'approvalStatus', 'adminNote', 'userReply', 'paymentMethod',
+          'allowedEmails', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'farmId', 'createdByName', 'createdByUid', 'category', 'subCategory', 'amount',
+          'livestockCount', 'shepherdName', 'title', 'note', 'receiptBase64',
+          'entryDateMillis', 'createdAtMillis', 'updatedAtMillis',
+          'approvalStatus', 'adminNote', 'userReply', 'paymentMethod',
+          'allowedEmails', 'createdAt', 'updatedAt'
+        ])
+        && data.farmId == farmId
+        && isValidString(data.createdByName, 0, 40)
+        && isValidString(data.createdByUid, 0, 128)
+        && isValidString(data.category, 1, 40)
+        && isValidString(data.subCategory, 0, 40)
+        && (data.amount is int || data.amount is float)
+        && data.amount >= 0
+        && data.amount <= 100000000
+        && data.livestockCount is int
+        && data.livestockCount >= 0
+        && data.livestockCount <= 100000
+        && isValidString(data.shepherdName, 0, 80)
+        && isValidString(data.title, 1, 120)
+        && isValidString(data.note, 0, 500)
+        && isValidOptionalNullableString(data, 'receiptBase64', 400000)
+        && data.entryDateMillis is int
+        && data.entryDateMillis >= 0
+        && data.createdAtMillis is int
+        && data.createdAtMillis >= 0
+        && data.updatedAtMillis is int
+        && data.updatedAtMillis >= 0
+        && data.approvalStatus in ['APPROVED', 'PENDING', 'REJECTED', 'QUESTION']
+        && isValidString(data.adminNote, 0, 400)
+        && isValidString(data.userReply, 0, 400)
+        && data.paymentMethod in ['CASH', 'CREDIT']
+        && isValidStringList(data.allowedEmails, 10);
+    }
+
+    function isValidReportComment(farmId, data) {
+      return data.keys().hasAll([
+          'farmId', 'entryTitleSnapshot', 'authorRole', 'commentText',
+          'status', 'adminResponse', 'allowedEmails', 'createdAtMillis', 'updatedAtMillis',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'farmId', 'entryId', 'entryTitleSnapshot', 'authorRole', 'commentText',
+          'status', 'adminResponse', 'allowedEmails', 'createdAtMillis', 'updatedAtMillis',
+          'createdAt', 'updatedAt'
+        ])
+        && data.farmId == farmId
+        && isValidOptionalNullableString(data, 'entryId', 128)
+        && isValidString(data.entryTitleSnapshot, 0, 120)
+        && isValidString(data.authorRole, 1, 40)
+        && isValidString(data.commentText, 1, 600)
+        && data.status in ['OPEN', 'RESOLVED']
+        && isValidString(data.adminResponse, 0, 400)
+        && isValidStringList(data.allowedEmails, 10)
+        && data.createdAtMillis is int
+        && data.createdAtMillis >= 0
+        && data.updatedAtMillis is int
+        && data.updatedAtMillis >= 0;
+    }
+
+    function isValidFarmNotification(farmId, data) {
+      return data.keys().hasAll([
+          'farmId', 'entryId', 'entryTitle', 'entryAmount', 'type', 'message',
+          'recipientRole', 'actorRole', 'isRead', 'allowedEmails',
+          'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'farmId', 'entryId', 'entryTitle', 'entryAmount', 'type', 'message',
+          'recipientRole', 'actorRole', 'isRead', 'allowedEmails',
+          'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.farmId == farmId
+        && isValidString(data.entryId, 0, 128)
+        && isValidString(data.entryTitle, 0, 120)
+        && (data.entryAmount is int || data.entryAmount is float)
+        && data.entryAmount >= 0
+        && data.entryAmount <= 100000000
+        && data.type in ['APPROVED', 'REJECTED', 'QUESTION', 'NEW_ENTRY', 'USER_REPLY']
+        && isValidString(data.message, 0, 400)
+        && data.recipientRole in ['USER', 'ADMIN']
+        && data.actorRole in ['USER', 'ADMIN']
+        && data.isRead is bool
+        && isValidStringList(data.allowedEmails, 10)
+        && data.createdAtMillis is int
+        && data.createdAtMillis >= 0
+        && data.updatedAtMillis is int
+        && data.updatedAtMillis >= 0;
+    }
+
+    match /farmAccess/{accessId} {
+      allow get: if isSignedIn() && isValidId(accessId) && (
+        existing().ownerId == request.auth.uid
+        || (isVerifiedUser() && existing().userEmail == request.auth.token.email)
+      );
+      allow list: if isSignedIn() && (
+        existing().ownerId == request.auth.uid
+        || (isVerifiedUser() && existing().userEmail == request.auth.token.email)
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(accessId)
+        && isValidFarmAccess(incoming())
+        && incoming().ownerId == request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(incoming().farmId))
+        && isValidCreateTimestamps(incoming());
+      allow update: if isVerifiedUser()
+        && isValidId(accessId)
+        && isValidFarmAccess(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().farmId == existing().farmId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['farmName', 'adminEmail', 'userEmail', 'updatedAt'])
+        && isValidUpdateTimestamps(incoming(), existing());
+      allow delete: if isVerifiedUser() && isValidId(accessId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidUserProfile(userId, incoming())
+        && isValidCreateTimestamps(incoming());
+      allow update: if isVerifiedOwner(userId)
+        && incoming().diff(existing()).affectedKeys()
+             .hasOnly(['displayName', 'email', 'updatedAt'])
+        && isValidUserProfile(userId, incoming())
+        && isValidUpdateTimestamps(incoming(), existing());
+      allow delete: if false;
+
+      match /farms/{farmId} {
+        allow get: if isValidId(farmId) && (
+          isOwner(userId)
+          || (isVerifiedUser() && ('caretakerEmails' in existing()) && (request.auth.token.email in existing().caretakerEmails))
+        );
+        allow list: if isOwner(userId)
+          || (isVerifiedUser() && ('caretakerEmails' in existing()) && (request.auth.token.email in existing().caretakerEmails));
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(farmId)
+          && isValidFarm(incoming())
+          && isValidCreateTimestamps(incoming());
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(farmId)
+          && incoming().diff(existing()).affectedKeys()
+               .hasOnly(['name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails', 'updatedAtMillis', 'updatedAt'])
+          && isValidFarm(incoming())
+          && isValidUpdateTimestamps(incoming(), existing());
+        allow delete: if isVerifiedOwner(userId) && isValidId(farmId);
+
+        match /entries/{entryId} {
+          allow get: if isValidId(farmId) && isValidId(entryId) && (
+            isOwner(userId)
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails))
+          );
+          allow list: if isOwner(userId)
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails));
+          allow create: if isVerifiedUser()
+            && isValidId(farmId)
+            && isValidId(entryId)
+            && isValidLedgerEntry(farmId, incoming())
+            && isValidCreateTimestamps(incoming())
+            && (
+              (isVerifiedOwner(userId) || isBootstrappedAdmin())
+              || (
+                isFarmCaretaker(userId, farmId)
+                && incoming().approvalStatus == 'PENDING'
+                && incoming().adminNote == ''
+                && incoming().createdByUid == request.auth.uid
+              )
+            );
+          allow update: if isVerifiedUser()
+            && isValidId(farmId)
+            && isValidId(entryId)
+            && isValidLedgerEntry(farmId, incoming())
+            && isValidUpdateTimestamps(incoming(), existing())
+            && incoming().farmId == existing().farmId
+            && incoming().createdByUid == existing().createdByUid
+            && (
+              (
+                isVerifiedOwner(userId)
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'category', 'subCategory', 'amount', 'livestockCount',
+                  'shepherdName', 'title', 'note', 'receiptBase64',
+                  'entryDateMillis', 'updatedAtMillis', 'approvalStatus',
+                  'adminNote', 'userReply', 'paymentMethod', 'allowedEmails', 'updatedAt'
+                ])
+              )
+              || (
+                isFarmCaretaker(userId, farmId)
+                && existing().approvalStatus == 'QUESTION'
+                && incoming().approvalStatus == 'PENDING'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'category', 'subCategory', 'amount', 'livestockCount',
+                  'shepherdName', 'title', 'note', 'receiptBase64',
+                  'entryDateMillis', 'updatedAtMillis', 'approvalStatus',
+                  'userReply', 'paymentMethod', 'updatedAt'
+                ])
+              )
+            );
+          allow delete: if isVerifiedOwner(userId) && isValidId(farmId) && isValidId(entryId);
+        }
+
+        match /comments/{commentId} {
+          allow get: if isValidId(farmId) && isValidId(commentId) && (
+            isOwner(userId)
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails))
+          );
+          allow list: if isOwner(userId)
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails));
+          allow create: if isVerifiedUser()
+            && isValidId(farmId)
+            && isValidId(commentId)
+            && isValidReportComment(farmId, incoming())
+            && isValidCreateTimestamps(incoming())
+            && (
+              isVerifiedOwner(userId)
+              || (
+                isFarmCaretaker(userId, farmId)
+                && incoming().status == 'OPEN'
+                && incoming().adminResponse == ''
+              )
+            );
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(farmId)
+            && isValidId(commentId)
+            && isValidReportComment(farmId, incoming())
+            && isValidUpdateTimestamps(incoming(), existing())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+                 'status', 'adminResponse', 'allowedEmails', 'updatedAtMillis', 'updatedAt'
+               ]);
+          allow delete: if isVerifiedOwner(userId) && isValidId(farmId) && isValidId(commentId);
+        }
+
+        match /notifications/{notificationId} {
+          allow get: if isValidId(farmId) && isValidId(notificationId) && (
+            isOwner(userId)
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails))
+          );
+          allow list: if isOwner(userId)
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails));
+          allow create: if isVerifiedUser()
+            && isValidId(farmId)
+            && isValidId(notificationId)
+            && isValidFarmNotification(farmId, incoming())
+            && isValidCreateTimestamps(incoming())
+            && (
+              isVerifiedOwner(userId)
+              || (
+                isFarmCaretaker(userId, farmId)
+                && incoming().recipientRole == 'ADMIN'
+                && incoming().actorRole == 'USER'
+                && incoming().type in ['NEW_ENTRY', 'USER_REPLY']
+              )
+            );
+          allow update: if isVerifiedUser()
+            && isValidId(farmId)
+            && isValidId(notificationId)
+            && isValidFarmNotification(farmId, incoming())
+            && isValidUpdateTimestamps(incoming(), existing())
+            && (
+              isVerifiedOwner(userId)
+              || (
+                isFarmCaretaker(userId, farmId)
+                && incoming().diff(existing()).affectedKeys().hasOnly(['isRead', 'updatedAtMillis', 'updatedAt'])
+              )
+            );
+          allow delete: if isVerifiedOwner(userId) && isValidId(farmId) && isValidId(notificationId);
+        }
+      }
+    }
+  }
+}

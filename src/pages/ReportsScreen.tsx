@@ -1,0 +1,531 @@
+import React, { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Edit3,
+  MessageSquarePlus,
+  Printer,
+  Trash2,
+} from 'lucide-react';
+import { AdminReviewMode } from '../components/ApprovalAndNotificationModals';
+import { EntryModalSeed } from '../components/EntryModals';
+import { LedgerEntryCard } from '../components/LedgerEntryCard';
+import { useFlock } from '../context/FlockContext';
+import { getCategoryLabel, getSubCategoryLabel } from '../i18n/strings';
+import {
+  ApprovalStatus,
+  CommentStatus,
+  EntryCategory,
+  ExpenseSubCategory,
+  LedgerEntry,
+  PaymentMethod,
+  ReportFilterMode,
+} from '../types/farm';
+import {
+  computeCashRunningBalances,
+  filterLedgerEntriesForReport,
+  formatDateShort,
+  formatDateTime,
+  formatMonthYear,
+  formatPKR,
+  fromDateInputValue,
+  isCashInflowCategory,
+  toDateInputValue,
+} from '../utils/farmCalculations';
+
+interface ReportsScreenProps {
+  onOpenEntryModal: (seed: EntryModalSeed) => void;
+  onViewReceipt: (base64: string) => void;
+  onReviewEntry?: (entry: LedgerEntry, mode: AdminReviewMode) => void;
+  onReplyQuestion?: (entry: LedgerEntry) => void;
+}
+
+export const ReportsScreen: React.FC<ReportsScreenProps> = ({
+  onOpenEntryModal,
+  onViewReceipt,
+  onReviewEntry,
+  onReplyQuestion,
+}) => {
+  const {
+    s,
+    isAdmin,
+    activeFarm,
+    entries,
+    comments,
+    summary,
+    approveEntry,
+    rejectEntry,
+    submitComment,
+    resolveComment,
+    deleteComment,
+    exportCsv,
+  } = useFlock();
+
+  const now = new Date();
+  const [filterMode, setFilterMode] = useState<ReportFilterMode>(ReportFilterMode.MONTHLY);
+  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth());
+  const [selectedCategory, setSelectedCategory] = useState<EntryCategory | null>(null);
+  const [selectedSubCategory, setSelectedSubCategory] = useState<ExpenseSubCategory | null>(null);
+  const [startDateStr, setStartDateStr] = useState(
+    toDateInputValue(new Date(now.getFullYear(), now.getMonth(), 1).getTime()),
+  );
+  const [endDateStr, setEndDateStr] = useState(toDateInputValue(now.getTime()));
+  const [includePending, setIncludePending] = useState(true);
+
+  const [linkedEntryId, setLinkedEntryId] = useState<string>('');
+  const [commentText, setCommentText] = useState('');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+
+  const runningBalances = useMemo(() => computeCashRunningBalances(entries), [entries]);
+
+  const filteredEntries = useMemo(
+    () =>
+      filterLedgerEntriesForReport({
+        entries,
+        mode: filterMode,
+        year,
+        monthZeroBased: month,
+        filterCategory: selectedCategory,
+        filterSubCategory: selectedSubCategory,
+        customStartMillis: fromDateInputValue(startDateStr),
+        customEndMillis: fromDateInputValue(endDateStr),
+        includePending,
+      }),
+    [
+      entries,
+      filterMode,
+      year,
+      month,
+      selectedCategory,
+      selectedSubCategory,
+      startDateStr,
+      endDateStr,
+      includePending,
+    ],
+  );
+
+  const filteredTotals = useMemo(() => {
+    let inflows = 0;
+    let outflows = 0;
+    for (const e of filteredEntries) {
+      if (e.approvalStatus !== ApprovalStatus.APPROVED) continue;
+      if (e.paymentMethod !== PaymentMethod.CASH) continue;
+      if (e.category === EntryCategory.LIVESTOCK_DEATH) continue;
+      if (isCashInflowCategory(e.category)) inflows += e.amount;
+      else outflows += e.amount;
+    }
+    return { inflows, outflows, net: inflows - outflows };
+  }, [filteredEntries]);
+
+  const stepMonth = (delta: number) => {
+    const next = new Date(year, month + delta, 1);
+    setYear(next.getFullYear());
+    setMonth(next.getMonth());
+  };
+
+  const handleSendComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+    await submitComment(linkedEntryId || null, commentText);
+    setCommentText('');
+    setLinkedEntryId('');
+  };
+
+  const openCommentsCount = comments.filter((c) => c.status === CommentStatus.OPEN).length;
+
+  return (
+    <div className="space-y-5">
+      <div className="no-print flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-bold">{s.reportsPageTitle}</h2>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+          >
+            <Download className="w-4 h-4" />
+            {s.exportCsvShare}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold cursor-pointer hover:opacity-95"
+          >
+            <Printer className="w-4 h-4" />
+            {s.printA4Action}
+          </button>
+        </div>
+      </div>
+
+      {/* Print-only A4 Header */}
+      <div className="hidden print-only border-b border-neutral-300 pb-3 mb-3">
+        <h1 className="text-xl font-bold">
+          {s.appTitle} — {activeFarm.name}
+        </h1>
+        <p className="text-xs text-neutral-600">
+          {s.reportsPageTitle} · {formatDateTime(Date.now())} · {s.currentFlock}:{' '}
+          {summary.currentFlockCount} {s.sheepUnit}
+        </p>
+      </div>
+
+      {/* Filter Controls */}
+      <div className="no-print rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3">
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { mode: ReportFilterMode.MONTHLY, label: s.filterMonthly },
+            { mode: ReportFilterMode.YEARLY, label: s.filterYearly },
+            { mode: ReportFilterMode.CATEGORY, label: s.filterCategories },
+            { mode: ReportFilterMode.CUSTOM, label: s.filterCustom },
+          ].map((m) => (
+            <button
+              key={m.mode}
+              type="button"
+              onClick={() => setFilterMode(m.mode)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                filterMode === m.mode
+                  ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                  : 'bg-[var(--surface)] border-[var(--outline)]'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        {filterMode === ReportFilterMode.MONTHLY && (
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => stepMonth(-1)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              {s.previousMonthAction}
+            </button>
+            <span className="text-sm font-bold tabular-nums">
+              {formatMonthYear(year, month)}
+            </span>
+            <button
+              type="button"
+              onClick={() => stepMonth(1)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+            >
+              {s.nextMonthAction}
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {filterMode === ReportFilterMode.YEARLY && (
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setYear((y) => y - 1)}
+              className="px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+            >
+              -1
+            </button>
+            <span className="text-sm font-bold tabular-nums">{year}</span>
+            <button
+              type="button"
+              onClick={() => setYear((y) => y + 1)}
+              className="px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+            >
+              +1
+            </button>
+          </div>
+        )}
+
+        {filterMode === ReportFilterMode.CATEGORY && (
+          <div className="space-y-2 pt-1">
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(null);
+                  setSelectedSubCategory(null);
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
+                  selectedCategory === null
+                    ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                    : 'bg-[var(--surface)] border-[var(--outline)]'
+                }`}
+              >
+                {s.catAll}
+              </button>
+              {Object.values(EntryCategory).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory(cat);
+                    if (cat !== EntryCategory.EXPENSE) setSelectedSubCategory(null);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
+                    selectedCategory === cat
+                      ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                      : 'bg-[var(--surface)] border-[var(--outline)]'
+                  }`}
+                >
+                  {getCategoryLabel(cat, s)}
+                </button>
+              ))}
+            </div>
+            {selectedCategory === EntryCategory.EXPENSE && (
+              <div className="flex flex-wrap gap-1.5">
+                {Object.values(ExpenseSubCategory).map((sub) => (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() =>
+                      setSelectedSubCategory((prev) => (prev === sub ? null : sub))
+                    }
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
+                      selectedSubCategory === sub
+                        ? 'bg-[var(--amber)] text-white border-[var(--amber)]'
+                        : 'bg-[var(--surface)] border-[var(--outline)]'
+                    }`}
+                  >
+                    {getSubCategoryLabel(sub, s)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {filterMode === ReportFilterMode.CUSTOM && (
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="space-y-1">
+              <label className="block text-xs text-[var(--muted)]">{s.startDateLabel}</label>
+              <input
+                type="date"
+                value={startDateStr}
+                onChange={(e) => setStartDateStr(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs text-[var(--muted)]">{s.endDateLabel}</label>
+              <input
+                type="date"
+                value={endDateStr}
+                onChange={(e) => setEndDateStr(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
+              />
+            </div>
+          </div>
+        )}
+
+        <label className="inline-flex items-center gap-2 text-xs text-[var(--muted)] pt-1 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={includePending}
+            onChange={(e) => setIncludePending(e.target.checked)}
+            className="rounded"
+          />
+          <span>{s.includePendingPdfLabel}</span>
+        </label>
+      </div>
+
+      {/* Filtered Summary KPIs */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3.5">
+          <p className="text-xs text-[var(--muted)]">{s.totalCashAvailableLabel}</p>
+          <p className="text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+            {formatPKR(filteredTotals.inflows, s.currencyPrefix)}
+          </p>
+        </div>
+        <div className="print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3.5">
+          <p className="text-xs text-[var(--muted)]">{s.totalSpent}</p>
+          <p className="text-base font-bold tabular-nums text-[#C04235]">
+            {formatPKR(filteredTotals.outflows, s.currencyPrefix)}
+          </p>
+        </div>
+        <div className="print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3.5">
+          <p className="text-xs text-[var(--muted)]">{s.remainingBalance}</p>
+          <p className="text-base font-bold tabular-nums">
+            {formatPKR(filteredTotals.net, s.currencyPrefix)}
+          </p>
+        </div>
+        <div className="print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3.5">
+          <p className="text-xs text-[var(--muted)]">{s.recentEntries}</p>
+          <p className="text-base font-bold tabular-nums">
+            {s.filteredCountLabel.replace('%d', String(filteredEntries.length))}
+          </p>
+        </div>
+      </div>
+
+      {/* Filtered Entries List */}
+      <div className="space-y-2.5">
+        {filteredEntries.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-6 text-center text-sm text-[var(--muted)]">
+            {s.emptyEntriesTitle}
+          </div>
+        ) : (
+          filteredEntries.map((entry) => (
+            <LedgerEntryCard
+              key={entry.id}
+              entry={entry}
+              s={s}
+              isAdmin={isAdmin}
+              runningCashBalance={runningBalances[entry.id]}
+              onEdit={(item) => onOpenEntryModal({ editingEntry: item })}
+              onViewReceipt={onViewReceipt}
+              onApprove={approveEntry}
+              onReject={rejectEntry}
+              onReviewEntry={onReviewEntry}
+              onReplyQuestion={onReplyQuestion}
+            />
+          ))
+        )}
+      </div>
+
+      {/* Report Comments & Correction Thread */}
+      <div className="no-print rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-base font-bold">{s.reportCommentsHeading}</h3>
+          {openCommentsCount > 0 && (
+            <span className="text-xs font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+              {s.openCommentsCountLabel.replace('%d', String(openCommentsCount))}
+            </span>
+          )}
+        </div>
+
+        <form onSubmit={handleSendComment} className="space-y-3">
+          <select
+            value={linkedEntryId}
+            onChange={(e) => setLinkedEntryId(e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
+          >
+            <option value="">{s.generalReportComment}</option>
+            {filteredEntries.slice(0, 40).map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {formatDateShort(entry.entryDateMillis)} — {entry.title} (
+                {formatPKR(entry.amount, s.currencyPrefix)})
+              </option>
+            ))}
+          </select>
+
+          <textarea
+            rows={2}
+            maxLength={600}
+            value={commentText}
+            onChange={(e) => setCommentText(e.target.value)}
+            placeholder={s.commentPlaceholder}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
+            required
+          />
+
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+          >
+            <MessageSquarePlus className="w-4 h-4" />
+            {s.sendCommentAction}
+          </button>
+        </form>
+
+        {comments.length === 0 ? (
+          <p className="text-xs text-[var(--muted)]">{s.noCommentsYet}</p>
+        ) : (
+          <div className="space-y-3">
+            {comments.map((comment) => {
+              const linked = comment.entryId
+                ? entries.find((e) => e.id === comment.entryId)
+                : undefined;
+              const resolved = comment.status === CommentStatus.RESOLVED;
+
+              return (
+                <div
+                  key={comment.id}
+                  className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold">
+                      {comment.authorRole}
+                      {comment.entryTitleSnapshot
+                        ? ` · ${comment.entryTitleSnapshot}`
+                        : ` · ${s.generalReportComment}`}
+                    </span>
+                    <span
+                      className={`font-semibold ${
+                        resolved
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-amber-700 dark:text-amber-300'
+                      }`}
+                    >
+                      {resolved ? s.commentResolvedBadge : s.pendingApprovalBadge} ·{' '}
+                      {formatDateTime(comment.createdAtMillis)}
+                    </span>
+                  </div>
+
+                  <p className="text-sm">{comment.commentText}</p>
+
+                  {comment.adminResponse && (
+                    <p className="text-xs text-[var(--emerald)] font-medium">
+                      Admin: {comment.adminResponse}
+                    </p>
+                  )}
+
+                  {isAdmin && (
+                    <div className="pt-1 flex flex-wrap items-center gap-2">
+                      {linked && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenEntryModal({ editingEntry: linked })}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          {s.editFlaggedEntryAction}
+                        </button>
+                      )}
+                      {!resolved && (
+                        <>
+                          <input
+                            type="text"
+                            maxLength={400}
+                            value={replyDrafts[comment.id] ?? ''}
+                            onChange={(e) =>
+                              setReplyDrafts((prev) => ({
+                                ...prev,
+                                [comment.id]: e.target.value,
+                              }))
+                            }
+                            placeholder={s.adminReplyHint}
+                            className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              resolveComment(comment.id, replyDrafts[comment.id] ?? '')
+                            }
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            {s.markResolvedAction}
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => deleteComment(comment.id)}
+                        className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
+                        aria-label={s.deleteEntry}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
