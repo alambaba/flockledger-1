@@ -37,6 +37,7 @@ import {
   GoogleSignInScreen,
   PinSetupScreen,
   PinUnlockScreen,
+  UserChangePinScreen,
 } from './components/AuthAndPinScreens';
 import {
   EntryEditorDialog,
@@ -46,6 +47,7 @@ import {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import {
   BackupSettingsDialog,
+  ChangeOwnPinDialog,
   ChangePinsDialog,
   FarmSettingsDialog,
   MonthlyBudgetDialog,
@@ -63,7 +65,7 @@ import {
   TradeScreen,
 } from './pages/SectionScreens';
 import { SheepCounterScreen } from './pages/SheepCounterScreen';
-import { AppLanguage, AppRoute, EntryCategory, LedgerEntry } from './types/farm';
+import { AppLanguage, AppRole, AppRoute, EntryCategory, LedgerEntry } from './types/farm';
 
 const AppContent: React.FC = () => {
   const {
@@ -74,6 +76,7 @@ const AppContent: React.FC = () => {
     s,
     hasPinsConfigured,
     unlockedRole,
+    mustChangeUserPin,
     isAdmin,
     isInvitedUserOnly,
     unreadNotificationCount,
@@ -99,6 +102,7 @@ const AppContent: React.FC = () => {
   const [showBackupModal, setShowBackupModal] = useState(false);
   const [showBudgetModal, setShowBudgetModal] = useState(false);
   const [showPinsModal, setShowPinsModal] = useState(false);
+  const [showOwnPinModal, setShowOwnPinModal] = useState(false);
   const [showStorageModal, setShowStorageModal] = useState(false);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [reviewState, setReviewState] = useState<{
@@ -125,6 +129,10 @@ const AppContent: React.FC = () => {
 
   if (!isInvitedUserOnly && !unlockedRole) {
     return <PinUnlockScreen />;
+  }
+
+  if (mustChangeUserPin && unlockedRole === AppRole.CARETAKER) {
+    return <UserChangePinScreen />;
   }
 
   const allNavItems: { route: AppRoute; label: string; icon: React.ReactNode }[] = [
@@ -415,6 +423,16 @@ const AppContent: React.FC = () => {
                 </button>
               </>
             )}
+            {!isAdmin && hasPinsConfigured && (
+              <button
+                type="button"
+                onClick={() => setShowOwnPinModal(true)}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+              >
+                <KeyRound className="w-4 h-4 text-[var(--muted)]" />
+                <span>{s.changeMyPinMenu}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowStorageModal(true)}
@@ -563,6 +581,19 @@ const AppContent: React.FC = () => {
                     </button>
                   </>
                 )}
+                {!isAdmin && hasPinsConfigured && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDrawerOpen(false);
+                      setShowOwnPinModal(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                  >
+                    <KeyRound className="w-4 h-4" />
+                    <span>{s.changeMyPinMenu}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -651,6 +682,7 @@ const AppContent: React.FC = () => {
       {showBackupModal && <BackupSettingsDialog onClose={() => setShowBackupModal(false)} />}
       {showBudgetModal && <MonthlyBudgetDialog onClose={() => setShowBudgetModal(false)} />}
       {showPinsModal && <ChangePinsDialog onClose={() => setShowPinsModal(false)} />}
+      {showOwnPinModal && <ChangeOwnPinDialog onClose={() => setShowOwnPinModal(false)} />}
       {showStorageModal && <StorageInfoDialog onClose={() => setShowStorageModal(false)} />}
       {showNotificationsModal && (
         <NotificationsModal

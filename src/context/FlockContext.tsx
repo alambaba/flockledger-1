@@ -90,6 +90,7 @@ interface FlockContextValue {
   isRtl: boolean;
   hasPinsConfigured: boolean;
   unlockedRole: AppRole | null;
+  mustChangeUserPin: boolean;
   isAdmin: boolean;
   isInvitedUserOnly: boolean;
   canUnlockAdmin: boolean;
@@ -120,9 +121,14 @@ interface FlockContextValue {
   toggleTheme: () => void;
   // PINs & Role Lock
   setupPins: (adminPin: string, caretakerPin: string) => Promise<string | null>;
-  unlockWithPin: (pin: string, expectedRole?: AppRole) => Promise<{ ok: boolean; error?: string }>;
+  unlockWithPin: (
+    pin: string,
+    expectedRole?: AppRole,
+    enableOffline?: boolean,
+  ) => Promise<{ ok: boolean; error?: string }>;
   lockWorkspace: () => void;
   changePins: (adminPin: string, caretakerPin: string) => Promise<string | null>;
+  changeOwnUserPin: (newPin: string, confirmPin: string) => Promise<string | null>;
   // Farms & Shepherds
   selectFarm: (farmId: string) => void;
   updateFarm: (
@@ -188,6 +194,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isSyncing, setIsSyncing] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [unlockedRole, setUnlockedRole] = useState<AppRole | null>(null);
+  const [mustChangeUserPin, setMustChangeUserPin] = useState(false);
   const [activeRouteState, setActiveRouteState] = useState<AppRoute>('fundflow');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [availableUpdate, setAvailableUpdate] = useState<AvailableAppUpdate | null>(null);
@@ -613,6 +620,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
     setInvitedFarmOwnerId(null);
     setUnlockedRole(null);
+    setMustChangeUserPin(false);
     seenNotifIdsRef.current.clear();
   }, [updatePrefs]);
 
@@ -673,8 +681,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         pinSalt: salt,
         adminPinHash: adminHash,
         caretakerPinHash: caretakerHash,
+        userPinLoginCount: 0,
+        userPinChangedByUser: false,
         boundAdminEmail: boundAdmin,
       }));
+      setMustChangeUserPin(false);
       setUnlockedRole(AppRole.ADMIN);
       setActiveRouteState('fundflow');
       return null;
@@ -693,6 +704,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (
       pin: string,
       expectedRole?: AppRole,
+      enableOffline = false,
     ): Promise<{ ok: boolean; error?: string }> => {
       const clean = pin.trim();
       if (!prefs.pinSalt) return { ok: false, error: s.invalidPinError };
@@ -700,40 +712,45 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const matchesAdmin = await verifyPin(clean, prefs.pinSalt, prefs.adminPinHash);
       const matchesCaretaker = await verifyPin(clean, prefs.pinSalt, prefs.caretakerPinHash);
 
-      if (expectedRole === AppRole.ADMIN) {
+      const acceptAdmin = () => {
         if (!canUnlockAdmin) {
           return { ok: false, error: s.adminOnlyRestrictedMsg };
         }
-        if (matchesAdmin) {
-          setUnlockedRole(AppRole.ADMIN);
-          setActiveRouteState('fundflow');
-          return { ok: true };
+        if (enableOffline) {
+          updatePrefs((p) => ({ ...p, offlineContinueEnabled: true }));
         }
+        setMustChangeUserPin(false);
+        setUnlockedRole(AppRole.ADMIN);
+        setActiveRouteState('fundflow');
+        return { ok: true };
+      };
+
+      const acceptUser = () => {
+        const nextCount = (prefs.userPinLoginCount ?? 0) + 1;
+        const needsChange = !prefs.userPinChangedByUser && nextCount >= 2;
+        updatePrefs((p) => ({
+          ...p,
+          userPinLoginCount: nextCount,
+          ...(enableOffline ? { offlineContinueEnabled: true } : {}),
+        }));
+        setMustChangeUserPin(needsChange);
+        setUnlockedRole(AppRole.CARETAKER);
+        setActiveRouteState('fundflow');
+        return { ok: true };
+      };
+
+      if (expectedRole === AppRole.ADMIN) {
+        if (matchesAdmin) return acceptAdmin();
         return { ok: false, error: s.invalidPinError };
       }
 
       if (expectedRole === AppRole.CARETAKER) {
-        if (matchesCaretaker) {
-          setUnlockedRole(AppRole.CARETAKER);
-          setActiveRouteState('fundflow');
-          return { ok: true };
-        }
+        if (matchesCaretaker) return acceptUser();
         return { ok: false, error: s.invalidPinError };
       }
 
-      if (matchesAdmin) {
-        if (!canUnlockAdmin) {
-          return { ok: false, error: s.adminOnlyRestrictedMsg };
-        }
-        setUnlockedRole(AppRole.ADMIN);
-        setActiveRouteState('fundflow');
-        return { ok: true };
-      }
-      if (matchesCaretaker) {
-        setUnlockedRole(AppRole.CARETAKER);
-        setActiveRouteState('fundflow');
-        return { ok: true };
-      }
+      if (matchesAdmin) return acceptAdmin();
+      if (matchesCaretaker) return acceptUser();
       return { ok: false, error: s.invalidPinError };
     },
     [
@@ -741,19 +758,18 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       prefs.adminPinHash,
       prefs.caretakerPinHash,
       prefs.pinSalt,
+      prefs.userPinChangedByUser,
+      prefs.userPinLoginCount,
       s.adminOnlyRestrictedMsg,
       s.invalidPinError,
+      updatePrefs,
     ],
   );
 
   const lockWorkspace = useCallback(() => {
-    if (isInvitedUserOnly) {
-      // Invited users stay locked out to Google Sign-In or User mode; they cannot enter Admin mode
-      setUnlockedRole(null);
-      return;
-    }
+    setMustChangeUserPin(false);
     setUnlockedRole(null);
-  }, [isInvitedUserOnly]);
+  }, []);
 
   const changePins = useCallback(
     async (adminPin: string, caretakerPin: string): Promise<string | null> => {
@@ -772,6 +788,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         pinSalt: salt,
         adminPinHash: adminHash,
         caretakerPinHash: caretakerHash,
+        userPinLoginCount: 0,
+        userPinChangedByUser: false,
       }));
       showToast(s.pinsUpdatedMsg);
       return null;
@@ -782,6 +800,41 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       s.pinLengthError,
       s.pinsUpdatedMsg,
       s.userCannotAccessAdminMsg,
+      showToast,
+      updatePrefs,
+    ],
+  );
+
+  const changeOwnUserPin = useCallback(
+    async (newPin: string, confirmPin: string): Promise<string | null> => {
+      if (isAdmin) return null;
+      const p1 = newPin.trim();
+      const p2 = confirmPin.trim();
+      if (p1.length < 4) return s.pinLengthError;
+      if (p1 !== p2) return s.pinMismatchError;
+      if (!prefs.pinSalt) return s.invalidPinError;
+      const sameAsAdmin = await verifyPin(p1, prefs.pinSalt, prefs.adminPinHash);
+      if (sameAsAdmin) return s.pinDuplicateError;
+
+      const newHash = await hashPin(p1, prefs.pinSalt);
+      updatePrefs((p) => ({
+        ...p,
+        caretakerPinHash: newHash,
+        userPinChangedByUser: true,
+      }));
+      setMustChangeUserPin(false);
+      showToast(s.pinsUpdatedMsg);
+      return null;
+    },
+    [
+      isAdmin,
+      prefs.adminPinHash,
+      prefs.pinSalt,
+      s.invalidPinError,
+      s.pinDuplicateError,
+      s.pinLengthError,
+      s.pinMismatchError,
+      s.pinsUpdatedMsg,
       showToast,
       updatePrefs,
     ],
@@ -1615,6 +1668,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     isRtl,
     hasPinsConfigured,
     unlockedRole,
+    mustChangeUserPin,
     isAdmin,
     isInvitedUserOnly,
     canUnlockAdmin,
@@ -1645,6 +1699,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     unlockWithPin,
     lockWorkspace,
     changePins,
+    changeOwnUserPin,
     selectFarm,
     updateFarm,
     createFarm,

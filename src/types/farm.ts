@@ -256,6 +256,8 @@ export interface UserPreferences {
   adminPinHash: string;
   caretakerPinHash: string;
   pinSalt: string;
+  userPinLoginCount: number;
+  userPinChangedByUser: boolean;
   boundAdminEmail: string;
   googleSheetWebhookUrl: string;
   siaEndpointUrl: string;

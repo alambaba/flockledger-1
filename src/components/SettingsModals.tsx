@@ -486,6 +486,7 @@ export const ChangePinsDialog: React.FC<{ onClose: () => void }> = ({ onClose })
   return (
     <ModalShell title={s.changePinsMenu} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-3">
+        <p className="text-xs text-[var(--muted)] leading-relaxed">{s.adminSetsUserPinHint}</p>
         <div className="space-y-1">
           <label className="block text-xs font-semibold text-[var(--muted)]">
             {s.adminPinLabel}
@@ -514,6 +515,82 @@ export const ChangePinsDialog: React.FC<{ onClose: () => void }> = ({ onClose })
             value={caretakerPin}
             onChange={(e) => {
               setCaretakerPin(e.target.value.replace(/\D/g, ''));
+              setError(null);
+            }}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm tracking-widest"
+            required
+          />
+        </div>
+        {error && (
+          <p className="text-xs text-red-600 dark:text-red-400 font-medium">{error}</p>
+        )}
+        <div className="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+          >
+            {s.cancel}
+          </button>
+          <button
+            type="submit"
+            className="px-5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+          >
+            {s.saveEntry}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+};
+
+export const ChangeOwnPinDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { s, changeOwnUserPin } = useFlock();
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const err = await changeOwnUserPin(newPin, confirmPin);
+    if (err) {
+      setError(err);
+    } else {
+      onClose();
+    }
+  };
+
+  return (
+    <ModalShell title={s.changeMyPinMenu} onClose={onClose}>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div className="space-y-1">
+          <label className="block text-xs font-semibold text-[var(--muted)]">
+            {s.newUserPinLabel}
+          </label>
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={8}
+            value={newPin}
+            onChange={(e) => {
+              setNewPin(e.target.value.replace(/\D/g, ''));
+              setError(null);
+            }}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm tracking-widest"
+            required
+          />
+        </div>
+        <div className="space-y-1">
+          <label className="block text-xs font-semibold text-[var(--muted)]">
+            {s.confirmPinLabel}
+          </label>
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={8}
+            value={confirmPin}
+            onChange={(e) => {
+              setConfirmPin(e.target.value.replace(/\D/g, ''));
               setError(null);
             }}
             className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm tracking-widest"

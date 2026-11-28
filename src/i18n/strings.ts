@@ -345,6 +345,14 @@ export interface AppStrings {
   adminPendingSectionHint: string;
   userCannotAccessAdminMsg: string;
   questionRequiredError: string;
+  enterPinLoginAction: string;
+  userChangePinTitle: string;
+  userChangePinSubtitle: string;
+  newUserPinLabel: string;
+  confirmPinLabel: string;
+  pinMismatchError: string;
+  changeMyPinMenu: string;
+  adminSetsUserPinHint: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -694,6 +702,16 @@ export const sindhiStrings: AppStrings = {
   adminPendingSectionHint: 'يوزر جي موڪليل داخلائن کي منظور ڪريو، رد ڪريو يا سوال پڇو. يوزر کي فوري نوٽيفڪيشن ملندو.',
   userCannotAccessAdminMsg: 'ايڊمن سيڪشن تائين رسائي فقط ايڊمن وٽ آھي.',
   questionRequiredError: 'مھرباني ڪري سوال لکو',
+  enterPinLoginAction: 'PIN داخل ڪريو',
+  userChangePinTitle: 'پنھنجو يوزر PIN تبديل ڪريو',
+  userChangePinSubtitle:
+    'توهان ٻئي ڀيري لاگ ان ٿي رهيا آهيو. مهرباني ڪري هاڻي پنهنجو نئون PIN ڪوڊ مقرر ڪريو.',
+  newUserPinLabel: 'نئون يوزر PIN (گھٽ ۾ گھٽ 4 انگ)',
+  confirmPinLabel: 'نئين PIN جي تصديق ڪريو',
+  pinMismatchError: 'ٻئي PIN ڪوڊ هڪجهڙا ناهن',
+  changeMyPinMenu: 'منهنجو PIN تبديل ڪريو',
+  adminSetsUserPinHint:
+    'ايڊمن شروعاتي يوزر PIN مقرر ڪندو. يوزر پهريون ڀيرو ان PIN سان کولي سگھندو ۽ ٻئي ڀيري پنهنجو نئون PIN تبديل ڪندو.',
 };
 
 export const englishStrings: AppStrings = {
@@ -1043,6 +1061,16 @@ export const englishStrings: AppStrings = {
   adminPendingSectionHint: 'Approve, reject, or ask a question on user entries. The user is notified automatically.',
   userCannotAccessAdminMsg: 'Admin section is restricted to Admin only.',
   questionRequiredError: 'Please enter a question for the user',
+  enterPinLoginAction: 'Enter PIN',
+  userChangePinTitle: 'Change Your User PIN',
+  userChangePinSubtitle:
+    'You are signing in for the second time. Please set your own personal PIN code to continue.',
+  newUserPinLabel: 'New User PIN (4+ digits)',
+  confirmPinLabel: 'Confirm New PIN',
+  pinMismatchError: 'PIN codes do not match',
+  changeMyPinMenu: 'Change My PIN',
+  adminSetsUserPinHint:
+    'Admin sets the initial User PIN. User logs in once with it, and on the 2nd login changes to their own PIN.',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

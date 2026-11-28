@@ -9,6 +9,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   adminPinHash: '',
   caretakerPinHash: '',
   pinSalt: '',
+  userPinLoginCount: 0,
+  userPinChangedByUser: false,
   boundAdminEmail: '',
   googleSheetWebhookUrl: '',
   siaEndpointUrl: '',
