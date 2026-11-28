@@ -99,15 +99,40 @@ export const EntryEditorDialog: React.FC<{
     e.target.value = '';
   };
 
+  const todayDateStr = toDateInputValue(Date.now());
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    const parsedAmount = Number(amountText);
+    const trimmedAmount = amountText.trim();
+    const parsedAmount = Number(trimmedAmount);
     const parsedSheep = sheepCountText.trim() ? parseInt(sheepCountText, 10) : 0;
 
-    if (!isDeathCategory && (Number.isNaN(parsedAmount) || parsedAmount <= 0)) {
+    if (
+      !isDeathCategory &&
+      (!trimmedAmount || !Number.isFinite(parsedAmount) || parsedAmount <= 0)
+    ) {
       setError(s.errorInvalidAmount);
+      return;
+    }
+
+    const trimmedDate = dateValue.trim();
+    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmedDate);
+    const isValidCalendarDate = (() => {
+      if (!dateMatch) return false;
+      const y = Number(dateMatch[1]);
+      const m = Number(dateMatch[2]);
+      const d = Number(dateMatch[3]);
+      const probe = new Date(y, m - 1, d, 12, 0, 0, 0);
+      return (
+        probe.getFullYear() === y &&
+        probe.getMonth() === m - 1 &&
+        probe.getDate() === d
+      );
+    })();
+    if (!isValidCalendarDate || trimmedDate > todayDateStr) {
+      setError(s.errorFutureDate);
       return;
     }
     if (isLivestockCategory && (Number.isNaN(parsedSheep) || parsedSheep <= 0)) {
@@ -194,7 +219,7 @@ export const EntryEditorDialog: React.FC<{
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="p-5 space-y-4">
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-[var(--muted)]">
               {s.fieldCategory}
@@ -337,7 +362,7 @@ export const EntryEditorDialog: React.FC<{
                 </label>
                 <input
                   type="number"
-                  min="0"
+                  min="0.01"
                   step="any"
                   value={amountText}
                   onChange={(e) => setAmountText(e.target.value)}
@@ -370,6 +395,7 @@ export const EntryEditorDialog: React.FC<{
               </label>
               <input
                 type="date"
+                max={todayDateStr}
                 value={dateValue}
                 onChange={(e) => setDateValue(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"

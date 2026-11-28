@@ -215,6 +215,7 @@ export interface AppStrings {
   viewReceipt: string;
   loggedByPrefix: string;
   errorInvalidAmount: string;
+  errorFutureDate: string;
   errorMissingTitle: string;
   errorMissingShepherd: string;
   errorMissingParty: string;
@@ -574,6 +575,7 @@ export const sindhiStrings: AppStrings = {
   viewReceipt: 'بل ڏسو',
   loggedByPrefix: 'داخلا:',
   errorInvalidAmount: 'مھرباني ڪري صحيح رقم لکو',
+  errorFutureDate: 'تاريخ ايندڙ ڏينھن (مستقبل) جي نٿي ٿي سگھي',
   errorMissingTitle: 'تفصيل لکڻ ضروري آھي',
   errorMissingShepherd: 'ڌراڙ جو نالو چونڊيو يا لکو',
   errorMissingParty: 'پارٽي يا ماڻھو جو نالو لکو',
@@ -932,7 +934,8 @@ export const englishStrings: AppStrings = {
   recentEntries: 'Recent Entries',
   viewReceipt: 'View Bill',
   loggedByPrefix: 'By:',
-  errorInvalidAmount: 'Please enter a valid amount',
+  errorInvalidAmount: 'Please enter a valid positive amount',
+  errorFutureDate: 'Date cannot be in the future',
   errorMissingTitle: 'Description is required',
   errorMissingShepherd: 'Please enter or select shepherd name',
   errorMissingParty: 'Please enter person or party name',

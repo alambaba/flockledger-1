@@ -92,6 +92,7 @@ interface FlockContextValue {
   unlockedRole: AppRole | null;
   mustChangeUserPin: boolean;
   isAdmin: boolean;
+  canSwitchBothSides: boolean;
   isInvitedUserOnly: boolean;
   canUnlockAdmin: boolean;
   activeRoute: AppRoute;
@@ -127,6 +128,7 @@ interface FlockContextValue {
     enableOffline?: boolean,
   ) => Promise<{ ok: boolean; error?: string }>;
   lockWorkspace: () => void;
+  switchViewSide: (role: AppRole) => void;
   changePins: (adminPin: string, caretakerPin: string) => Promise<string | null>;
   changeOwnUserPin: (newPin: string, confirmPin: string) => Promise<string | null>;
   // Farms & Shepherds
@@ -194,6 +196,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isSyncing, setIsSyncing] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [unlockedRole, setUnlockedRole] = useState<AppRole | null>(null);
+  const [authenticatedAsAdmin, setAuthenticatedAsAdmin] = useState(false);
   const [mustChangeUserPin, setMustChangeUserPin] = useState(false);
   const [activeRouteState, setActiveRouteState] = useState<AppRoute>('fundflow');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -249,6 +252,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [isInvitedUserOnly, firebaseUser, prefs.boundAdminEmail, currentUserEmail, activeFarm.adminEmail]);
 
   const isAdmin = unlockedRole === AppRole.ADMIN && canUnlockAdmin;
+  const canSwitchBothSides = authenticatedAsAdmin && canUnlockAdmin;
   const hasPinsConfigured = Boolean(
     prefs.adminPinHash && prefs.caretakerPinHash && prefs.pinSalt,
   );
@@ -619,6 +623,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await signOut(auth);
     updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
     setInvitedFarmOwnerId(null);
+    setAuthenticatedAsAdmin(false);
     setUnlockedRole(null);
     setMustChangeUserPin(false);
     seenNotifIdsRef.current.clear();
@@ -686,6 +691,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         boundAdminEmail: boundAdmin,
       }));
       setMustChangeUserPin(false);
+      setAuthenticatedAsAdmin(true);
       setUnlockedRole(AppRole.ADMIN);
       setActiveRouteState('fundflow');
       return null;
@@ -720,6 +726,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           updatePrefs((p) => ({ ...p, offlineContinueEnabled: true }));
         }
         setMustChangeUserPin(false);
+        setAuthenticatedAsAdmin(true);
         setUnlockedRole(AppRole.ADMIN);
         setActiveRouteState('fundflow');
         return { ok: true };
@@ -733,6 +740,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           userPinLoginCount: nextCount,
           ...(enableOffline ? { offlineContinueEnabled: true } : {}),
         }));
+        setAuthenticatedAsAdmin(false);
         setMustChangeUserPin(needsChange);
         setUnlockedRole(AppRole.CARETAKER);
         setActiveRouteState('fundflow');
@@ -767,9 +775,19 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const lockWorkspace = useCallback(() => {
+    setAuthenticatedAsAdmin(false);
     setMustChangeUserPin(false);
     setUnlockedRole(null);
   }, []);
+
+  const switchViewSide = useCallback(
+    (role: AppRole) => {
+      if (!authenticatedAsAdmin || !canUnlockAdmin) return;
+      setUnlockedRole(role);
+      setActiveRouteState('fundflow');
+    },
+    [authenticatedAsAdmin, canUnlockAdmin],
+  );
 
   const changePins = useCallback(
     async (adminPin: string, caretakerPin: string): Promise<string | null> => {
@@ -1670,6 +1688,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     unlockedRole,
     mustChangeUserPin,
     isAdmin,
+    canSwitchBothSides,
     isInvitedUserOnly,
     canUnlockAdmin,
     activeRoute,
@@ -1698,6 +1717,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setupPins,
     unlockWithPin,
     lockWorkspace,
+    switchViewSide,
     changePins,
     changeOwnUserPin,
     selectFarm,

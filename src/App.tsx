@@ -78,6 +78,7 @@ const AppContent: React.FC = () => {
     unlockedRole,
     mustChangeUserPin,
     isAdmin,
+    canSwitchBothSides,
     isInvitedUserOnly,
     unreadNotificationCount,
     activeRoute,
@@ -90,6 +91,7 @@ const AppContent: React.FC = () => {
     toggleLanguage,
     toggleTheme,
     lockWorkspace,
+    switchViewSide,
     syncNow,
     signInWithGoogle,
     signOutGoogle,
@@ -324,6 +326,22 @@ const AppContent: React.FC = () => {
               </button>
             )}
 
+            {canSwitchBothSides && (
+              <button
+                type="button"
+                onClick={() =>
+                  switchViewSide(isAdmin ? AppRole.CARETAKER : AppRole.ADMIN)
+                }
+                title={isAdmin ? s.userSideTitle : s.adminSideTitle}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer hover:opacity-90"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">
+                  {isAdmin ? s.userSideTitle : s.adminSideTitle}
+                </span>
+              </button>
+            )}
+
             {!isInvitedUserOnly && (
               <button
                 type="button"
@@ -423,7 +441,21 @@ const AppContent: React.FC = () => {
                 </button>
               </>
             )}
-            {!isAdmin && hasPinsConfigured && (
+            {canSwitchBothSides && (
+              <button
+                type="button"
+                onClick={() =>
+                  switchViewSide(isAdmin ? AppRole.CARETAKER : AppRole.ADMIN)
+                }
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--emerald-container)] text-[var(--on-emerald-container)] cursor-pointer"
+              >
+                <ArrowLeftRight className="w-4 h-4" />
+                <span className="truncate">
+                  {isAdmin ? s.userSideTitle : s.adminSideTitle}
+                </span>
+              </button>
+            )}
+            {!isAdmin && !canSwitchBothSides && hasPinsConfigured && (
               <button
                 type="button"
                 onClick={() => setShowOwnPinModal(true)}
@@ -581,7 +613,22 @@ const AppContent: React.FC = () => {
                     </button>
                   </>
                 )}
-                {!isAdmin && hasPinsConfigured && (
+                {canSwitchBothSides && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDrawerOpen(false);
+                      switchViewSide(isAdmin ? AppRole.CARETAKER : AppRole.ADMIN);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--emerald-container)] text-[var(--on-emerald-container)] cursor-pointer"
+                  >
+                    <ArrowLeftRight className="w-4 h-4" />
+                    <span className="truncate">
+                      {isAdmin ? s.userSideTitle : s.adminSideTitle}
+                    </span>
+                  </button>
+                )}
+                {!isAdmin && !canSwitchBothSides && hasPinsConfigured && (
                   <button
                     type="button"
                     onClick={() => {

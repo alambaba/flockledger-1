@@ -6,14 +6,11 @@ import {
   KeyRound,
   Lock,
   Moon,
-  ShieldAlert,
   ShieldCheck,
   Sun,
   UserCheck,
-  Users,
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
-import { AppRole } from '../types/farm';
 
 export const GoogleSignInScreen: React.FC = () => {
   const {
@@ -277,22 +274,18 @@ export const PinUnlockScreen: React.FC = () => {
     s,
     prefs,
     firebaseUser,
-    canUnlockAdmin,
     toggleLanguage,
     toggleTheme,
     unlockWithPin,
     signOutGoogle,
   } = useFlock();
 
-  const [selectedRole, setSelectedRole] = useState<AppRole>(
-    canUnlockAdmin ? AppRole.ADMIN : AppRole.CARETAKER,
-  );
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await unlockWithPin(pin, selectedRole);
+    const res = await unlockWithPin(pin);
     if (!res.ok) {
       setError(res.error ?? s.invalidPinError);
       setPin('');
@@ -327,8 +320,7 @@ export const PinUnlockScreen: React.FC = () => {
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] flex items-center justify-center">
             <Lock className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-bold">{s.pinUnlockTitle}</h1>
-          <p className="text-sm text-[var(--muted)]">{s.pinUnlockSubtitle}</p>
+          <h1 className="text-2xl font-bold">{s.enterPinLoginAction}</h1>
           {firebaseUser?.email && (
             <p className="text-xs text-[var(--muted)] flex items-center justify-center gap-1.5">
               <UserCheck className="w-3.5 h-3.5 text-[var(--emerald)]" />
@@ -336,51 +328,6 @@ export const PinUnlockScreen: React.FC = () => {
             </p>
           )}
         </div>
-
-        {/* Strict Role Selector: Admin Side vs User Side */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            disabled={!canUnlockAdmin}
-            onClick={() => {
-              setSelectedRole(AppRole.ADMIN);
-              setError(null);
-            }}
-            className={`py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-              !canUnlockAdmin
-                ? 'opacity-45 cursor-not-allowed bg-[var(--surface)] border-[var(--outline)] text-[var(--muted)]'
-                : selectedRole === AppRole.ADMIN
-                  ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)] cursor-pointer'
-                  : 'bg-[var(--surface)] border-[var(--outline)] cursor-pointer hover:bg-[var(--card-hi)]'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span className="truncate">{s.adminSideTitle}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedRole(AppRole.CARETAKER);
-              setError(null);
-            }}
-            className={`py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
-              selectedRole === AppRole.CARETAKER
-                ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
-            }`}
-          >
-            <Users className="w-4 h-4 shrink-0" />
-            <span className="truncate">{s.userSideTitle}</span>
-          </button>
-        </div>
-
-        {!canUnlockAdmin && (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
-            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{s.adminOnlyRestrictedMsg}</span>
-          </div>
-        )}
 
         <div className="space-y-2">
           <input
@@ -393,9 +340,7 @@ export const PinUnlockScreen: React.FC = () => {
               setPin(e.target.value.replace(/\D/g, ''));
               setError(null);
             }}
-            placeholder={
-              selectedRole === AppRole.ADMIN ? s.adminPinLabel : s.caretakerPinLabel
-            }
+            placeholder={s.enterPinHint}
             className="w-full px-4 py-3.5 text-center rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-lg tracking-[0.35em] tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
             required
           />
