@@ -64,11 +64,14 @@ function doPost(e) {
       sheet.setFrozenRows(1);
     }
 
-    const rows = data.entries.map(function(entry) {
+    const farmId = String(data.farmId || "");
+    const deletedId = data.deletedEntryId ? String(data.deletedEntryId) : "";
+
+    const incomingRows = data.entries.map(function(entry) {
       return [
         entry.id || "",
         data.backupDate || "",
-        data.farmId || "",
+        farmId,
         data.farmName || "",
         entry.date || "",
         entry.category || "",
@@ -84,13 +87,37 @@ function doPost(e) {
       ];
     });
 
-    if (rows.length > 0) {
-      sheet.getRange(
-        sheet.getLastRow() + 1,
-        1,
-        rows.length,
-        headers.length
-      ).setValues(rows);
+    const incomingIdMap = {};
+    for (var i = 0; i < incomingRows.length; i++) {
+      var eid = String(incomingRows[i][0] || "");
+      if (eid) incomingIdMap[eid] = true;
+    }
+
+    const lastRow = sheet.getLastRow();
+    const preservedOtherRows = [];
+    if (lastRow > 1) {
+      const existingRows = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+      for (var r = 0; r < existingRows.length; r++) {
+        var row = existingRows[r];
+        var rowId = String(row[0] || "");
+        var rowFarmId = String(row[2] || "");
+        if (deletedId && rowId === deletedId) {
+          continue;
+        }
+        if (farmId && rowFarmId === farmId) {
+          continue;
+        }
+        if (!rowFarmId && incomingIdMap[rowId]) {
+          continue;
+        }
+        preservedOtherRows.push(row);
+      }
+      sheet.getRange(2, 1, lastRow - 1, headers.length).clearContent();
+    }
+
+    const finalRows = preservedOtherRows.concat(incomingRows);
+    if (finalRows.length > 0) {
+      sheet.getRange(2, 1, finalRows.length, headers.length).setValues(finalRows);
     }
 
     SpreadsheetApp.flush();
@@ -98,8 +125,9 @@ function doPost(e) {
     return ContentService
       .createTextOutput(JSON.stringify({
         status: "ok",
-        rowsSaved: rows.length,
-        message: "FlockLedger backup saved successfully"
+        rowsSaved: incomingRows.length,
+        action: data.action || "SYNC",
+        message: "FlockLedger backup synced successfully"
       }))
       .setMimeType(ContentService.MimeType.JSON);
 
@@ -142,14 +170,24 @@ function saveLocalSnapshot(farmId: string, timestamp: number, json: string): boo
   }
 }
 
+export interface BackupSyncMeta {
+  action?: 'SYNC' | 'UPSERT' | 'DELETE';
+  deletedEntryId?: string;
+  updatedEntryId?: string;
+}
+
 export function buildBackupJson(
   farm: Farm,
   entries: LedgerEntry[],
   summary: FarmSummary,
   timestampMillis: number,
+  syncMeta?: BackupSyncMeta,
 ): Record<string, unknown> {
   return {
     app: 'FlockLedger',
+    action: syncMeta?.action ?? 'SYNC',
+    ...(syncMeta?.deletedEntryId ? { deletedEntryId: syncMeta.deletedEntryId } : {}),
+    ...(syncMeta?.updatedEntryId ? { updatedEntryId: syncMeta.updatedEntryId } : {}),
     farmId: farm.id,
     farmName: farm.name,
     backupTimestamp: timestampMillis,
@@ -191,9 +229,10 @@ export async function performBackup(
   entries: LedgerEntry[],
   summary: FarmSummary,
   prefs: UserPreferences,
+  syncMeta?: BackupSyncMeta,
 ): Promise<BackupExecutionResult> {
   const now = Date.now();
-  const payload = buildBackupJson(farm, entries, summary, now);
+  const payload = buildBackupJson(farm, entries, summary, now, syncMeta);
   const jsonString = JSON.stringify(payload, null, 2);
 
   const localFileSaved = saveLocalSnapshot(farm.id, now, jsonString);

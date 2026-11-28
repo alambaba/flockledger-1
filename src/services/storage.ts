@@ -37,11 +37,17 @@ import {
 const LOCAL_DATA_KEY = 'flockledger_data_v1';
 const LOCAL_COUNTS_KEY = 'flockledger_sheep_counts_v1';
 
+export interface DeletedEntryRef {
+  id: string;
+  farmId: string;
+}
+
 export interface LocalStoreData {
   farms: Farm[];
   entries: LedgerEntry[];
   comments: ReportComment[];
   notifications: FarmNotification[];
+  deletedEntryIds?: DeletedEntryRef[];
 }
 
 export function createDefaultFarm(ownerId = 'local_admin', adminEmail = ''): Farm {
@@ -63,7 +69,13 @@ export function loadLocalStore(): LocalStoreData {
   try {
     const raw = localStorage.getItem(LOCAL_DATA_KEY);
     if (!raw) {
-      return { farms: [createDefaultFarm()], entries: [], comments: [], notifications: [] };
+      return {
+        farms: [createDefaultFarm()],
+        entries: [],
+        comments: [],
+        notifications: [],
+        deletedEntryIds: [],
+      };
     }
     const parsed = JSON.parse(raw) as Partial<LocalStoreData>;
     const farms =
@@ -90,9 +102,21 @@ export function loadLocalStore(): LocalStoreData {
         }))
       : [];
     const notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
-    return { farms, entries, comments, notifications };
+    const deletedEntryIds = Array.isArray(parsed.deletedEntryIds)
+      ? parsed.deletedEntryIds.filter(
+          (x): x is DeletedEntryRef =>
+            Boolean(x && typeof x.id === 'string' && typeof x.farmId === 'string'),
+        )
+      : [];
+    return { farms, entries, comments, notifications, deletedEntryIds };
   } catch {
-    return { farms: [createDefaultFarm()], entries: [], comments: [], notifications: [] };
+    return {
+      farms: [createDefaultFarm()],
+      entries: [],
+      comments: [],
+      notifications: [],
+      deletedEntryIds: [],
+    };
   }
 }
 
@@ -898,17 +922,29 @@ export async function syncWithCloud(
   const mergedNotificationsMap = new Map<string, FarmNotification>();
 
   for (const farm of mergedFarms) {
+    const pendingDeletedForFarm = (localData.deletedEntryIds ?? []).filter(
+      (d) => d.farmId === farm.id,
+    );
+    const deletedIdSet = new Set(pendingDeletedForFarm.map((d) => d.id));
+    for (const d of pendingDeletedForFarm) {
+      await deleteEntryRemote(userId, farm.id, d.id);
+    }
+
     const entriesPath = `users/${userId}/farms/${farm.id}/entries`;
     let remoteEntries: LedgerEntry[] = [];
     try {
       const snap = await getDocs(collection(db, 'users', userId, 'farms', farm.id, 'entries'));
-      remoteEntries = snap.docs.map((d) => docToEntry(d.id, farm.id, d.data()));
+      remoteEntries = snap.docs
+        .map((d) => docToEntry(d.id, farm.id, d.data()))
+        .filter((re) => !deletedIdSet.has(re.id));
     } catch (err) {
       handleFirestoreError(err, OperationType.LIST, entriesPath);
     }
 
     const remoteEntryMap = new Map(remoteEntries.map((e) => [e.id, e]));
-    const localFarmEntries = localData.entries.filter((e) => e.farmId === farm.id);
+    const localFarmEntries = localData.entries.filter(
+      (e) => e.farmId === farm.id && !deletedIdSet.has(e.id),
+    );
 
     for (const re of remoteEntries) mergedEntriesMap.set(re.id, re);
     for (const le of localFarmEntries) {
@@ -994,6 +1030,7 @@ export async function syncWithCloud(
     notifications: Array.from(mergedNotificationsMap.values()).sort(
       (a, b) => b.createdAtMillis - a.createdAtMillis,
     ),
+    deletedEntryIds: [],
   };
 
   saveLocalStore(merged);

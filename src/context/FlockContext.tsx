@@ -3,6 +3,7 @@ import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/aut
 import { auth, googleProvider } from '../firebase/config';
 import { AppStrings, getStrings } from '../i18n/strings';
 import {
+  BackupSyncMeta,
   checkAppUpdate,
   downloadFullSafetyBackup,
   exportCsvFile,
@@ -1000,14 +1001,37 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const runBackupAndRecord = useCallback(
-    async (nextEntriesForFarm: LedgerEntry[]) => {
+    async (nextEntriesForFarm: LedgerEntry[], syncMeta?: BackupSyncMeta) => {
       const nextSummary = computeFarmSummary(activeFarm, nextEntriesForFarm);
-      const res = await performBackup(activeFarm, nextEntriesForFarm, nextSummary, prefs);
+      const res = await performBackup(activeFarm, nextEntriesForFarm, nextSummary, prefs, syncMeta);
       updatePrefs((p) => ({
         ...p,
         approvedEntriesSinceBackup: 0,
         lastBackupStatus: res.overallSummary,
       }));
+    },
+    [activeFarm, prefs, updatePrefs],
+  );
+
+  const syncWebhookOnChange = useCallback(
+    async (nextEntriesForFarm: LedgerEntry[], syncMeta: BackupSyncMeta) => {
+      if (!prefs.googleSheetWebhookUrl.trim()) return;
+      try {
+        const nextSummary = computeFarmSummary(activeFarm, nextEntriesForFarm);
+        const res = await performBackup(
+          activeFarm,
+          nextEntriesForFarm,
+          nextSummary,
+          prefs,
+          syncMeta,
+        );
+        updatePrefs((p) => ({
+          ...p,
+          lastBackupStatus: res.overallSummary,
+        }));
+      } catch (err) {
+        console.error('External sheet sync on change failed:', err);
+      }
     },
     [activeFarm, prefs, updatePrefs],
   );
@@ -1064,6 +1088,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       updateStore((prev) => ({
         ...prev,
         entries: nextAllEntries,
+        deletedEntryIds: (prev.deletedEntryIds ?? []).filter((d) => d.id !== entry.id),
       }));
 
       // Auto-add shepherd to farm roster if Admin adds a new shepherd category
@@ -1124,6 +1149,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           showToast(s.entrySavedMessage);
         }
       } else {
+        if (isEdit) {
+          const nextFarmEntries = nextAllEntries.filter((e) => e.farmId === activeFarm.id);
+          void syncWebhookOnChange(nextFarmEntries, {
+            action: 'UPSERT',
+            updatedEntryId: entry.id,
+          });
+        }
         showToast(isAdmin ? s.entrySavedMessage : s.entryPendingMsg);
       }
 
@@ -1143,6 +1175,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       s.entrySavedMessage,
       showToast,
       store.entries,
+      syncWebhookOnChange,
       updatePrefs,
       updateStore,
     ],
@@ -1151,15 +1184,47 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteEntry = useCallback(
     async (entryId: string) => {
       if (!isAdmin) return;
-      updateStore((prev) => ({
-        ...prev,
-        entries: prev.entries.filter((e) => e.id !== entryId),
-      }));
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
-        await deleteEntryRemote(activeFarmOwnerId, activeFarm.id, entryId);
+      const target = store.entries.find((e) => e.id === entryId);
+      const targetFarmId = target?.farmId ?? activeFarm.id;
+      const isOnline = Boolean(firebaseUser && activeFarmOwnerId !== 'local_admin');
+
+      if (isOnline) {
+        await deleteEntryRemote(activeFarmOwnerId, targetFarmId, entryId);
       }
+
+      const nextAllEntries = store.entries.filter((e) => e.id !== entryId);
+      updateStore((prev) => {
+        const existingDeleted = prev.deletedEntryIds ?? [];
+        const nextDeleted = isOnline
+          ? existingDeleted.filter((d) => d.id !== entryId)
+          : existingDeleted.some((d) => d.id === entryId)
+            ? existingDeleted
+            : [...existingDeleted, { id: entryId, farmId: targetFarmId }];
+        return {
+          ...prev,
+          entries: prev.entries.filter((e) => e.id !== entryId),
+          deletedEntryIds: nextDeleted,
+        };
+      });
+
+      const nextFarmEntries = nextAllEntries.filter((e) => e.farmId === activeFarm.id);
+      void syncWebhookOnChange(nextFarmEntries, {
+        action: 'DELETE',
+        deletedEntryId: entryId,
+      });
+      showToast(s.entryDeletedMessage);
     },
-    [activeFarm.id, activeFarmOwnerId, firebaseUser, isAdmin, updateStore],
+    [
+      activeFarm.id,
+      activeFarmOwnerId,
+      firebaseUser,
+      isAdmin,
+      s.entryDeletedMessage,
+      showToast,
+      store.entries,
+      syncWebhookOnChange,
+      updateStore,
+    ],
   );
 
   const approveEntry = useCallback(

@@ -185,13 +185,21 @@ export const EntryEditorDialog: React.FC<{
   };
 
   const handleDelete = async () => {
-    if (!editing || !isAdmin) return;
+    if (!editing || !isAdmin || isSaving) return;
     if (!confirmDelete) {
       setConfirmDelete(true);
       return;
     }
-    await deleteEntry(editing.id);
-    onClose();
+    setIsSaving(true);
+    setError(null);
+    try {
+      await deleteEntry(editing.id);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete entry.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const receiptSrc = toImageSrc(receiptBase64);
@@ -532,7 +540,8 @@ export const EntryEditorDialog: React.FC<{
               <button
                 type="button"
                 onClick={handleDelete}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-red-500/40 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-500/10 cursor-pointer"
+                disabled={isSaving}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-red-500/40 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-500/10 cursor-pointer disabled:opacity-60"
               >
                 <Trash2 className="w-4 h-4" />
                 {confirmDelete ? `${s.confirm} ${s.deleteEntry}` : s.deleteEntry}

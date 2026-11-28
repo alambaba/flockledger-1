@@ -221,6 +221,7 @@ export interface AppStrings {
   errorMissingParty: string;
   errorMissingSheepCount: string;
   entrySavedMessage: string;
+  entryDeletedMessage: string;
   autoBackupTriggeredMsg: string;
   loadingText: string;
   retry: string;
@@ -581,6 +582,7 @@ export const sindhiStrings: AppStrings = {
   errorMissingParty: 'پارٽي يا ماڻھو جو نالو لکو',
   errorMissingSheepCount: 'رڍن جو تعداد لکو',
   entrySavedMessage: 'داخلا ڪاميابي سان محفوظ ٿي وئي',
+  entryDeletedMessage: 'داخلا ڊليٽ ڪئي وئي',
   autoBackupTriggeredMsg: '5 اينٽريون مڪمل! آٽو بيڪ اپ شروع ڪيو ويو.',
   loadingText: 'ڊيٽا لوڊ پئي ٿئي...',
   retry: 'ٻيھر ڪوشش',
@@ -941,6 +943,7 @@ export const englishStrings: AppStrings = {
   errorMissingParty: 'Please enter person or party name',
   errorMissingSheepCount: 'Please enter number of sheep',
   entrySavedMessage: 'Entry saved successfully',
+  entryDeletedMessage: 'Entry deleted successfully',
   autoBackupTriggeredMsg: '5 entries reached! Auto-backup triggered.',
   loadingText: 'Loading farm ledger...',
   retry: 'Retry',
