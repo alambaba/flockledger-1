@@ -1,4 +1,4 @@
-const SPREADSHEET_ID = "PUT_YOUR_GOOGLE_SHEET_ID_HERE";
+const SPREADSHEET_ID = "1lG8pY2FmgXDw4TOUyegGF2wy8-2yiJ6ZgmCHP90GgKg"
 const SHEET_NAME = "FlockLedger";
 
 function doGet() {
