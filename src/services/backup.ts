@@ -198,17 +198,31 @@ export async function performBackup(
 
   const localFileSaved = saveLocalSnapshot(farm.id, now, jsonString);
 
-  let googleSheetStatus = 'Not configured (Saved locally)';
-  if (prefs.googleSheetWebhookUrl.trim()) {
+    let googleSheetStatus = 'Not configured (Saved locally)';
+
+  const webhookUrl = prefs.googleSheetWebhookUrl.trim();
+
+  if (webhookUrl) {
     try {
-      const resp = await fetch(prefs.googleSheetWebhookUrl.trim(), {
+      const resp = await fetch(webhookUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        mode: 'no-cors',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8',
+        },
         body: jsonString,
       });
-      googleSheetStatus = resp.ok ? `Synced (${resp.status})` : `HTTP ${resp.status}`;
+
+      googleSheetStatus =
+        resp.type === 'opaque'
+          ? 'Request sent (Verify Google Sheet)'
+          : resp.ok
+            ? `Synced (${resp.status})`
+            : `HTTP ${resp.status}`;
+
     } catch (err) {
-      googleSheetStatus = `Error: ${err instanceof Error ? err.message : 'Network failed'}`;
+      googleSheetStatus =
+        `Error: ${err instanceof Error ? err.message : 'Network failed'}`;
     }
   }
 
