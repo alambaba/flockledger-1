@@ -3,17 +3,19 @@ import {
   AlertCircle,
   Bell,
   Calculator,
+  Camera,
   Check,
   CheckCheck,
   CloudUpload,
   HelpCircle,
+  ImagePlus,
   Landmark,
   MessageSquareReply,
   PieChart,
   Plus,
   Printer,
   RefreshCw,
-  ShieldAlert,
+  Trash2,
   Upload,
   Wallet,
   X,
@@ -24,6 +26,7 @@ import { LedgerEntryCard } from '../components/LedgerEntryCard';
 import { BudgetAlertBanner, MonthlyBudgetCard } from '../components/MonthlyBudgetCard';
 import { useFlock } from '../context/FlockContext';
 import { getCategoryColor, getCategoryLabel, getSubCategoryLabel } from '../i18n/strings';
+import { compressImageFileToBase64, toImageSrc } from '../services/imageHelper';
 import {
   ApprovalStatus,
   EntryCategory,
@@ -57,12 +60,12 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
     firebaseUser,
     isSyncing,
     isAdmin,
-    isInvitedUserOnly,
     farms,
     activeFarm,
     entries,
     notifications,
     unreadNotificationCount,
+    flockPhotos,
     summary,
     monthlyBudgetStatus,
     setActiveRoute,
@@ -72,10 +75,31 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
     markAllNotificationsRead,
     restoreSafetyJson,
     signInWithGoogle,
+    addFlockPhoto,
+    deleteFlockPhoto,
   } = useFlock();
 
   const restoreInputRef = useRef<HTMLInputElement>(null);
+  const flockCameraInputRef = useRef<HTMLInputElement>(null);
+  const flockGalleryInputRef = useRef<HTMLInputElement>(null);
   const [statusFilter, setStatusFilter] = useState<ApprovalStatus | 'ALL'>('ALL');
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+
+  const handleFlockPhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsUploadingPhoto(true);
+    try {
+      const base64 = await compressImageFileToBase64(file, {
+        maxChars: 180_000,
+        maxDimension: 1024,
+      });
+      await addFlockPhoto(base64);
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
 
   const getNotifMeta = (type: NotificationType) => {
     switch (type) {
@@ -141,70 +165,145 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
   ];
   const maxCatAmount = Math.max(1, ...breakdownCategories.map((b) => b.amount));
 
-  return (
-    <div className="space-y-5">
-      {/* View-Only User Header & Sync Bar */}
-      {!isAdmin && (
-        <div className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-4 sm:p-5 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 text-[var(--emerald)]">
-              <ShieldAlert className="w-5 h-5" />
-              <h2 className="text-base sm:text-lg font-bold">{s.userSideTitle}</h2>
-              <span className="px-2.5 py-0.5 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold">
-                {activeFarm.name}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {firebaseUser && (
-                <button
-                  type="button"
-                  onClick={syncNow}
-                  disabled={isSyncing}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-60"
-                >
-                  <RefreshCw
-                    className={`w-3.5 h-3.5 text-[var(--emerald)] ${isSyncing ? 'animate-spin' : ''}`}
-                  />
-                  <span>{isSyncing ? s.cloudSyncingStatus : s.firebaseSyncMenu}</span>
-                </button>
-              )}
-              {unreadNotificationCount > 0 && (
-                <button
-                  type="button"
-                  onClick={onOpenNotifications}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold cursor-pointer"
-                >
-                  <Bell className="w-3.5 h-3.5" />
-                  <span>
-                    {s.notificationsTitle} ({unreadNotificationCount})
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
-          <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
-            {s.userDashboardReadOnlyHint}
-          </p>
-          {isInvitedUserOnly && (
-            <p className="text-xs font-semibold text-[var(--emerald)]">
-              {s.userAccountInvitedNotice}
-              {firebaseUser?.email ? ` (${firebaseUser.email})` : ''}
-            </p>
+  const renderFlockPhotosCard = (showSyncIconButton: boolean) => (
+    <div className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Camera className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+          <h3 className="text-sm sm:text-base font-bold truncate">{s.flockPhotosTitle}</h3>
+          {flockPhotos.length > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-[11px] font-bold tabular-nums">
+              {flockPhotos.length}
+            </span>
           )}
-          {!firebaseUser && (
-            <div className="pt-1 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--outline)] bg-[var(--surface)] px-3.5 py-2.5">
-              <p className="text-xs text-[var(--muted)]">{s.userSignInEmailToSyncPrompt}</p>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => flockCameraInputRef.current?.click()}
+            disabled={isUploadingPhoto}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span>{s.takePhotoCamera}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => flockGalleryInputRef.current?.click()}
+            disabled={isUploadingPhoto}
+            title={s.pickFromGallery}
+            aria-label={s.pickFromGallery}
+            className="w-8 h-8 rounded-xl border border-[var(--outline)] bg-[var(--surface)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer disabled:opacity-60"
+          >
+            <ImagePlus className="w-4 h-4 text-[var(--emerald)]" />
+          </button>
+
+          {showSyncIconButton &&
+            (firebaseUser ? (
+              <button
+                type="button"
+                onClick={syncNow}
+                disabled={isSyncing}
+                title={s.firebaseSyncMenu}
+                aria-label={s.firebaseSyncMenu}
+                className="w-8 h-8 rounded-xl border border-[var(--outline)] bg-[var(--surface)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 text-[var(--emerald)] ${isSyncing ? 'animate-spin' : ''}`}
+                />
+              </button>
+            ) : (
               <button
                 type="button"
                 onClick={signInWithGoogle}
-                className="px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer hover:opacity-95 shrink-0"
+                title={s.signInCloudAction}
+                aria-label={s.signInCloudAction}
+                className="w-8 h-8 rounded-xl border border-[var(--outline)] bg-[var(--surface)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer"
               >
-                {s.signInCloudAction}
+                <CloudUpload className="w-4 h-4 text-[var(--emerald)]" />
               </button>
-            </div>
-          )}
+            ))}
+        </div>
+      </div>
+
+      {flockPhotos.length === 0 ? (
+        <button
+          type="button"
+          onClick={() => flockCameraInputRef.current?.click()}
+          disabled={isUploadingPhoto}
+          className="w-full rounded-2xl border border-dashed border-[var(--outline)] bg-[var(--surface)] py-5 px-4 flex items-center justify-center gap-2 text-xs font-semibold text-[var(--muted)] hover:border-[var(--emerald)] hover:text-[var(--emerald)] cursor-pointer disabled:opacity-60"
+        >
+          <Camera className="w-4 h-4" />
+          <span>{s.flockPhotosEmpty}</span>
+        </button>
+      ) : (
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+          {flockPhotos.map((photo) => {
+            const imgSrc = toImageSrc(photo.imageBase64);
+            if (!imgSrc) return null;
+            const canDelete =
+              isAdmin ||
+              !photo.createdByUid ||
+              (firebaseUser?.uid && photo.createdByUid === firebaseUser.uid);
+
+            return (
+              <div
+                key={photo.id}
+                onClick={() => onViewReceipt(imgSrc)}
+                className="relative group rounded-2xl overflow-hidden border border-[var(--outline)] bg-[var(--surface)] aspect-square cursor-pointer"
+              >
+                <img
+                  src={imgSrc}
+                  alt={photo.caption || s.flockPhotosTitle}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-black/60 px-1.5 py-0.5 text-[10px] text-white truncate">
+                  {formatDateTime(photo.createdAtMillis)}
+                </div>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void deleteFlockPhoto(photo.id);
+                    }}
+                    title={s.deleteEntry}
+                    aria-label={s.deleteEntry}
+                    className="absolute top-1.5 end-1.5 w-6 h-6 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-red-600 cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
+    </div>
+  );
+
+  return (
+    <div className="space-y-5">
+      <input
+        ref={flockCameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={handleFlockPhotoPick}
+      />
+      <input
+        ref={flockGalleryInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleFlockPhotoPick}
+      />
+
+      {/* User Sheep Photos Card & Sync Icon */}
+      {!isAdmin && renderFlockPhotosCard(true)}
 
       {/* Pastoral Hero Banner */}
       <div className="relative overflow-hidden rounded-3xl border border-[var(--outline)] bg-[#113F26] text-white shadow-sm">
@@ -343,6 +442,8 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
           ))}
         </div>
       )}
+
+      {isAdmin && renderFlockPhotosCard(false)}
 
       {/* Notifications Panel (Shared across Admin & User) */}
       {(unreadOrRecentNotifs.length > 0 || (!isAdmin && questionEntries.length > 0)) && (

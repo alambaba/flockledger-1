@@ -1,7 +1,13 @@
 const MAX_RECEIPT_BASE64_CHARS = 350_000;
 const MAX_DIMENSION = 1280;
 
-export async function compressImageFileToBase64(file: File): Promise<string> {
+export async function compressImageFileToBase64(
+  file: File,
+  options?: { maxChars?: number; maxDimension?: number },
+): Promise<string> {
+  const maxChars = options?.maxChars ?? MAX_RECEIPT_BASE64_CHARS;
+  const maxDim = options?.maxDimension ?? MAX_DIMENSION;
+
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result ?? ''));
@@ -18,8 +24,8 @@ export async function compressImageFileToBase64(file: File): Promise<string> {
 
   let width = img.width;
   let height = img.height;
-  if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
-    const scale = Math.min(MAX_DIMENSION / width, MAX_DIMENSION / height);
+  if (width > maxDim || height > maxDim) {
+    const scale = Math.min(maxDim / width, maxDim / height);
     width = Math.max(1, Math.round(width * scale));
     height = Math.max(1, Math.round(height * scale));
   }
@@ -37,13 +43,13 @@ export async function compressImageFileToBase64(file: File): Promise<string> {
   let result = canvas.toDataURL('image/jpeg', quality);
   let base64 = stripDataPrefix(result);
 
-  while (base64.length > MAX_RECEIPT_BASE64_CHARS && quality > 0.25) {
+  while (base64.length > maxChars && quality > 0.25) {
     quality -= 0.12;
     result = canvas.toDataURL('image/jpeg', quality);
     base64 = stripDataPrefix(result);
   }
 
-  if (base64.length > MAX_RECEIPT_BASE64_CHARS) {
+  if (base64.length > maxChars) {
     canvas.width = Math.max(1, Math.round(width * 0.65));
     canvas.height = Math.max(1, Math.round(height * 0.65));
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -51,7 +57,7 @@ export async function compressImageFileToBase64(file: File): Promise<string> {
     base64 = stripDataPrefix(result);
   }
 
-  return base64.slice(0, MAX_RECEIPT_BASE64_CHARS);
+  return base64.slice(0, maxChars);
 }
 
 export function stripDataPrefix(dataUrlOrBase64: string): string {

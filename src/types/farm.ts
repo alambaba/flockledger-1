@@ -309,3 +309,15 @@ export interface AvailableAppUpdate {
   downloadUrl: string;
   releaseNotes: string;
 }
+
+export interface FlockPhoto {
+  id: string;
+  farmId: string;
+  imageBase64: string;
+  caption: string;
+  createdByName: string;
+  createdByUid: string;
+  allowedEmails: string[];
+  createdAtMillis: number;
+  updatedAtMillis: number;
+}

@@ -367,6 +367,10 @@ export interface AppStrings {
   clientEmailSavedSyncMsg: string;
   userSignInEmailToSyncPrompt: string;
   userDashboardReadOnlyHint: string;
+  flockPhotosTitle: string;
+  flockPhotosEmpty: string;
+  photoSavedMsg: string;
+  photoDeletedMsg: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -741,6 +745,10 @@ export const sindhiStrings: AppStrings = {
   userSignInEmailToSyncPrompt: 'ايڊمن سان سڄي ڊيٽا ھڪ جھڙي سنڪ رکڻ لاءِ Google اي ميل سان سائن ان ڪريو',
   userDashboardReadOnlyHint:
     'فقط ڏسڻ لاءِ (View Only) — توھان سڄو ڊيشبورڊ ۽ سڀ اينٽريون ڏسي سگھو ٿا، پر تبديلي يا خرچ جي منظوري صرف ايڊمن ڪري سگھي ٿو.',
+  flockPhotosTitle: 'رڍن جون تصويرون',
+  flockPhotosEmpty: 'رڍن جي تصوير رکڻ لاءِ ڪيميرا دٻايو',
+  photoSavedMsg: 'رڍن جي تصوير محفوظ ٿي وئي',
+  photoDeletedMsg: 'تصوير ھٽائي وئي',
 };
 
 export const englishStrings: AppStrings = {
@@ -1115,6 +1123,10 @@ export const englishStrings: AppStrings = {
   userSignInEmailToSyncPrompt: 'Sign in with your Google email to keep your data synced with Admin',
   userDashboardReadOnlyHint:
     'View-only dashboard — you can view all entries and accounts, while only Admin can approve expenses or edit records.',
+  flockPhotosTitle: 'Sheep Photos',
+  flockPhotosEmpty: 'Tap Camera to add sheep photos',
+  photoSavedMsg: 'Sheep photo saved',
+  photoDeletedMsg: 'Photo removed',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

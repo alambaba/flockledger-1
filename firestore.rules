@@ -231,6 +231,27 @@ service cloud.firestore {
         && data.updatedAtMillis >= 0;
     }
 
+    function isValidFlockPhoto(farmId, data) {
+      return data.keys().hasAll([
+          'farmId', 'imageBase64', 'caption', 'createdByName', 'createdByUid',
+          'allowedEmails', 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'farmId', 'imageBase64', 'caption', 'createdByName', 'createdByUid',
+          'allowedEmails', 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.farmId == farmId
+        && isValidString(data.imageBase64, 1, 400000)
+        && isValidString(data.caption, 0, 120)
+        && isValidString(data.createdByName, 0, 40)
+        && isValidString(data.createdByUid, 0, 128)
+        && isValidStringList(data.allowedEmails, 10)
+        && data.createdAtMillis is int
+        && data.createdAtMillis >= 0
+        && data.updatedAtMillis is int
+        && data.updatedAtMillis >= 0;
+    }
+
     match /farmAccess/{accessId} {
       allow get: if isSignedIn() && isValidId(accessId) && (
         existing().ownerId == request.auth.uid
@@ -442,6 +463,47 @@ service cloud.firestore {
               )
             );
           allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin()) && isValidId(farmId) && isValidId(notificationId);
+        }
+
+        match /flockPhotos/{photoId} {
+          allow get: if isValidId(farmId) && isValidId(photoId) && (
+            isOwner(userId)
+            || isBootstrappedAdmin()
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
+          );
+          allow list: if isOwner(userId)
+            || isBootstrappedAdmin()
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails));
+          allow create: if isVerifiedUser()
+            && isValidId(farmId)
+            && isValidId(photoId)
+            && isValidFlockPhoto(farmId, incoming())
+            && isValidCreateTimestamps(incoming())
+            && (
+              (isVerifiedOwner(userId) || isBootstrappedAdmin())
+              || (
+                isFarmCaretaker(userId, farmId)
+                && incoming().createdByUid == request.auth.uid
+              )
+            );
+          allow update: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
+            && isValidId(farmId)
+            && isValidId(photoId)
+            && isValidFlockPhoto(farmId, incoming())
+            && isValidUpdateTimestamps(incoming(), existing())
+            && incoming().farmId == existing().farmId
+            && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+                 'caption', 'allowedEmails', 'updatedAtMillis', 'updatedAt', 'createdAt'
+               ]);
+          allow delete: if isVerifiedUser()
+            && isValidId(farmId)
+            && isValidId(photoId)
+            && (
+              isVerifiedOwner(userId)
+              || isBootstrappedAdmin()
+              || (isFarmCaretaker(userId, farmId) && ('createdByUid' in existing()) && existing().createdByUid == request.auth.uid)
+            );
         }
       }
     }

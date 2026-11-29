@@ -21,7 +21,9 @@ import {
   createDefaultFarm,
   deleteCommentRemote,
   deleteEntryRemote,
+  deleteFlockPhotoRemote,
   getCaretakerAllowedCategories,
+  loadFlockPhotos,
   loadLocalStore,
   loadSheepCounts,
   LocalStoreData,
@@ -30,11 +32,14 @@ import {
   saveEntryRemote,
   saveFarmRemote,
   saveFarmUserPinRemote,
+  saveFlockPhotoRemote,
+  saveFlockPhotos,
   saveLocalStore,
   saveNotificationRemote,
   saveSheepCounts,
   subscribeToFarmComments,
   subscribeToFarmEntries,
+  subscribeToFarmFlockPhotos,
   subscribeToFarmNotifications,
   subscribeToFarms,
   subscribeToInvitedFarmAccess,
@@ -52,6 +57,7 @@ import {
   Farm,
   FarmNotification,
   FarmSummary,
+  FlockPhoto,
   LedgerEntry,
   MonthlyBudgetStatus,
   NotificationType,
@@ -121,6 +127,7 @@ interface FlockContextValue {
   comments: ReportComment[];
   notifications: FarmNotification[];
   unreadNotificationCount: number;
+  flockPhotos: FlockPhoto[];
   sheepCounts: SheepCountRecord[];
   summary: FarmSummary;
   monthlyBudgetStatus: MonthlyBudgetStatus;
@@ -199,6 +206,9 @@ interface FlockContextValue {
     markers: SheepMarker[];
   }) => SheepCountRecord;
   downloadSheepCountText: (record: SheepCountRecord) => void;
+  // Flock Photos
+  addFlockPhoto: (imageBase64: string, caption?: string) => Promise<void>;
+  deleteFlockPhoto: (photoId: string) => Promise<void>;
 }
 
 const FlockContext = createContext<FlockContextValue | null>(null);
@@ -207,6 +217,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
   const [store, setStore] = useState<LocalStoreData>(() => loadLocalStore());
   const [sheepCounts, setSheepCounts] = useState<SheepCountRecord[]>(() => loadSheepCounts());
+  const [flockPhotosState, setFlockPhotosState] = useState<FlockPhoto[]>(() => loadFlockPhotos());
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [invitedFarmOwnerId, setInvitedFarmOwnerId] = useState<string | null>(null);
@@ -356,12 +367,19 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setAuthReady(true);
         try {
           const currentLocal = loadLocalStore();
-          const { merged, invitedFarmOwnerId: foreignOwner } = await syncWithCloud(
+          const {
+            merged,
+            invitedFarmOwnerId: foreignOwner,
+            flockPhotos: syncedPhotos,
+          } = await syncWithCloud(
             user.uid,
             user.email,
             currentLocal,
           );
           setStore(merged);
+          if (syncedPhotos) {
+            setFlockPhotosState(syncedPhotos);
+          }
           setInvitedFarmOwnerId(foreignOwner);
           updatePrefs((p) => {
             const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
@@ -411,13 +429,20 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (ownerId === firebaseUser.uid) return;
       try {
         const currentLocal = loadLocalStore();
-        const { merged, invitedFarmOwnerId: foreignOwner } = await syncWithCloud(
+        const {
+          merged,
+          invitedFarmOwnerId: foreignOwner,
+          flockPhotos: syncedPhotos,
+        } = await syncWithCloud(
           firebaseUser.uid,
           firebaseUser.email,
           currentLocal,
         );
         if (foreignOwner) {
           setStore(merged);
+          if (syncedPhotos) {
+            setFlockPhotosState(syncedPhotos);
+          }
           setInvitedFarmOwnerId(foreignOwner);
           updatePrefs((p) => {
             const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
@@ -527,10 +552,31 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       },
     );
 
+    const unsubPhotos = subscribeToFarmFlockPhotos(
+      ownerUid,
+      fid,
+      firebaseUser.email,
+      isSelfOwner,
+      (remotePhotos) => {
+        setFlockPhotosState((prev) => {
+          const next = [
+            ...prev.filter((p) => p.farmId !== fid),
+            ...remotePhotos,
+          ].sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+          saveFlockPhotos(next);
+          return next;
+        });
+      },
+      (err) => {
+        console.warn('FlockPhotos subscription warning:', err);
+      },
+    );
+
     return () => {
       unsubEntries();
       unsubComments();
       unsubNotifs();
+      unsubPhotos();
     };
   }, [authReady, firebaseUser, syncedAuthUid, activeFarm.id, activeFarmOwnerId, updateStore]);
 
@@ -613,6 +659,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         .filter((c) => c.farmId === activeFarm.id)
         .sort((a, b) => b.timestampMillis - a.timestampMillis),
     [sheepCounts, activeFarm.id],
+  );
+
+  const farmFlockPhotos = useMemo(
+    () =>
+      flockPhotosState
+        .filter((p) => p.farmId === activeFarm.id)
+        .sort((a, b) => b.createdAtMillis - a.createdAtMillis),
+    [flockPhotosState, activeFarm.id],
   );
 
   const summary = useMemo(
@@ -779,9 +833,17 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     setIsSyncing(true);
     try {
-      const { merged, uploadedCount, downloadedCount, invitedFarmOwnerId: foreignOwner } =
-        await syncWithCloud(firebaseUser.uid, firebaseUser.email, store);
+      const {
+        merged,
+        uploadedCount,
+        downloadedCount,
+        invitedFarmOwnerId: foreignOwner,
+        flockPhotos: syncedPhotos,
+      } = await syncWithCloud(firebaseUser.uid, firebaseUser.email, store);
       setStore(merged);
+      if (syncedPhotos) {
+        setFlockPhotosState(syncedPhotos);
+      }
       setInvitedFarmOwnerId(foreignOwner);
       setSyncedAuthUid(firebaseUser.uid);
       updatePrefs((p) => {
@@ -1226,6 +1288,21 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             for (const n of farmNotifsToSync) {
               await saveNotificationRemote(targetOwnerId, n, { updateAllowedEmails: true });
             }
+            const farmPhotosToSync = flockPhotosState
+              .filter((p) => p.farmId === farmId)
+              .map((p) => ({ ...p, allowedEmails: nextAllowed, updatedAtMillis: now }));
+            if (farmPhotosToSync.length > 0) {
+              setFlockPhotosState((prev) => {
+                const next = prev.map((p) =>
+                  p.farmId === farmId ? { ...p, allowedEmails: nextAllowed, updatedAtMillis: now } : p,
+                );
+                saveFlockPhotos(next);
+                return next;
+              });
+              for (const p of farmPhotosToSync) {
+                await saveFlockPhotoRemote(targetOwnerId, p);
+              }
+            }
           }
         } catch (err) {
           console.warn('Cloud farm update warning:', err);
@@ -1240,6 +1317,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       activeFarmOwnerId,
       currentUserEmail,
       firebaseUser,
+      flockPhotosState,
       isAdmin,
       s.clientEmailSavedSyncMsg,
       showToast,
@@ -2152,6 +2230,91 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     ],
   );
 
+  const addFlockPhoto = useCallback(
+    async (imageBase64: string, caption = '') => {
+      const cleanBase64 = imageBase64.trim();
+      if (!cleanBase64) return;
+      const now = Date.now();
+      const mergedAllowedEmails = Array.from(
+        new Set([
+          ...(activeFarm.caretakerEmails ?? []),
+          ...(!isAdmin && currentUserEmail ? [currentUserEmail] : []),
+        ]),
+      ).slice(0, 10);
+      const userLabel =
+        firebaseUser?.displayName?.trim() ||
+        firebaseUser?.email?.split('@')[0] ||
+        'Caretaker';
+      const photo: FlockPhoto = {
+        id: makeCleanId('fp'),
+        farmId: activeFarm.id,
+        imageBase64: cleanBase64.slice(0, 400000),
+        caption: caption.trim().slice(0, 120),
+        createdByName: isAdmin ? 'Admin' : userLabel.slice(0, 40),
+        createdByUid: firebaseUser?.uid ?? '',
+        allowedEmails: mergedAllowedEmails,
+        createdAtMillis: now,
+        updatedAtMillis: now,
+      };
+      setFlockPhotosState((prev) => {
+        const next = [photo, ...prev];
+        saveFlockPhotos(next);
+        return next;
+      });
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        try {
+          await saveFlockPhotoRemote(activeFarmOwnerId, photo);
+        } catch (err) {
+          console.warn('Cloud flock photo save warning:', err);
+        }
+      }
+      showToast(s.photoSavedMsg);
+    },
+    [
+      activeFarm.caretakerEmails,
+      activeFarm.id,
+      activeFarmOwnerId,
+      currentUserEmail,
+      firebaseUser,
+      isAdmin,
+      s.photoSavedMsg,
+      showToast,
+    ],
+  );
+
+  const deleteFlockPhoto = useCallback(
+    async (photoId: string) => {
+      const target = flockPhotosState.find((p) => p.id === photoId);
+      if (!target) return;
+      const canDelete =
+        isAdmin ||
+        !target.createdByUid ||
+        (firebaseUser?.uid && target.createdByUid === firebaseUser.uid);
+      if (!canDelete) return;
+      setFlockPhotosState((prev) => {
+        const next = prev.filter((p) => p.id !== photoId);
+        saveFlockPhotos(next);
+        return next;
+      });
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        try {
+          await deleteFlockPhotoRemote(activeFarmOwnerId, target.farmId, photoId);
+        } catch (err) {
+          console.warn('Cloud flock photo delete warning:', err);
+        }
+      }
+      showToast(s.photoDeletedMsg);
+    },
+    [
+      activeFarmOwnerId,
+      firebaseUser,
+      flockPhotosState,
+      isAdmin,
+      s.photoDeletedMsg,
+      showToast,
+    ],
+  );
+
   const value: FlockContextValue = {
     authReady,
     firebaseUser,
@@ -2179,6 +2342,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     comments: farmComments,
     notifications: roleNotifications,
     unreadNotificationCount,
+    flockPhotos: farmFlockPhotos,
     sheepCounts: farmSheepCounts,
     summary,
     monthlyBudgetStatus,
@@ -2224,6 +2388,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     runUpdateCheck,
     saveSheepCountRecord,
     downloadSheepCountText,
+    addFlockPhoto,
+    deleteFlockPhoto,
   };
 
   return <FlockContext.Provider value={value}>{children}</FlockContext.Provider>;

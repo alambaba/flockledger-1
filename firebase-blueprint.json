@@ -435,6 +435,67 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "FlockPhoto": {
+      "title": "FlockPhoto",
+      "description": "Sheep flock photos uploaded by user or admin synced across devices",
+      "type": "object",
+      "properties": {
+        "farmId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "imageBase64": {
+          "type": "string",
+          "description": "Compressed JPEG base64 payload for sheep photo",
+          "minLength": 1,
+          "maxLength": 400000
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "allowedEmails": {
+          "type": "array",
+          "description": "Bounded list of authorized user emails (max 10 items)"
+        },
+        "createdAtMillis": {
+          "type": "integer"
+        },
+        "updatedAtMillis": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "farmId",
+        "imageBase64",
+        "caption",
+        "createdByName",
+        "createdByUid",
+        "allowedEmails",
+        "createdAtMillis",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -461,6 +522,10 @@
     "/users/{userId}/farms/{farmId}/notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/FarmNotification" },
       "description": "Notifications sent to user/admin for approvals, rejections, questions, and replies"
+    },
+    "/users/{userId}/farms/{farmId}/flockPhotos/{photoId}": {
+      "schema": { "$ref": "#/entities/FlockPhoto" },
+      "description": "Sheep flock photos uploaded from camera or gallery"
     }
   }
 }

@@ -21,6 +21,7 @@ import {
   Farm,
   FarmAccessLink,
   FarmNotification,
+  FlockPhoto,
   LedgerEntry,
   NotificationRecipientRole,
   NotificationType,
@@ -36,6 +37,7 @@ import {
 
 const LOCAL_DATA_KEY = 'flockledger_data_v1';
 const LOCAL_COUNTS_KEY = 'flockledger_sheep_counts_v1';
+const LOCAL_FLOCK_PHOTOS_KEY = 'flockledger_flock_photos_v1';
 
 export interface DeletedEntryRef {
   id: string;
@@ -150,6 +152,33 @@ export function saveSheepCounts(records: SheepCountRecord[]): void {
   }
 }
 
+export function loadFlockPhotos(): FlockPhoto[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_FLOCK_PHOTOS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as FlockPhoto[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveFlockPhotos(photos: FlockPhoto[]): void {
+  let list = [...photos].sort((a, b) => b.createdAtMillis - a.createdAtMillis).slice(0, 24);
+  while (list.length >= 0) {
+    try {
+      localStorage.setItem(LOCAL_FLOCK_PHOTOS_KEY, JSON.stringify(list));
+      return;
+    } catch (err) {
+      if (list.length === 0) {
+        console.error('Failed to save flock photos:', err);
+        return;
+      }
+      list = list.slice(0, list.length - 1);
+    }
+  }
+}
+
 function sanitizeEmails(emails: string[] | undefined, max = 10): string[] {
   if (!Array.isArray(emails)) return [];
   const seen = new Set<string>();
@@ -252,6 +281,19 @@ function sanitizeNotification(n: FarmNotification): FarmNotification {
     allowedEmails: sanitizeEmails(n.allowedEmails, 10),
     createdAtMillis: Math.max(0, Math.round(n.createdAtMillis)),
     updatedAtMillis: Math.max(0, Math.round(n.updatedAtMillis)),
+  };
+}
+
+function sanitizeFlockPhoto(p: FlockPhoto): FlockPhoto {
+  return {
+    ...p,
+    imageBase64: p.imageBase64.slice(0, 400000),
+    caption: (p.caption ?? '').trim().slice(0, 120),
+    createdByName: (p.createdByName ?? '').trim().slice(0, 40),
+    createdByUid: (p.createdByUid ?? '').trim().slice(0, 128),
+    allowedEmails: sanitizeEmails(p.allowedEmails, 10),
+    createdAtMillis: Math.max(0, Math.round(p.createdAtMillis)),
+    updatedAtMillis: Math.max(0, Math.round(p.updatedAtMillis)),
   };
 }
 
@@ -629,6 +671,56 @@ export async function saveNotificationRemote(
   }
 }
 
+export async function saveFlockPhotoRemote(
+  ownerId: string,
+  rawPhoto: FlockPhoto,
+): Promise<void> {
+  const photo = sanitizeFlockPhoto(rawPhoto);
+  const path = `users/${ownerId}/farms/${photo.farmId}/flockPhotos/${photo.id}`;
+  const ref = doc(db, 'users', ownerId, 'farms', photo.farmId, 'flockPhotos', photo.id);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        farmId: photo.farmId,
+        imageBase64: photo.imageBase64,
+        caption: photo.caption,
+        createdByName: photo.createdByName,
+        createdByUid: photo.createdByUid,
+        allowedEmails: photo.allowedEmails,
+        createdAtMillis: photo.createdAtMillis,
+        updatedAtMillis: photo.updatedAtMillis,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const prevData = snap.data() ?? {};
+      await updateDoc(ref, {
+        caption: photo.caption,
+        allowedEmails: photo.allowedEmails,
+        ...(!('createdAt' in prevData) ? { createdAt: serverTimestamp() } : {}),
+        updatedAtMillis: photo.updatedAtMillis,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteFlockPhotoRemote(
+  ownerId: string,
+  farmId: string,
+  photoId: string,
+): Promise<void> {
+  const path = `users/${ownerId}/farms/${farmId}/flockPhotos/${photoId}`;
+  try {
+    await deleteDoc(doc(db, 'users', ownerId, 'farms', farmId, 'flockPhotos', photoId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
 function docToFarm(id: string, ownerId: string, data: Record<string, unknown>): Farm {
   const shepherdsRaw = Array.isArray(data.shepherds) ? data.shepherds : [];
   const emailsRaw = Array.isArray(data.caretakerEmails) ? data.caretakerEmails : [];
@@ -714,6 +806,25 @@ function docToNotification(
     recipientRole: parseNotificationRole(data.recipientRole),
     actorRole: parseNotificationRole(data.actorRole),
     isRead: Boolean(data.isRead),
+    allowedEmails: allowedRaw.filter((e): e is string => typeof e === 'string'),
+    createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
+    updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
+  };
+}
+
+function docToFlockPhoto(
+  id: string,
+  farmId: string,
+  data: Record<string, unknown>,
+): FlockPhoto {
+  const allowedRaw = Array.isArray(data.allowedEmails) ? data.allowedEmails : [];
+  return {
+    id,
+    farmId: typeof data.farmId === 'string' ? data.farmId : farmId,
+    imageBase64: typeof data.imageBase64 === 'string' ? data.imageBase64 : '',
+    caption: typeof data.caption === 'string' ? data.caption : '',
+    createdByName: typeof data.createdByName === 'string' ? data.createdByName : '',
+    createdByUid: typeof data.createdByUid === 'string' ? data.createdByUid : '',
     allowedEmails: allowedRaw.filter((e): e is string => typeof e === 'string'),
     createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
     updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
@@ -867,6 +978,37 @@ export function subscribeToFarmNotifications(
   );
 }
 
+export function subscribeToFarmFlockPhotos(
+  ownerId: string,
+  farmId: string,
+  viewerEmail: string | null,
+  isSelfOwner: boolean,
+  onUpdate: (photos: FlockPhoto[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const path = `users/${ownerId}/farms/${farmId}/flockPhotos`;
+  const colRef = collection(db, 'users', ownerId, 'farms', farmId, 'flockPhotos');
+  const q = isSelfOwner
+    ? query(colRef, orderBy('createdAtMillis', 'desc'))
+    : query(colRef, where('allowedEmails', 'array-contains', (viewerEmail ?? '').toLowerCase()));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => docToFlockPhoto(d.id, farmId, d.data()))
+        .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    },
+  );
+}
+
 export async function syncWithCloud(
   userId: string,
   userEmail: string | null,
@@ -876,6 +1018,7 @@ export async function syncWithCloud(
   uploadedCount: number;
   downloadedCount: number;
   invitedFarmOwnerId: string | null;
+  flockPhotos?: FlockPhoto[];
 }> {
   await ensureUserProfile();
   let uploadedCount = 0;
@@ -983,9 +1126,31 @@ export async function syncWithCloud(
           comments: mergedComments.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
           notifications: mergedNotifications.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
         };
+        const mergedPhotos: FlockPhoto[] = [];
+        for (const farm of invitedFarms) {
+          try {
+            const pSnap = await getDocs(
+              query(
+                collection(db, 'users', ownerId, 'farms', farm.id, 'flockPhotos'),
+                where('allowedEmails', 'array-contains', cleanEmail),
+              ),
+            );
+            mergedPhotos.push(...pSnap.docs.map((d) => docToFlockPhoto(d.id, farm.id, d.data())));
+          } catch (err) {
+            console.warn('Could not sync invited flockPhotos:', err);
+          }
+        }
+        const sortedPhotos = mergedPhotos.sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+        saveFlockPhotos(sortedPhotos);
         downloadedCount = mergedEntries.length + mergedComments.length + mergedNotifications.length;
         saveLocalStore(merged);
-        return { merged, uploadedCount, downloadedCount, invitedFarmOwnerId: ownerId };
+        return {
+          merged,
+          uploadedCount,
+          downloadedCount,
+          invitedFarmOwnerId: ownerId,
+          flockPhotos: sortedPhotos,
+        };
       }
     }
   }
@@ -1197,6 +1362,47 @@ export async function syncWithCloud(
     }
   }
 
+  const localPhotos = loadFlockPhotos();
+  const mergedPhotosMap = new Map<string, FlockPhoto>();
+  for (const farm of mergedFarms) {
+    try {
+      const pSnap = await getDocs(collection(db, 'users', userId, 'farms', farm.id, 'flockPhotos'));
+      const remotePhotos = pSnap.docs.map((d) => docToFlockPhoto(d.id, farm.id, d.data()));
+      const remotePhotoMap = new Map(remotePhotos.map((p) => [p.id, p]));
+      const localFarmPhotos = localPhotos.filter((p) => p.farmId === farm.id);
+      for (const rp of remotePhotos) {
+        const a = rp.allowedEmails ?? [];
+        const needsAllowedUpdate =
+          a.length !== farm.caretakerEmails.length ||
+          !farm.caretakerEmails.every((email) => a.includes(email));
+        if (needsAllowedUpdate) {
+          const syncedPhoto: FlockPhoto = {
+            ...rp,
+            allowedEmails: farm.caretakerEmails,
+            updatedAtMillis: Date.now(),
+          };
+          await saveFlockPhotoRemote(userId, syncedPhoto);
+          mergedPhotosMap.set(rp.id, syncedPhoto);
+        } else {
+          mergedPhotosMap.set(rp.id, rp);
+        }
+      }
+      for (const lp of localFarmPhotos) {
+        if (!remotePhotoMap.has(lp.id)) {
+          const toUpload: FlockPhoto = { ...lp, allowedEmails: farm.caretakerEmails };
+          await saveFlockPhotoRemote(userId, toUpload);
+          mergedPhotosMap.set(lp.id, toUpload);
+        }
+      }
+    } catch (err) {
+      console.warn('Could not sync flockPhotos:', err);
+    }
+  }
+  const sortedMergedPhotos = Array.from(mergedPhotosMap.values()).sort(
+    (a, b) => b.createdAtMillis - a.createdAtMillis,
+  );
+  saveFlockPhotos(sortedMergedPhotos);
+
   const merged: LocalStoreData = {
     farms: mergedFarms,
     entries: Array.from(mergedEntriesMap.values()).sort(
@@ -1212,7 +1418,13 @@ export async function syncWithCloud(
   };
 
   saveLocalStore(merged);
-  return { merged, uploadedCount, downloadedCount, invitedFarmOwnerId: null };
+  return {
+    merged,
+    uploadedCount,
+    downloadedCount,
+    invitedFarmOwnerId: null,
+    flockPhotos: sortedMergedPhotos,
+  };
 }
 
 export function getCaretakerAllowedCategories(): EntryCategory[] {
