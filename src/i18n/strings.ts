@@ -371,6 +371,10 @@ export interface AppStrings {
   flockPhotosEmpty: string;
   photoSavedMsg: string;
   photoDeletedMsg: string;
+  changeDashboardBg: string;
+  resetDashboardBg: string;
+  dashboardBgSavedMsg: string;
+  dashboardBgResetMsg: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -749,6 +753,10 @@ export const sindhiStrings: AppStrings = {
   flockPhotosEmpty: 'رڍن جي تصوير رکڻ لاءِ ڪيميرا دٻايو',
   photoSavedMsg: 'رڍن جي تصوير محفوظ ٿي وئي',
   photoDeletedMsg: 'تصوير ھٽائي وئي',
+  changeDashboardBg: 'بيڪ گرائونڊ تبديل ڪريو',
+  resetDashboardBg: 'اصل تصوير',
+  dashboardBgSavedMsg: 'ڊيش بورڊ جو بيڪ گرائونڊ تبديل ٿي ويو',
+  dashboardBgResetMsg: 'ڊيش بورڊ جي اصل تصوير بحال ٿي وئي',
 };
 
 export const englishStrings: AppStrings = {
@@ -1127,6 +1135,10 @@ export const englishStrings: AppStrings = {
   flockPhotosEmpty: 'Tap Camera to add sheep photos',
   photoSavedMsg: 'Sheep photo saved',
   photoDeletedMsg: 'Photo removed',
+  changeDashboardBg: 'Change Background',
+  resetDashboardBg: 'Default',
+  dashboardBgSavedMsg: 'Dashboard background updated',
+  dashboardBgResetMsg: 'Default dashboard background restored',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

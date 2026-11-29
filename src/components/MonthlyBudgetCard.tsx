@@ -63,7 +63,7 @@ const CategoryProgressRow: React.FC<{
               }}
             />
           </div>
-          <div className="flex items-center justify-between text-xs text-[var(--muted)] tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-[var(--muted)] tabular-nums">
             <span>
               {s.budgetSpentOfCap
                 .replace('%s', formatPKR(catStatus.spentThisMonth, s.currencyPrefix))
@@ -96,8 +96,8 @@ export const MonthlyBudgetCard: React.FC<MonthlyBudgetCardProps> = ({
   onEditCaps,
 }) => {
   return (
-    <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3">
-      <div className="flex items-center justify-between gap-2">
+    <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-bold">{s.monthlyBudgetsTitle}</h3>
         {isAdmin && onEditCaps && (
           <button

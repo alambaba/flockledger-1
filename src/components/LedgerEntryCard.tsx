@@ -70,13 +70,13 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
 
   return (
     <div
-      className="print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-4 py-3.5 transition hover:border-[var(--emerald)]/40"
+      className="print-card max-w-full min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3.5 sm:px-4 py-3.5 transition hover:border-[var(--emerald)]/40"
       style={{ borderInlineStartWidth: '4px', borderInlineStartColor: accentColor }}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3 min-w-0">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <h4 className="font-semibold text-sm text-[var(--ink)] truncate">
+            <h4 className="font-semibold text-sm text-[var(--ink)] break-words">
               {entry.title}
             </h4>
             {entry.approvalStatus === ApprovalStatus.PENDING && (

@@ -15,6 +15,7 @@ import {
   Plus,
   Printer,
   RefreshCw,
+  RotateCcw,
   Trash2,
   Upload,
   Wallet,
@@ -57,6 +58,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
 }) => {
   const {
     s,
+    prefs,
     firebaseUser,
     isSyncing,
     isAdmin,
@@ -77,11 +79,13 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
     signInWithGoogle,
     addFlockPhoto,
     deleteFlockPhoto,
+    setDashboardHeroImage,
   } = useFlock();
 
   const restoreInputRef = useRef<HTMLInputElement>(null);
   const flockCameraInputRef = useRef<HTMLInputElement>(null);
   const flockGalleryInputRef = useRef<HTMLInputElement>(null);
+  const heroBgInputRef = useRef<HTMLInputElement>(null);
   const [statusFilter, setStatusFilter] = useState<ApprovalStatus | 'ALL'>('ALL');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
@@ -99,6 +103,17 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
     } finally {
       setIsUploadingPhoto(false);
     }
+  };
+
+  const handleHeroBgPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const base64 = await compressImageFileToBase64(file, {
+      maxChars: 240_000,
+      maxDimension: 1280,
+    });
+    setDashboardHeroImage(toImageSrc(base64));
   };
 
   const getNotifMeta = (type: NotificationType) => {
@@ -284,8 +299,10 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
     </div>
   );
 
+  const customHeroBg = toImageSrc(prefs.dashboardHeroImage);
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 min-w-0 max-w-full">
       <input
         ref={flockCameraInputRef}
         type="file"
@@ -301,64 +318,94 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
         className="hidden"
         onChange={handleFlockPhotoPick}
       />
+      <input
+        ref={heroBgInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleHeroBgPick}
+      />
 
-      {/* User Sheep Photos Card & Sync Icon */}
+      {/* User Sheep Photos Card & Sync Icon (User Side Only) */}
       {!isAdmin && renderFlockPhotosCard(true)}
 
       {/* Pastoral Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-[var(--outline)] bg-[#113F26] text-white shadow-sm">
+      <div className="relative overflow-hidden rounded-3xl border border-[var(--outline)] bg-[#113F26] text-white shadow-sm min-w-0">
         <img
-          src="/img_flock_hero.jpg"
+          src={customHeroBg ?? '/img_flock_hero.jpg'}
           alt={activeFarm.name}
-          className="absolute inset-0 w-full h-full object-cover opacity-30"
+          className="absolute inset-0 w-full h-full object-cover opacity-40"
         />
-        <div className="relative z-10 p-5 sm:p-6 bg-gradient-to-br from-[#0F3822]/90 via-[#165634]/80 to-[#0C2B1A]/90 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1">
-              <p className="text-xs uppercase tracking-wider text-emerald-100/80 font-semibold">
+        <div className="relative z-10 p-4 sm:p-6 bg-gradient-to-br from-[#0F3822]/85 via-[#165634]/75 to-[#0C2B1A]/90 space-y-4 sm:space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0 flex-1">
+              <p className="text-xs uppercase tracking-wider text-emerald-100/80 font-semibold truncate">
                 {activeFarm.name}
               </p>
               <p className="text-xs text-emerald-100/80">{s.kpiCashInHand}</p>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight">
+              <h2 className="text-2xl sm:text-4xl font-extrabold tabular-nums tracking-tight break-words">
                 {formatPKR(summary.remainingCashBalance, s.currencyPrefix)}
               </h2>
             </div>
 
-            <div className="rounded-2xl bg-white/12 backdrop-blur-xs border border-white/15 px-4 py-3 text-end">
+            <div className="rounded-2xl bg-white/12 backdrop-blur-xs border border-white/15 px-3.5 py-2.5 sm:px-4 sm:py-3 text-end shrink-0">
               <p className="text-xs text-emerald-100/80">{s.currentFlock}</p>
-              <p className="text-2xl font-extrabold tabular-nums">
+              <p className="text-xl sm:text-2xl font-extrabold tabular-nums">
                 {summary.currentFlockCount}{' '}
                 <span className="text-sm font-semibold">{s.sheepUnit}</span>
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 border-t border-white/15">
-            <div>
-              <p className="text-[11px] text-emerald-100/75">{s.ownerFundsReceived}</p>
-              <p className="text-sm sm:text-base font-bold tabular-nums">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/15">
+            <div className="min-w-0">
+              <p className="text-[11px] text-emerald-100/75 truncate">{s.ownerFundsReceived}</p>
+              <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.ownerFundsReceived, s.currencyPrefix)}
               </p>
             </div>
-            <div>
-              <p className="text-[11px] text-emerald-100/75">{s.totalSpent}</p>
-              <p className="text-sm sm:text-base font-bold tabular-nums">
+            <div className="min-w-0">
+              <p className="text-[11px] text-emerald-100/75 truncate">{s.totalSpent}</p>
+              <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.totalOutflows, s.currencyPrefix)}
               </p>
             </div>
-            <div>
-              <p className="text-[11px] text-emerald-100/75">{s.livestockSales}</p>
-              <p className="text-sm sm:text-base font-bold tabular-nums">
+            <div className="min-w-0">
+              <p className="text-[11px] text-emerald-100/75 truncate">{s.livestockSales}</p>
+              <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.livestockSalesRevenue, s.currencyPrefix)}
               </p>
             </div>
-            <div>
-              <p className="text-[11px] text-emerald-100/75">{s.kpiNetAssets}</p>
-              <p className="text-sm sm:text-base font-bold tabular-nums">
+            <div className="min-w-0">
+              <p className="text-[11px] text-emerald-100/75 truncate">{s.kpiNetAssets}</p>
+              <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.netAssets, s.currencyPrefix)}
               </p>
             </div>
           </div>
+
+          {isAdmin && (
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => heroBgInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-[11px] font-semibold text-white cursor-pointer transition"
+              >
+                <ImagePlus className="w-3.5 h-3.5" />
+                <span>{s.changeDashboardBg}</span>
+              </button>
+              {customHeroBg && (
+                <button
+                  type="button"
+                  onClick={() => setDashboardHeroImage(null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-black/25 hover:bg-black/40 border border-white/20 text-[11px] font-semibold text-white cursor-pointer transition"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{s.resetDashboardBg}</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -442,8 +489,6 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
           ))}
         </div>
       )}
-
-      {isAdmin && renderFlockPhotosCard(false)}
 
       {/* Notifications Panel (Shared across Admin & User) */}
       {(unreadOrRecentNotifs.length > 0 || (!isAdmin && questionEntries.length > 0)) && (
@@ -622,7 +667,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
       />
 
       {/* 8-KPI Financial Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {[
           { label: s.kpiOwnerCapital, value: formatPKR(summary.ownerFundsReceived, s.currencyPrefix) },
           { label: s.kpiLivestockInvestment, value: formatPKR(summary.livestockBuyCost, s.currencyPrefix) },
@@ -635,10 +680,10 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
         ].map((kpi) => (
           <div
             key={kpi.label}
-            className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-1"
+            className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4 space-y-1"
           >
-            <p className="text-xs text-[var(--muted)] font-medium">{kpi.label}</p>
-            <p className="text-base sm:text-lg font-bold tabular-nums">{kpi.value}</p>
+            <p className="text-xs text-[var(--muted)] font-medium truncate">{kpi.label}</p>
+            <p className="text-sm sm:text-lg font-bold tabular-nums break-words">{kpi.value}</p>
           </div>
         ))}
       </div>

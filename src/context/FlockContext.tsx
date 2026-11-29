@@ -206,9 +206,10 @@ interface FlockContextValue {
     markers: SheepMarker[];
   }) => SheepCountRecord;
   downloadSheepCountText: (record: SheepCountRecord) => void;
-  // Flock Photos
+  // Flock Photos & Dashboard Background
   addFlockPhoto: (imageBase64: string, caption?: string) => Promise<void>;
   deleteFlockPhoto: (photoId: string) => Promise<void>;
+  setDashboardHeroImage: (imageBase64OrDataUrl: string | null) => void;
 }
 
 const FlockContext = createContext<FlockContextValue | null>(null);
@@ -2315,6 +2316,17 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     ],
   );
 
+  const setDashboardHeroImage = useCallback(
+    (imageBase64OrDataUrl: string | null) => {
+      updatePrefs((p) => ({
+        ...p,
+        dashboardHeroImage: imageBase64OrDataUrl,
+      }));
+      showToast(imageBase64OrDataUrl ? s.dashboardBgSavedMsg : s.dashboardBgResetMsg);
+    },
+    [s.dashboardBgResetMsg, s.dashboardBgSavedMsg, showToast, updatePrefs],
+  );
+
   const value: FlockContextValue = {
     authReady,
     firebaseUser,
@@ -2390,6 +2402,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     downloadSheepCountText,
     addFlockPhoto,
     deleteFlockPhoto,
+    setDashboardHeroImage,
   };
 
   return <FlockContext.Provider value={value}>{children}</FlockContext.Provider>;

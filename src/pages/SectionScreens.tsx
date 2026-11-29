@@ -205,40 +205,40 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
-          <p className="text-xs text-[var(--muted)]">{s.currentFlock}</p>
-          <p className="text-xl font-bold tabular-nums">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+          <p className="text-xs text-[var(--muted)] truncate">{s.currentFlock}</p>
+          <p className="text-base sm:text-xl font-bold tabular-nums break-words">
             {summary.currentFlockCount} {s.sheepUnit}
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
-          <p className="text-xs text-[var(--muted)]">{s.livestockBought}</p>
-          <p className="text-xl font-bold tabular-nums">
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+          <p className="text-xs text-[var(--muted)] truncate">{s.livestockBought}</p>
+          <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
             {summary.livestockBoughtCount} ({formatPKR(summary.livestockBuyCost, s.currencyPrefix)})
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
-          <p className="text-xs text-[var(--muted)]">{s.livestockSales}</p>
-          <p className="text-xl font-bold tabular-nums">
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+          <p className="text-xs text-[var(--muted)] truncate">{s.livestockSales}</p>
+          <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
             {summary.livestockSoldCount} ({formatPKR(summary.livestockSalesRevenue, s.currencyPrefix)})
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
-          <p className="text-xs text-[var(--muted)]">{s.deathsCountLabel}</p>
-          <p className="text-xl font-bold tabular-nums">
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+          <p className="text-xs text-[var(--muted)] truncate">{s.deathsCountLabel}</p>
+          <p className="text-base sm:text-xl font-bold tabular-nums break-words">
             {summary.livestockDeathCount} {s.sheepUnit}
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
-          <p className="text-xs text-[var(--muted)]">{s.kpiInventoryValue}</p>
-          <p className="text-xl font-bold tabular-nums">
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+          <p className="text-xs text-[var(--muted)] truncate">{s.kpiInventoryValue}</p>
+          <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
             {formatPKR(summary.livestockInventoryValue, s.currencyPrefix)}
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
-          <p className="text-xs text-[var(--muted)]">{s.avgCostPerSheepLabel}</p>
-          <p className="text-xl font-bold tabular-nums">
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+          <p className="text-xs text-[var(--muted)] truncate">{s.avgCostPerSheepLabel}</p>
+          <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
             {formatPKR(summary.avgPurchaseCostPerSheep, s.currencyPrefix)}
           </p>
         </div>
@@ -332,46 +332,46 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
-          <p className="text-xs text-[var(--muted)]">{s.shepherdSalaries}</p>
-          <p className="text-lg font-bold tabular-nums">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+          <p className="text-xs text-[var(--muted)] truncate">{s.shepherdSalaries}</p>
+          <p className="text-sm sm:text-lg font-bold tabular-nums break-words">
             {formatPKR(summary.shepherdSalariesTotal, s.currencyPrefix)}
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
-          <p className="text-xs text-[var(--muted)]">{s.salaryPayableLabel}</p>
-          <p className="text-lg font-bold tabular-nums">
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+          <p className="text-xs text-[var(--muted)] truncate">{s.salaryPayableLabel}</p>
+          <p className="text-sm sm:text-lg font-bold tabular-nums break-words">
             {formatPKR(summary.shepherdSalariesPayable, s.currencyPrefix)}
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
-          <p className="text-xs text-[var(--muted)]">{s.shepherdAdvances}</p>
-          <p className="text-lg font-bold tabular-nums">
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+          <p className="text-xs text-[var(--muted)] truncate">{s.shepherdAdvances}</p>
+          <p className="text-sm sm:text-lg font-bold tabular-nums break-words">
             {formatPKR(summary.shepherdAdvancesTotal, s.currencyPrefix)}
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
-          <p className="text-xs text-[var(--muted)]">{s.outstandingAdvanceLabel}</p>
-          <p className="text-lg font-bold tabular-nums">
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+          <p className="text-xs text-[var(--muted)] truncate">{s.outstandingAdvanceLabel}</p>
+          <p className="text-sm sm:text-lg font-bold tabular-nums break-words">
             {formatPKR(summary.shepherdAdvancesOutstanding, s.currencyPrefix)}
           </p>
         </div>
       </div>
 
       {isAdmin && (
-        <form onSubmit={handleAddShepherd} className="flex gap-2">
+        <form onSubmit={handleAddShepherd} className="flex flex-col sm:flex-row gap-2">
           <input
             type="text"
             maxLength={60}
             value={newShepherd}
             onChange={(e) => setNewShepherd(e.target.value)}
             placeholder={s.shepherdNameHint}
-            className="flex-1 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm"
+            className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm"
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer shrink-0"
           >
             <UserPlus className="w-4 h-4" />
             {s.addShepherd}

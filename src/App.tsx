@@ -256,15 +256,15 @@ const AppContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[var(--bg)] text-[var(--ink)] flex flex-col">
       {/* Top App Bar */}
-      <header className="no-print sticky top-0 z-30 border-b border-[var(--outline)] bg-[var(--surface)]/95 backdrop-blur-xs px-4 py-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+      <header className="no-print sticky top-0 z-30 w-full max-w-full border-b border-[var(--outline)] bg-[var(--surface)]/95 backdrop-blur-xs px-2.5 sm:px-4 py-2.5 sm:py-3">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="md:hidden p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer"
+              className="md:hidden p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer shrink-0"
               aria-label={s.menuTitle}
             >
               <Menu className="w-4 h-4" />
@@ -274,7 +274,7 @@ const AppContent: React.FC = () => {
               alt={s.appTitle}
               className="w-8 h-8 rounded-xl object-cover border border-[var(--outline)] shrink-0"
             />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="text-sm sm:text-base font-bold truncate leading-tight">
                 {s.appTitle}
               </h1>
@@ -284,12 +284,12 @@ const AppContent: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setShowNotificationsModal(true)}
               title={s.notificationsTitle}
-              className="relative p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)]"
+              className="relative p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
               aria-label={s.notificationsTitle}
             >
               <Bell className="w-4 h-4" />
@@ -306,12 +306,13 @@ const AppContent: React.FC = () => {
                 onClick={syncNow}
                 disabled={isSyncing}
                 title={s.firebaseSyncMenu}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                aria-label={s.firebaseSyncMenu}
+                className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
               >
                 {isSyncing ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--emerald)]" />
+                  <RefreshCw className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin text-[var(--emerald)]" />
                 ) : (
-                  <Cloud className="w-3.5 h-3.5 text-[var(--emerald)]" />
+                  <Cloud className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--emerald)]" />
                 )}
                 <span className="hidden sm:inline">
                   {isSyncing ? s.cloudSyncingStatus : s.cloudSyncedStatus}
@@ -321,9 +322,11 @@ const AppContent: React.FC = () => {
               <button
                 type="button"
                 onClick={signInWithGoogle}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                title={s.signInCloudAction}
+                aria-label={s.signInCloudAction}
+                className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
               >
-                <CloudOff className="w-3.5 h-3.5 text-[var(--muted)]" />
+                <CloudOff className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--muted)]" />
                 <span className="hidden sm:inline">{s.signInCloudAction}</span>
               </button>
             )}
@@ -335,9 +338,10 @@ const AppContent: React.FC = () => {
                   switchViewSide(isAdmin ? AppRole.CARETAKER : AppRole.ADMIN)
                 }
                 title={isAdmin ? s.userSideTitle : s.adminSideTitle}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer hover:opacity-90"
+                aria-label={isAdmin ? s.userSideTitle : s.adminSideTitle}
+                className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer hover:opacity-90 shrink-0"
               >
-                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <ArrowLeftRight className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 <span className="hidden sm:inline">
                   {isAdmin ? s.userSideTitle : s.adminSideTitle}
                 </span>
@@ -348,7 +352,7 @@ const AppContent: React.FC = () => {
               type="button"
               onClick={lockWorkspace}
               title={s.switchUserLock}
-              className="p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)]"
+              className="hidden sm:inline-flex p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
               aria-label={s.switchUserLock}
             >
               <Lock className="w-4 h-4" />
@@ -357,7 +361,7 @@ const AppContent: React.FC = () => {
             <button
               type="button"
               onClick={toggleLanguage}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-bold cursor-pointer hover:bg-[var(--card-hi)]"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-bold cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
             >
               <Globe className="w-3.5 h-3.5" />
               <span>{prefs.language === AppLanguage.SINDHI ? 'EN' : 'سنڌي'}</span>
@@ -366,7 +370,7 @@ const AppContent: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)]"
+              className="hidden sm:inline-flex p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
               aria-label={s.themeLabel}
             >
               {prefs.isDarkTheme ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -494,7 +498,7 @@ const AppContent: React.FC = () => {
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 pb-24 md:pb-10">
+        <main className="flex-1 min-w-0 w-full max-w-full p-3 sm:p-6 pb-24 md:pb-10">
           {availableUpdate && (
             <div className="no-print mb-4 rounded-2xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>
@@ -548,6 +552,44 @@ const AppContent: React.FC = () => {
                   className="p-1.5 rounded-lg hover:bg-[var(--card)] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 pb-3 border-b border-[var(--outline)]">
+                <button
+                  type="button"
+                  onClick={toggleLanguage}
+                  className="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-bold cursor-pointer hover:bg-[var(--card-hi)]"
+                >
+                  <Globe className="w-4 h-4 text-[var(--emerald)]" />
+                  <span className="truncate max-w-full">
+                    {prefs.language === AppLanguage.SINDHI ? 'EN' : 'سنڌي'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                >
+                  {prefs.isDarkTheme ? (
+                    <Sun className="w-4 h-4 text-amber-400" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-[var(--emerald)]" />
+                  )}
+                  <span className="truncate max-w-full">
+                    {prefs.isDarkTheme ? s.lightMode : s.darkMode}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    lockWorkspace();
+                  }}
+                  className="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                >
+                  <Lock className="w-4 h-4 text-[var(--muted)]" />
+                  <span className="truncate max-w-full">{s.unlockAction}</span>
                 </button>
               </div>
 
@@ -690,7 +732,7 @@ const AppContent: React.FC = () => {
 
       {/* Mobile Bottom Navigation */}
       <nav
-        className={`no-print md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--outline)] bg-[var(--surface)]/95 backdrop-blur-xs grid ${
+        className={`no-print md:hidden fixed bottom-0 inset-x-0 w-full max-w-full overflow-hidden px-1 z-30 border-t border-[var(--outline)] bg-[var(--surface)]/95 backdrop-blur-xs grid ${
           isAdmin ? 'grid-cols-5' : 'grid-cols-4'
         }`}
       >
@@ -703,12 +745,14 @@ const AppContent: React.FC = () => {
                 key={item.route}
                 type="button"
                 onClick={() => setActiveRoute(item.route)}
-                className={`py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] font-semibold cursor-pointer ${
+                className={`min-w-0 w-full py-2 px-0.5 flex flex-col items-center justify-center gap-1 text-[10px] font-semibold cursor-pointer overflow-hidden ${
                   active ? 'text-[var(--emerald)] font-bold' : 'text-[var(--muted)]'
                 }`}
               >
                 {item.icon}
-                <span className="truncate max-w-[60px]">{item.label}</span>
+                <span className="truncate block w-full text-center leading-tight">
+                  {item.label}
+                </span>
               </button>
             );
           })}
@@ -718,7 +762,7 @@ const AppContent: React.FC = () => {
       <button
         type="button"
         onClick={() => setEntryModalSeed({ initialCategory: EntryCategory.EXPENSE })}
-        className="no-print fixed bottom-20 md:bottom-6 end-5 z-40 w-14 h-14 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] shadow-lg flex items-center justify-center cursor-pointer hover:opacity-95 transition"
+        className="no-print fixed bottom-20 md:bottom-6 end-4 z-40 w-14 h-14 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] shadow-lg flex items-center justify-center cursor-pointer hover:opacity-95 transition"
         aria-label={s.addEntryTitle}
       >
         <Plus className="w-6 h-6" />

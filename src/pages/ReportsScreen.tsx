@@ -137,10 +137,10 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   const openCommentsCount = comments.filter((c) => c.status === CommentStatus.OPEN).length;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 min-w-0 max-w-full">
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{s.reportsPageTitle}</h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={exportCsv}
@@ -298,23 +298,23 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
         )}
 
         {filterMode === ReportFilterMode.CUSTOM && (
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="space-y-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="space-y-1 min-w-0">
               <label className="block text-xs text-[var(--muted)]">{s.startDateLabel}</label>
               <input
                 type="date"
                 value={startDateStr}
                 onChange={(e) => setStartDateStr(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
+                className="w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <label className="block text-xs text-[var(--muted)]">{s.endDateLabel}</label>
               <input
                 type="date"
                 value={endDateStr}
                 onChange={(e) => setEndDateStr(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
+                className="w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
               />
             </div>
           </div>
@@ -332,28 +332,28 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       </div>
 
       {/* Filtered Summary KPIs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3.5">
-          <p className="text-xs text-[var(--muted)]">{s.totalCashAvailableLabel}</p>
-          <p className="text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="min-w-0 print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-3.5">
+          <p className="text-xs text-[var(--muted)] truncate">{s.totalCashAvailableLabel}</p>
+          <p className="text-sm sm:text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-400 break-words">
             {formatPKR(filteredTotals.inflows, s.currencyPrefix)}
           </p>
         </div>
-        <div className="print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3.5">
-          <p className="text-xs text-[var(--muted)]">{s.totalSpent}</p>
-          <p className="text-base font-bold tabular-nums text-[#C04235]">
+        <div className="min-w-0 print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-3.5">
+          <p className="text-xs text-[var(--muted)] truncate">{s.totalSpent}</p>
+          <p className="text-sm sm:text-base font-bold tabular-nums text-[#C04235] break-words">
             {formatPKR(filteredTotals.outflows, s.currencyPrefix)}
           </p>
         </div>
-        <div className="print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3.5">
-          <p className="text-xs text-[var(--muted)]">{s.remainingBalance}</p>
-          <p className="text-base font-bold tabular-nums">
+        <div className="min-w-0 print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-3.5">
+          <p className="text-xs text-[var(--muted)] truncate">{s.remainingBalance}</p>
+          <p className="text-sm sm:text-base font-bold tabular-nums break-words">
             {formatPKR(filteredTotals.net, s.currencyPrefix)}
           </p>
         </div>
-        <div className="print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3.5">
-          <p className="text-xs text-[var(--muted)]">{s.recentEntries}</p>
-          <p className="text-base font-bold tabular-nums">
+        <div className="min-w-0 print-card rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-3.5">
+          <p className="text-xs text-[var(--muted)] truncate">{s.recentEntries}</p>
+          <p className="text-sm sm:text-base font-bold tabular-nums break-words">
             {s.filteredCountLabel.replace('%d', String(filteredEntries.length))}
           </p>
         </div>
@@ -395,11 +395,11 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           )}
         </div>
 
-        <form onSubmit={handleSendComment} className="space-y-3">
+        <form onSubmit={handleSendComment} className="space-y-3 min-w-0">
           <select
             value={linkedEntryId}
             onChange={(e) => setLinkedEntryId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
+            className="w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
           >
             <option value="">{s.generalReportComment}</option>
             {filteredEntries.slice(0, 40).map((entry) => (
@@ -496,7 +496,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                               }))
                             }
                             placeholder={s.adminReplyHint}
-                            className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-xs"
+                            className="min-w-0 w-full sm:w-auto sm:flex-1 px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-xs"
                           />
                           <button
                             type="button"

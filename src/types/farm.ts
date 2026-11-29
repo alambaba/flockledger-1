@@ -273,6 +273,7 @@ export interface UserPreferences {
   budgetAlertThresholdPercent: number;
   updateSourceUrl: string;
   offlineContinueEnabled: boolean;
+  dashboardHeroImage: string | null;
 }
 
 export interface BackupExecutionResult {

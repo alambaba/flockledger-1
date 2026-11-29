@@ -241,7 +241,7 @@ export const SheepCounterScreen: React.FC = () => {
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={s.counterNoteHint}
-            className="flex-1 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
+            className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
           />
           <button
             type="button"

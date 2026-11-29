@@ -23,6 +23,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   budgetAlertThresholdPercent: 80,
   updateSourceUrl: 'alambaba/FlockLedger',
   offlineContinueEnabled: false,
+  dashboardHeroImage: null,
 };
 
 export function loadPreferences(): UserPreferences {
