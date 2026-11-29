@@ -6,6 +6,7 @@ import {
   Bell,
   Calculator,
   Check,
+  CheckCheck,
   CloudUpload,
   FileText,
   HelpCircle,
@@ -14,6 +15,7 @@ import {
   PieChart,
   Plus,
   Printer,
+  RefreshCw,
   ShieldAlert,
   Stethoscope,
   Upload,
@@ -58,8 +60,10 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
   const {
     s,
     firebaseUser,
+    isSyncing,
     isAdmin,
     isInvitedUserOnly,
+    farms,
     activeFarm,
     entries,
     notifications,
@@ -67,13 +71,54 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
     summary,
     monthlyBudgetStatus,
     setActiveRoute,
+    selectFarm,
+    syncNow,
     markNotificationRead,
+    markAllNotificationsRead,
     restoreSafetyJson,
     signInWithGoogle,
   } = useFlock();
 
   const restoreInputRef = useRef<HTMLInputElement>(null);
   const [userStatusFilter, setUserStatusFilter] = useState<ApprovalStatus | 'ALL'>('ALL');
+
+  const getNotifMeta = (type: NotificationType) => {
+    switch (type) {
+      case NotificationType.QUESTION:
+        return {
+          badgeCls: 'border-amber-500/40 bg-amber-500/10',
+          label: s.notifQuestionTitle,
+          icon: <HelpCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />,
+        };
+      case NotificationType.REJECTED:
+        return {
+          badgeCls: 'border-red-500/40 bg-red-500/10',
+          label: s.notifRejectedTitle,
+          icon: <X className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" />,
+        };
+      case NotificationType.USER_REPLY:
+        return {
+          badgeCls: 'border-sky-500/40 bg-sky-500/10',
+          label: s.notifUserReplyTitle,
+          icon: (
+            <MessageSquareReply className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
+          ),
+        };
+      case NotificationType.NEW_ENTRY:
+        return {
+          badgeCls: 'border-[var(--emerald)]/40 bg-[var(--emerald-container)]/35',
+          label: s.notifNewEntryTitle,
+          icon: <Bell className="w-3.5 h-3.5 text-[var(--emerald)] shrink-0" />,
+        };
+      case NotificationType.APPROVED:
+      default:
+        return {
+          badgeCls: 'border-emerald-500/40 bg-emerald-500/10',
+          label: s.notifApprovedTitle,
+          icon: <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />,
+        };
+    }
+  };
 
   if (!isAdmin) {
     const userVisibleEntries =
@@ -82,29 +127,69 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
         : entries.filter((e) => e.approvalStatus === userStatusFilter);
     const unreadOrRecentNotifs = notifications.slice(0, 5);
     const questionEntries = entries.filter((e) => e.approvalStatus === ApprovalStatus.QUESTION);
+    const pendingCount = entries.filter((e) => e.approvalStatus === ApprovalStatus.PENDING).length;
+    const questionCount = questionEntries.length;
+    const approvedCount = entries.filter((e) => e.approvalStatus === ApprovalStatus.APPROVED).length;
+    const rejectedCount = entries.filter((e) => e.approvalStatus === ApprovalStatus.REJECTED).length;
 
     return (
       <div className="space-y-5">
-        <div className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-5 space-y-2">
+        <div className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[var(--emerald)]">
+            <div className="flex flex-wrap items-center gap-2 text-[var(--emerald)]">
               <ShieldAlert className="w-5 h-5" />
               <h2 className="text-lg font-bold">{s.userSideTitle}</h2>
+              <span className="px-2.5 py-0.5 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold">
+                {activeFarm.name}
+              </span>
             </div>
-            {unreadNotificationCount > 0 && (
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold cursor-pointer"
-              >
-                <Bell className="w-3.5 h-3.5" />
-                <span>
-                  {s.notificationsTitle} ({unreadNotificationCount})
-                </span>
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {firebaseUser && (
+                <button
+                  type="button"
+                  onClick={syncNow}
+                  disabled={isSyncing}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 text-[var(--emerald)] ${isSyncing ? 'animate-spin' : ''}`}
+                  />
+                  <span>{isSyncing ? s.cloudSyncingStatus : s.firebaseSyncMenu}</span>
+                </button>
+              )}
+              {unreadNotificationCount > 0 && (
+                <button
+                  type="button"
+                  onClick={onOpenNotifications}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold cursor-pointer"
+                >
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>
+                    {s.notificationsTitle} ({unreadNotificationCount})
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
           <p className="text-sm text-[var(--muted)] leading-relaxed">{s.userWorkspaceSubtitle}</p>
+          {farms.length > 1 && (
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {farms.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => selectFarm(f.id)}
+                  className={`px-3 py-1 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    f.id === activeFarm.id
+                      ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                      : 'bg-[var(--surface)] border-[var(--outline)]'
+                  }`}
+                >
+                  {f.name}
+                </button>
+              ))}
+            </div>
+          )}
           {isInvitedUserOnly && (
             <p className="text-xs font-semibold text-[var(--emerald)]">
               {s.userAccountInvitedNotice}
@@ -128,7 +213,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
         {/* User Notifications & Admin Questions Alert Panel */}
         {(unreadOrRecentNotifs.length > 0 || questionEntries.length > 0) && (
           <div className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Bell className="w-4 h-4 text-[var(--emerald)]" />
                 <h3 className="text-sm font-bold">{s.notificationsTitle}</h3>
@@ -138,30 +223,32 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                className="text-xs font-semibold text-[var(--emerald)] hover:underline cursor-pointer"
-              >
-                {s.catAll} ({notifications.length})
-              </button>
+              <div className="flex items-center gap-3">
+                {unreadNotificationCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={markAllNotificationsRead}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+                  >
+                    <CheckCheck className="w-3.5 h-3.5" />
+                    <span>{s.markAllReadAction}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenNotifications}
+                  className="text-xs font-semibold text-[var(--emerald)] hover:underline cursor-pointer"
+                >
+                  {s.catAll} ({notifications.length})
+                </button>
+              </div>
             </div>
 
             <div className="space-y-2">
               {unreadOrRecentNotifs.map((n) => {
                 const linkedEntry = entries.find((e) => e.id === n.entryId);
+                const meta = getNotifMeta(n.type);
                 const isQuestion = n.type === NotificationType.QUESTION;
-                const isRejected = n.type === NotificationType.REJECTED;
-                const badgeCls = isQuestion
-                  ? 'border-amber-500/40 bg-amber-500/10'
-                  : isRejected
-                    ? 'border-red-500/40 bg-red-500/10'
-                    : 'border-emerald-500/40 bg-emerald-500/10';
-                const label = isQuestion
-                  ? s.notifQuestionTitle
-                  : isRejected
-                    ? s.notifRejectedTitle
-                    : s.notifApprovedTitle;
 
                 return (
                   <div
@@ -169,20 +256,14 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                     onClick={() => {
                       if (!n.isRead) void markNotificationRead(n.id);
                     }}
-                    className={`rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer ${badgeCls} ${
+                    className={`rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer ${meta.badgeCls} ${
                       !n.isRead ? 'ring-1 ring-[var(--emerald)]/40' : 'opacity-85'
                     }`}
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-1.5 text-xs font-bold">
-                        {isQuestion ? (
-                          <HelpCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
-                        ) : isRejected ? (
-                          <X className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" />
-                        ) : (
-                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        )}
-                        <span>{label}</span>
+                        {meta.icon}
+                        <span>{meta.label}</span>
                         <span className="text-[var(--muted)] font-normal">
                           · {formatDateTime(n.createdAtMillis)}
                         </span>
@@ -210,6 +291,30 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                   </div>
                 );
               })}
+
+              {unreadOrRecentNotifs.length === 0 &&
+                questionEntries.slice(0, 3).map((qe) => (
+                  <div
+                    key={qe.id}
+                    className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                        {s.notifQuestionTitle}
+                      </p>
+                      <p className="text-sm font-semibold truncate">{qe.title}</p>
+                      {qe.adminNote && <p className="text-xs">{qe.adminNote}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onReplyQuestion(qe)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer shrink-0"
+                    >
+                      <MessageSquareReply className="w-3.5 h-3.5" />
+                      {s.replyAndResubmitAction}
+                    </button>
+                  </div>
+                ))}
             </div>
           </div>
         )}
@@ -272,26 +377,28 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
         {/* User Entries & Status Filter */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-bold">{s.userMyEntriesHeading}</h3>
+            <h3 className="text-base font-bold">
+              {s.userMyEntriesHeading} ({entries.length})
+            </h3>
             <div className="flex flex-wrap gap-1.5">
               {[
-                { key: 'ALL' as const, label: s.catAll },
-                { key: ApprovalStatus.PENDING, label: s.pendingApprovalBadge },
-                { key: ApprovalStatus.QUESTION, label: s.questionBadge },
-                { key: ApprovalStatus.APPROVED, label: s.approvedBadge },
-                { key: ApprovalStatus.REJECTED, label: s.rejectedBadge },
+                { key: 'ALL' as const, label: s.catAll, count: entries.length },
+                { key: ApprovalStatus.PENDING, label: s.pendingApprovalBadge, count: pendingCount },
+                { key: ApprovalStatus.QUESTION, label: s.questionBadge, count: questionCount },
+                { key: ApprovalStatus.APPROVED, label: s.approvedBadge, count: approvedCount },
+                { key: ApprovalStatus.REJECTED, label: s.rejectedBadge, count: rejectedCount },
               ].map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
                   onClick={() => setUserStatusFilter(tab.key)}
-                  className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border cursor-pointer tabular-nums ${
                     userStatusFilter === tab.key
                       ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
                       : 'bg-[var(--card)] border-[var(--outline)]'
                   }`}
                 >
-                  {tab.label}
+                  {tab.label} ({tab.count})
                 </button>
               ))}
             </div>
@@ -304,7 +411,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
             </div>
           ) : (
             <div className="space-y-2.5">
-              {userVisibleEntries.slice(0, 20).map((entry) => (
+              {userVisibleEntries.map((entry) => (
                 <LedgerEntryCard
                   key={entry.id}
                   entry={entry}
@@ -438,6 +545,112 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
           {s.navCounter}
         </button>
       </div>
+
+      {/* Farm Switcher (when multiple farms exist) */}
+      {farms.length > 1 && (
+        <div className="flex flex-wrap gap-1.5">
+          {farms.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => selectFarm(f.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                f.id === activeFarm.id
+                  ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                  : 'bg-[var(--card)] border-[var(--outline)]'
+              }`}
+            >
+              {f.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Admin Notifications Panel */}
+      {notifications.length > 0 && (
+        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Bell className="w-4 h-4 text-[var(--emerald)]" />
+              <h3 className="text-sm font-bold">{s.notificationsTitle}</h3>
+              {unreadNotificationCount > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[11px] font-bold tabular-nums">
+                  {unreadNotificationCount}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              {unreadNotificationCount > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllNotificationsRead}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  <span>{s.markAllReadAction}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenNotifications}
+                className="text-xs font-semibold text-[var(--emerald)] hover:underline cursor-pointer"
+              >
+                {s.catAll} ({notifications.length})
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {notifications.slice(0, 5).map((n) => {
+              const linkedEntry = entries.find((e) => e.id === n.entryId);
+              const meta = getNotifMeta(n.type);
+              const canApproveQuick =
+                linkedEntry &&
+                (linkedEntry.approvalStatus === ApprovalStatus.PENDING ||
+                  linkedEntry.approvalStatus === ApprovalStatus.QUESTION);
+
+              return (
+                <div
+                  key={n.id}
+                  onClick={() => {
+                    if (!n.isRead) void markNotificationRead(n.id);
+                  }}
+                  className={`rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer ${meta.badgeCls} ${
+                    !n.isRead ? 'ring-1 ring-[var(--emerald)]/40' : 'opacity-85'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold">
+                      {meta.icon}
+                      <span>{meta.label}</span>
+                      <span className="text-[var(--muted)] font-normal">
+                        · {formatDateTime(n.createdAtMillis)}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold truncate">{n.entryTitle}</p>
+                    {n.message && <p className="text-xs text-[var(--ink)]/85">{n.message}</p>}
+                  </div>
+
+                  {canApproveQuick && linkedEntry && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void markNotificationRead(n.id);
+                        onReviewEntry(linkedEntry, 'APPROVE');
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer shrink-0"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      {s.approveAction}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Pending & Questioned Approvals Queue */}
       {reviewQueueEntries.length > 0 && (

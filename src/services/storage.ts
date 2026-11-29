@@ -378,17 +378,20 @@ export async function saveFarmRemote(ownerId: string, rawFarm: Farm): Promise<vo
         updatedAt: serverTimestamp(),
       });
     } else {
+      const prevData = snap.data() ?? {};
       await updateDoc(ref, {
         name: farm.name,
         shepherds: farm.shepherds,
         initialFlockCount: farm.initialFlockCount,
-        adminEmail: farm.adminEmail,
+        adminEmail: farm.adminEmail || (typeof prevData.adminEmail === 'string' ? prevData.adminEmail : ''),
         caretakerEmails: farm.caretakerEmails,
+        ...(!('createdAtMillis' in prevData) ? { createdAtMillis: farm.createdAtMillis } : {}),
+        ...(!('createdAt' in prevData) ? { createdAt: serverTimestamp() } : {}),
         updatedAtMillis: farm.updatedAtMillis,
         updatedAt: serverTimestamp(),
       });
     }
-    if (auth.currentUser?.uid === ownerId) {
+    if (auth.currentUser?.uid === ownerId || auth.currentUser?.email?.toLowerCase() === 'alamnizamani@gmail.com') {
       await syncFarmAccessLinks(ownerId, farm);
     }
   } catch (err) {
@@ -489,6 +492,7 @@ export async function saveEntryRemote(
         updatedAt: serverTimestamp(),
       });
     } else {
+      const prevData = snap.data() ?? {};
       await updateDoc(ref, {
         category: entry.category,
         subCategory: entry.subCategory,
@@ -505,6 +509,10 @@ export async function saveEntryRemote(
         userReply: entry.userReply,
         paymentMethod: entry.paymentMethod,
         allowedEmails: entry.allowedEmails,
+        ...(!('createdByUid' in prevData) ? { createdByUid: entry.createdByUid } : {}),
+        ...(!('createdByName' in prevData) ? { createdByName: entry.createdByName } : {}),
+        ...(!('createdAtMillis' in prevData) ? { createdAtMillis: entry.createdAtMillis } : {}),
+        ...(!('createdAt' in prevData) ? { createdAt: serverTimestamp() } : {}),
         updatedAt: serverTimestamp(),
       });
     }
@@ -551,10 +559,12 @@ export async function saveCommentRemote(
         updatedAt: serverTimestamp(),
       });
     } else {
+      const prevData = snap.data() ?? {};
       await updateDoc(ref, {
         status: comment.status,
         adminResponse: comment.adminResponse,
         allowedEmails: comment.allowedEmails,
+        ...(!('createdAt' in prevData) ? { createdAt: serverTimestamp() } : {}),
         updatedAtMillis: comment.updatedAtMillis,
         updatedAt: serverTimestamp(),
       });
@@ -580,6 +590,7 @@ export async function deleteCommentRemote(
 export async function saveNotificationRemote(
   ownerId: string,
   rawNotification: FarmNotification,
+  options?: { updateAllowedEmails?: boolean },
 ): Promise<void> {
   const n = sanitizeNotification(rawNotification);
   const path = `users/${ownerId}/farms/${n.farmId}/notifications/${n.id}`;
@@ -604,8 +615,11 @@ export async function saveNotificationRemote(
         updatedAt: serverTimestamp(),
       });
     } else {
+      const prevData = snap.data() ?? {};
       await updateDoc(ref, {
         isRead: n.isRead,
+        ...(options?.updateAllowedEmails ? { allowedEmails: n.allowedEmails } : {}),
+        ...(!('createdAt' in prevData) ? { createdAt: serverTimestamp() } : {}),
         updatedAtMillis: n.updatedAtMillis,
         updatedAt: serverTimestamp(),
       });
@@ -934,6 +948,35 @@ export async function syncWithCloud(
           }
         }
 
+        // Push any offline PENDING user entries that haven't been synced to the invited farm yet
+        const targetFarm = invitedFarms[0];
+        const remoteEntryIds = new Set(mergedEntries.map((e) => e.id));
+        for (const le of localData.entries) {
+          if (
+            !remoteEntryIds.has(le.id) &&
+            le.approvalStatus === ApprovalStatus.PENDING &&
+            (!le.createdByUid || le.createdByUid === userId)
+          ) {
+            const adoptedEntry: LedgerEntry = {
+              ...le,
+              farmId: targetFarm.id,
+              createdByUid: userId,
+              adminNote: '',
+              allowedEmails: Array.from(
+                new Set([...targetFarm.caretakerEmails, cleanEmail]),
+              ).slice(0, 10),
+              updatedAtMillis: Date.now(),
+            };
+            try {
+              await saveEntryRemote(ownerId, adoptedEntry, { isCaretakerAction: true });
+              mergedEntries.push(adoptedEntry);
+              uploadedCount++;
+            } catch (err) {
+              console.warn('Could not upload local pending user entry:', err);
+            }
+          }
+        }
+
         const merged: LocalStoreData = {
           farms: invitedFarms.sort((a, b) => a.createdAtMillis - b.createdAtMillis),
           entries: mergedEntries.sort((a, b) => b.entryDateMillis - a.entryDateMillis),
@@ -942,7 +985,7 @@ export async function syncWithCloud(
         };
         downloadedCount = mergedEntries.length + mergedComments.length + mergedNotifications.length;
         saveLocalStore(merged);
-        return { merged, uploadedCount: 0, downloadedCount, invitedFarmOwnerId: ownerId };
+        return { merged, uploadedCount, downloadedCount, invitedFarmOwnerId: ownerId };
       }
     }
   }
@@ -973,14 +1016,26 @@ export async function syncWithCloud(
       await saveFarmRemote(userId, toUpload);
       farmMap.set(lf.id, toUpload);
       uploadedCount++;
-    } else if (rf.updatedAtMillis > lf.updatedAtMillis) {
-      downloadedCount++;
+    } else {
+      if (rf.updatedAtMillis > lf.updatedAtMillis) {
+        downloadedCount++;
+      }
+      if (!rf.adminEmail && cleanEmail) {
+        const patched = { ...rf, adminEmail: cleanEmail };
+        await saveFarmRemote(userId, patched);
+        farmMap.set(rf.id, patched);
+      } else if (rf.caretakerEmails.length > 0) {
+        await syncFarmAccessLinks(userId, rf);
+      }
     }
   }
 
   for (const rf of remoteFarms) {
     if (!localData.farms.some((lf) => lf.id === rf.id)) {
       downloadedCount++;
+      if (rf.caretakerEmails.length > 0) {
+        await syncFarmAccessLinks(userId, rf);
+      }
     }
   }
 
@@ -1119,7 +1174,7 @@ export async function syncWithCloud(
           allowedEmails: farm.caretakerEmails,
           updatedAtMillis: Date.now(),
         };
-        await saveNotificationRemote(userId, syncedRemote);
+        await saveNotificationRemote(userId, syncedRemote, { updateAllowedEmails: true });
         mergedNotificationsMap.set(rn.id, syncedRemote);
         uploadedCount++;
       } else {
@@ -1130,7 +1185,7 @@ export async function syncWithCloud(
       const rn = remoteNotifMap.get(ln.id);
       const syncedNotif = { ...ln, allowedEmails: farm.caretakerEmails };
       if (!rn || ln.updatedAtMillis > rn.updatedAtMillis || !hasSameAllowedEmails(rn.allowedEmails)) {
-        await saveNotificationRemote(userId, syncedNotif);
+        await saveNotificationRemote(userId, syncedNotif, { updateAllowedEmails: true });
         mergedNotificationsMap.set(ln.id, syncedNotif);
         uploadedCount++;
       } else if (rn.updatedAtMillis > ln.updatedAtMillis) {

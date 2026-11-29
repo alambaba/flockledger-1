@@ -293,8 +293,11 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
           disabled={busy}
           onClick={async () => {
             setBusy(true);
-            await triggerManualBackup();
-            setBusy(false);
+            try {
+              await triggerManualBackup();
+            } finally {
+              setBusy(false);
+            }
           }}
           className="py-2.5 px-3 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-60"
         >

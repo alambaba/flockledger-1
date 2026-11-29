@@ -201,6 +201,7 @@ export interface AppStrings {
   restoreSuccessMsg: string;
   restoreFailedMsg: string;
   autoSafetyBackupSavedMsg: string;
+  backupCompletedToast: string;
   updateAvailableTitle: string;
   updateDownloadButton: string;
   updateSourceLabel: string;
@@ -572,6 +573,7 @@ export const sindhiStrings: AppStrings = {
   restoreSuccessMsg: '%d فارم ۽ %d اينٽريون ڪاميابي سان بحال ٿي ويون!',
   restoreFailedMsg: 'بيڪ اپ فائل پڙهڻ يا بحال ڪرڻ ۾ مسئلو آيو.',
   autoSafetyBackupSavedMsg: 'محفوظ JSON بيڪ اپ ڊائونلوڊ ٿي ويو!',
+  backupCompletedToast: 'آنلائين بيڪ اپ مڪمل:',
   updateAvailableTitle: 'نئين ايپ اپڊيٽ موجود آهي (%s)',
   updateDownloadButton: 'رليز صفحو کوليو',
   updateSourceLabel: 'App Update Source (GitHub Repo / URL)',
@@ -943,6 +945,7 @@ export const englishStrings: AppStrings = {
   restoreSuccessMsg: 'Restored %d farm(s) and %d entries safely!',
   restoreFailedMsg: 'Could not read or restore the selected backup file.',
   autoSafetyBackupSavedMsg: 'Safety backup JSON downloaded!',
+  backupCompletedToast: 'Backup complete:',
   updateAvailableTitle: 'New App Update Available (%s)',
   updateDownloadButton: 'Open Release Page',
   updateSourceLabel: 'App Update Source (GitHub Repo / URL)',

@@ -23,8 +23,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function authEmail() {
+      return (request.auth.token.email is string) ? request.auth.token.email.lower() : '';
+    }
+
     function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'alamnizamani@gmail.com';
+      return isVerifiedUser() && authEmail() == 'alamnizamani@gmail.com';
     }
 
     function isValidId(id) {
@@ -66,7 +70,10 @@ service cloud.firestore {
     }
 
     function isValidUpdateTimestamps(newData, oldData) {
-      return newData.createdAt == oldData.createdAt
+      return (
+          (!('createdAt' in oldData) && newData.createdAt is timestamp && newData.createdAt <= request.time)
+          || newData.createdAt == oldData.createdAt
+        )
         && newData.updatedAt is timestamp
         && newData.updatedAt <= request.time;
     }
@@ -76,7 +83,7 @@ service cloud.firestore {
       return isVerifiedUser()
         && exists(farmPath)
         && ('caretakerEmails' in get(farmPath).data)
-        && (request.auth.token.email in get(farmPath).data.caretakerEmails);
+        && (authEmail() in get(farmPath).data.caretakerEmails);
     }
 
     function isValidUserProfile(userId, data) {
@@ -227,38 +234,40 @@ service cloud.firestore {
     match /farmAccess/{accessId} {
       allow get: if isSignedIn() && isValidId(accessId) && (
         existing().ownerId == request.auth.uid
-        || (isVerifiedUser() && existing().userEmail == request.auth.token.email)
+        || isBootstrappedAdmin()
+        || (isVerifiedUser() && existing().userEmail == authEmail())
       );
       allow list: if isSignedIn() && (
         existing().ownerId == request.auth.uid
-        || (isVerifiedUser() && existing().userEmail == request.auth.token.email)
+        || isBootstrappedAdmin()
+        || (isVerifiedUser() && existing().userEmail == authEmail())
       );
       allow create: if isVerifiedUser()
         && isValidId(accessId)
         && isValidFarmAccess(incoming())
-        && incoming().ownerId == request.auth.uid
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(incoming().farmId))
+        && (incoming().ownerId == request.auth.uid || isBootstrappedAdmin())
+        && exists(/databases/$(database)/documents/users/$(incoming().ownerId)/farms/$(incoming().farmId))
         && isValidCreateTimestamps(incoming());
       allow update: if isVerifiedUser()
         && isValidId(accessId)
         && isValidFarmAccess(incoming())
-        && existing().ownerId == request.auth.uid
+        && (existing().ownerId == request.auth.uid || isBootstrappedAdmin())
         && incoming().ownerId == existing().ownerId
         && incoming().farmId == existing().farmId
-        && incoming().diff(existing()).affectedKeys().hasOnly(['farmName', 'adminEmail', 'userEmail', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['farmName', 'adminEmail', 'userEmail', 'updatedAt', 'createdAt'])
         && isValidUpdateTimestamps(incoming(), existing());
-      allow delete: if isVerifiedUser() && isValidId(accessId) && existing().ownerId == request.auth.uid;
+      allow delete: if isVerifiedUser() && isValidId(accessId) && (existing().ownerId == request.auth.uid || isBootstrappedAdmin());
     }
 
     match /users/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if isOwner(userId) || isBootstrappedAdmin();
       allow list: if false;
       allow create: if isVerifiedOwner(userId)
         && isValidUserProfile(userId, incoming())
         && isValidCreateTimestamps(incoming());
       allow update: if isVerifiedOwner(userId)
         && incoming().diff(existing()).affectedKeys()
-             .hasOnly(['displayName', 'email', 'updatedAt'])
+             .hasOnly(['displayName', 'email', 'updatedAt', 'createdAt'])
         && isValidUserProfile(userId, incoming())
         && isValidUpdateTimestamps(incoming(), existing());
       allow delete: if false;
@@ -266,11 +275,13 @@ service cloud.firestore {
       match /farms/{farmId} {
         allow get: if isValidId(farmId) && (
           isOwner(userId)
-          || (isVerifiedUser() && ('caretakerEmails' in existing()) && (request.auth.token.email in existing().caretakerEmails))
+          || isBootstrappedAdmin()
+          || (isVerifiedUser() && ('caretakerEmails' in existing()) && (authEmail() in existing().caretakerEmails))
         );
         allow list: if isOwner(userId)
-          || (isVerifiedUser() && ('caretakerEmails' in existing()) && (request.auth.token.email in existing().caretakerEmails));
-        allow create: if isVerifiedOwner(userId)
+          || isBootstrappedAdmin()
+          || (isVerifiedUser() && ('caretakerEmails' in existing()) && (authEmail() in existing().caretakerEmails));
+        allow create: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
           && isValidId(farmId)
           && isValidFarm(incoming())
           && isValidCreateTimestamps(incoming());
@@ -280,11 +291,11 @@ service cloud.firestore {
           && isValidUpdateTimestamps(incoming(), existing())
           && (
             (
-              isVerifiedOwner(userId)
+              (isVerifiedOwner(userId) || isBootstrappedAdmin())
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
                 'userPinHash', 'userPinSalt', 'userPinResetAtMillis',
-                'updatedAtMillis', 'updatedAt'
+                'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
               ])
             )
             || (
@@ -299,15 +310,17 @@ service cloud.firestore {
               && incoming().userPinSalt.size() >= 16
             )
           );
-        allow delete: if isVerifiedOwner(userId) && isValidId(farmId);
+        allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin()) && isValidId(farmId);
 
         match /entries/{entryId} {
           allow get: if isValidId(farmId) && isValidId(entryId) && (
             isOwner(userId)
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails))
+            || isBootstrappedAdmin()
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
           );
           allow list: if isOwner(userId)
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails));
+            || isBootstrappedAdmin()
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails));
           allow create: if isVerifiedUser()
             && isValidId(farmId)
             && isValidId(entryId)
@@ -328,15 +341,16 @@ service cloud.firestore {
             && isValidLedgerEntry(farmId, incoming())
             && isValidUpdateTimestamps(incoming(), existing())
             && incoming().farmId == existing().farmId
-            && incoming().createdByUid == existing().createdByUid
+            && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
             && (
               (
-                isVerifiedOwner(userId)
+                (isVerifiedOwner(userId) || isBootstrappedAdmin())
                 && incoming().diff(existing()).affectedKeys().hasOnly([
                   'category', 'subCategory', 'amount', 'livestockCount',
                   'shepherdName', 'title', 'note', 'receiptBase64',
-                  'entryDateMillis', 'updatedAtMillis', 'approvalStatus',
-                  'adminNote', 'userReply', 'paymentMethod', 'allowedEmails', 'updatedAt'
+                  'entryDateMillis', 'createdAtMillis', 'updatedAtMillis', 'approvalStatus',
+                  'adminNote', 'userReply', 'paymentMethod', 'allowedEmails',
+                  'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
                 ])
               )
               || (
@@ -351,54 +365,58 @@ service cloud.firestore {
                 ])
               )
             );
-          allow delete: if isVerifiedOwner(userId) && isValidId(farmId) && isValidId(entryId);
+          allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin()) && isValidId(farmId) && isValidId(entryId);
         }
 
         match /comments/{commentId} {
           allow get: if isValidId(farmId) && isValidId(commentId) && (
             isOwner(userId)
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails))
+            || isBootstrappedAdmin()
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
           );
           allow list: if isOwner(userId)
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails));
+            || isBootstrappedAdmin()
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails));
           allow create: if isVerifiedUser()
             && isValidId(farmId)
             && isValidId(commentId)
             && isValidReportComment(farmId, incoming())
             && isValidCreateTimestamps(incoming())
             && (
-              isVerifiedOwner(userId)
+              (isVerifiedOwner(userId) || isBootstrappedAdmin())
               || (
                 isFarmCaretaker(userId, farmId)
                 && incoming().status == 'OPEN'
                 && incoming().adminResponse == ''
               )
             );
-          allow update: if isVerifiedOwner(userId)
+          allow update: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
             && isValidId(farmId)
             && isValidId(commentId)
             && isValidReportComment(farmId, incoming())
             && isValidUpdateTimestamps(incoming(), existing())
             && incoming().diff(existing()).affectedKeys().hasOnly([
-                 'status', 'adminResponse', 'allowedEmails', 'updatedAtMillis', 'updatedAt'
+                 'status', 'adminResponse', 'allowedEmails', 'updatedAtMillis', 'updatedAt', 'createdAt'
                ]);
-          allow delete: if isVerifiedOwner(userId) && isValidId(farmId) && isValidId(commentId);
+          allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin()) && isValidId(farmId) && isValidId(commentId);
         }
 
         match /notifications/{notificationId} {
           allow get: if isValidId(farmId) && isValidId(notificationId) && (
             isOwner(userId)
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails))
+            || isBootstrappedAdmin()
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
           );
           allow list: if isOwner(userId)
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (request.auth.token.email in existing().allowedEmails));
+            || isBootstrappedAdmin()
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails));
           allow create: if isVerifiedUser()
             && isValidId(farmId)
             && isValidId(notificationId)
             && isValidFarmNotification(farmId, incoming())
             && isValidCreateTimestamps(incoming())
             && (
-              isVerifiedOwner(userId)
+              (isVerifiedOwner(userId) || isBootstrappedAdmin())
               || (
                 isFarmCaretaker(userId, farmId)
                 && incoming().recipientRole == 'ADMIN'
@@ -412,13 +430,18 @@ service cloud.firestore {
             && isValidFarmNotification(farmId, incoming())
             && isValidUpdateTimestamps(incoming(), existing())
             && (
-              isVerifiedOwner(userId)
+              (
+                (isVerifiedOwner(userId) || isBootstrappedAdmin())
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'isRead', 'allowedEmails', 'updatedAtMillis', 'updatedAt', 'createdAt'
+                ])
+              )
               || (
                 isFarmCaretaker(userId, farmId)
                 && incoming().diff(existing()).affectedKeys().hasOnly(['isRead', 'updatedAtMillis', 'updatedAt'])
               )
             );
-          allow delete: if isVerifiedOwner(userId) && isValidId(farmId) && isValidId(notificationId);
+          allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin()) && isValidId(farmId) && isValidId(notificationId);
         }
       }
     }
