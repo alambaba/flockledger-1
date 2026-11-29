@@ -77,6 +77,7 @@ const AppContent: React.FC = () => {
     hasPinsConfigured,
     unlockedRole,
     mustChangeUserPin,
+    isConfirmedAdminAccount,
     isAdmin,
     canSwitchBothSides,
     isInvitedUserOnly,
@@ -113,7 +114,7 @@ const AppContent: React.FC = () => {
   } | null>(null);
   const [replyEntry, setReplyEntry] = useState<LedgerEntry | null>(null);
 
-  if (!authReady) {
+  if (!authReady || (firebaseUser && isSyncing && !unlockedRole)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--ink)]">
         <p className="text-sm font-semibold text-[var(--muted)]">{s.loadingText}</p>
@@ -125,11 +126,11 @@ const AppContent: React.FC = () => {
     return <GoogleSignInScreen />;
   }
 
-  if (!isInvitedUserOnly && !hasPinsConfigured) {
+  if (!isInvitedUserOnly && isConfirmedAdminAccount && !hasPinsConfigured) {
     return <PinSetupScreen />;
   }
 
-  if (!isInvitedUserOnly && !unlockedRole) {
+  if (!unlockedRole) {
     return <PinUnlockScreen />;
   }
 
@@ -342,17 +343,15 @@ const AppContent: React.FC = () => {
               </button>
             )}
 
-            {!isInvitedUserOnly && (
-              <button
-                type="button"
-                onClick={lockWorkspace}
-                title={s.switchUserLock}
-                className="p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)]"
-                aria-label={s.switchUserLock}
-              >
-                <Lock className="w-4 h-4" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={lockWorkspace}
+              title={s.switchUserLock}
+              className="p-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] cursor-pointer hover:bg-[var(--card-hi)]"
+              aria-label={s.switchUserLock}
+            >
+              <Lock className="w-4 h-4" />
+            </button>
 
             <button
               type="button"
@@ -455,7 +454,7 @@ const AppContent: React.FC = () => {
                 </span>
               </button>
             )}
-            {!isAdmin && !canSwitchBothSides && hasPinsConfigured && (
+            {!isAdmin && !canSwitchBothSides && !isInvitedUserOnly && Boolean(prefs.caretakerPinHash) && (
               <button
                 type="button"
                 onClick={() => setShowOwnPinModal(true)}
@@ -628,7 +627,7 @@ const AppContent: React.FC = () => {
                     </span>
                   </button>
                 )}
-                {!isAdmin && !canSwitchBothSides && hasPinsConfigured && (
+                {!isAdmin && !canSwitchBothSides && !isInvitedUserOnly && Boolean(prefs.caretakerPinHash) && (
                   <button
                     type="button"
                     onClick={() => {

@@ -16,7 +16,7 @@ export const GoogleSignInScreen: React.FC = () => {
   const {
     s,
     prefs,
-    hasPinsConfigured,
+    needsUserPinCreation,
     toggleLanguage,
     toggleTheme,
     signInWithGoogle,
@@ -31,10 +31,6 @@ export const GoogleSignInScreen: React.FC = () => {
   const [pinError, setPinError] = useState<string | null>(null);
 
   const handleEnterPinOption = () => {
-    if (!hasPinsConfigured) {
-      continueOffline();
-      return;
-    }
     setShowPinForm((v) => !v);
     setPinError(null);
     setPin('');
@@ -108,11 +104,16 @@ export const GoogleSignInScreen: React.FC = () => {
             <span>{s.enterPinLoginAction}</span>
           </button>
 
-          {showPinForm && hasPinsConfigured && (
+          {showPinForm && (
             <form
               onSubmit={handlePinSubmit}
               className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2.5"
             >
+              {needsUserPinCreation && (
+                <p className="text-[11px] text-[var(--muted)] text-center leading-relaxed">
+                  {s.userCreatePinPrompt}
+                </p>
+              )}
               <input
                 type="password"
                 inputMode="numeric"
@@ -274,6 +275,7 @@ export const PinUnlockScreen: React.FC = () => {
     s,
     prefs,
     firebaseUser,
+    needsUserPinCreation,
     toggleLanguage,
     toggleTheme,
     unlockWithPin,
@@ -282,13 +284,20 @@ export const PinUnlockScreen: React.FC = () => {
 
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await unlockWithPin(pin);
-    if (!res.ok) {
-      setError(res.error ?? s.invalidPinError);
-      setPin('');
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await unlockWithPin(pin);
+      if (!res.ok) {
+        setError(res.error ?? s.invalidPinError);
+        setPin('');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -321,6 +330,11 @@ export const PinUnlockScreen: React.FC = () => {
             <Lock className="w-7 h-7" />
           </div>
           <h1 className="text-2xl font-bold">{s.enterPinLoginAction}</h1>
+          {needsUserPinCreation && (
+            <p className="text-xs text-[var(--muted)] leading-relaxed">
+              {s.userCreatePinPrompt}
+            </p>
+          )}
           {firebaseUser?.email && (
             <p className="text-xs text-[var(--muted)] flex items-center justify-center gap-1.5">
               <UserCheck className="w-3.5 h-3.5 text-[var(--emerald)]" />
@@ -354,7 +368,8 @@ export const PinUnlockScreen: React.FC = () => {
 
         <button
           type="submit"
-          className="w-full py-3.5 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-sm cursor-pointer hover:opacity-95 transition"
+          disabled={submitting}
+          className="w-full py-3.5 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-sm cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
         >
           {s.unlockAction}
         </button>

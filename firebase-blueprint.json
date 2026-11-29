@@ -63,6 +63,20 @@
           "type": "array",
           "description": "Bounded list of authorized user/caretaker emails (max 10 items)"
         },
+        "userPinHash": {
+          "type": "string",
+          "description": "SHA-256 hash of Manager/User self-selected PIN (empty string when unset or reset by admin)",
+          "maxLength": 128
+        },
+        "userPinSalt": {
+          "type": "string",
+          "description": "Random hex salt for Manager/User PIN hash",
+          "maxLength": 128
+        },
+        "userPinResetAtMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds when admin last reset the Manager/User PIN"
+        },
         "createdAtMillis": {
           "type": "integer",
           "description": "Client creation epoch milliseconds"

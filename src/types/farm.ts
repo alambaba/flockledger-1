@@ -92,6 +92,9 @@ export interface Farm {
   initialFlockCount: number;
   adminEmail: string;
   caretakerEmails: string[];
+  userPinHash?: string;
+  userPinSalt?: string;
+  userPinResetAtMillis?: number;
   createdAtMillis: number;
   updatedAtMillis: number;
 }

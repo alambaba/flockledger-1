@@ -60,6 +60,9 @@ export function createDefaultFarm(ownerId = 'local_admin', adminEmail = ''): Far
     initialFlockCount: 0,
     adminEmail: adminEmail.trim().toLowerCase(),
     caretakerEmails: [],
+    userPinHash: '',
+    userPinSalt: '',
+    userPinResetAtMillis: 0,
     createdAtMillis: now,
     updatedAtMillis: now,
   };
@@ -173,6 +176,9 @@ function sanitizeFarm(farm: Farm): Farm {
     initialFlockCount: Math.min(100000, Math.max(0, Math.round(farm.initialFlockCount))),
     adminEmail: (farm.adminEmail ?? '').trim().toLowerCase().slice(0, 200),
     caretakerEmails: sanitizeEmails(farm.caretakerEmails, 10),
+    userPinHash: (farm.userPinHash ?? '').trim().slice(0, 128),
+    userPinSalt: (farm.userPinSalt ?? '').trim().slice(0, 128),
+    userPinResetAtMillis: Math.max(0, Math.round(farm.userPinResetAtMillis ?? 0)),
     createdAtMillis: Math.max(0, Math.round(farm.createdAtMillis)),
     updatedAtMillis: Math.max(0, Math.round(farm.updatedAtMillis)),
   };
@@ -363,6 +369,9 @@ export async function saveFarmRemote(ownerId: string, rawFarm: Farm): Promise<vo
         initialFlockCount: farm.initialFlockCount,
         adminEmail: farm.adminEmail,
         caretakerEmails: farm.caretakerEmails,
+        userPinHash: farm.userPinHash ?? '',
+        userPinSalt: farm.userPinSalt ?? '',
+        userPinResetAtMillis: farm.userPinResetAtMillis ?? 0,
         createdAtMillis: farm.createdAtMillis,
         updatedAtMillis: farm.updatedAtMillis,
         createdAt: serverTimestamp(),
@@ -385,6 +394,47 @@ export async function saveFarmRemote(ownerId: string, rawFarm: Farm): Promise<vo
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
+}
+
+export async function saveFarmUserPinRemote(
+  ownerId: string,
+  farmId: string,
+  userPinHash: string,
+  userPinSalt: string,
+): Promise<void> {
+  const path = `users/${ownerId}/farms/${farmId}`;
+  const ref = doc(db, 'users', ownerId, 'farms', farmId);
+  try {
+    await updateDoc(ref, {
+      userPinHash: userPinHash.trim().slice(0, 128),
+      userPinSalt: userPinSalt.trim().slice(0, 128),
+      updatedAtMillis: Date.now(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function resetFarmUserPinRemote(
+  ownerId: string,
+  farmId: string,
+): Promise<number> {
+  const now = Date.now();
+  const path = `users/${ownerId}/farms/${farmId}`;
+  const ref = doc(db, 'users', ownerId, 'farms', farmId);
+  try {
+    await updateDoc(ref, {
+      userPinHash: '',
+      userPinSalt: '',
+      userPinResetAtMillis: now,
+      updatedAtMillis: now,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+  return now;
 }
 
 export async function saveEntryRemote(
@@ -576,6 +626,9 @@ function docToFarm(id: string, ownerId: string, data: Record<string, unknown>): 
     initialFlockCount: Number(data.initialFlockCount ?? 0),
     adminEmail: typeof data.adminEmail === 'string' ? data.adminEmail : '',
     caretakerEmails: emailsRaw.filter((e): e is string => typeof e === 'string'),
+    userPinHash: typeof data.userPinHash === 'string' ? data.userPinHash : '',
+    userPinSalt: typeof data.userPinSalt === 'string' ? data.userPinSalt : '',
+    userPinResetAtMillis: Number(data.userPinResetAtMillis ?? 0),
     createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
     updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
   };

@@ -355,6 +355,9 @@ export interface AppStrings {
   pinMismatchError: string;
   changeMyPinMenu: string;
   adminSetsUserPinHint: string;
+  userCreatePinPrompt: string;
+  resetUserPinAction: string;
+  userPinResetMsg: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -716,6 +719,9 @@ export const sindhiStrings: AppStrings = {
   changeMyPinMenu: 'منهنجو PIN تبديل ڪريو',
   adminSetsUserPinHint:
     'ايڊمن شروعاتي يوزر PIN مقرر ڪندو. يوزر پهريون ڀيرو ان PIN سان کولي سگھندو ۽ ٻئي ڀيري پنهنجو نئون PIN تبديل ڪندو.',
+  userCreatePinPrompt: 'پنھنجي مرضي جو نئون PIN ڪوڊ (گھٽ ۾ گھٽ 4 انگ) لکو',
+  resetUserPinAction: 'يوزر PIN ريسيٽ ڪريو',
+  userPinResetMsg: 'يوزر PIN ريسيٽ ٿي ويو! ھاڻي يوزر نئون PIN لڳائي سگھندو.',
 };
 
 export const englishStrings: AppStrings = {
@@ -1077,6 +1083,9 @@ export const englishStrings: AppStrings = {
   changeMyPinMenu: 'Change My PIN',
   adminSetsUserPinHint:
     'Admin sets the initial User PIN. User logs in once with it, and on the 2nd login changes to their own PIN.',
+  userCreatePinPrompt: 'Enter any 4+ digit PIN of your choice to set your PIN',
+  resetUserPinAction: 'Reset User PIN',
+  userPinResetMsg: 'User PIN reset! The user can now enter a new PIN of their choice.',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

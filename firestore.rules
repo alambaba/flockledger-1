@@ -94,6 +94,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
+          'userPinHash', 'userPinSalt', 'userPinResetAtMillis',
           'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
         ])
         && isValidString(data.name, 1, 80)
@@ -103,6 +104,9 @@ service cloud.firestore {
         && data.initialFlockCount <= 100000
         && isValidString(data.adminEmail, 0, 200)
         && isValidStringList(data.caretakerEmails, 10)
+        && (!('userPinHash' in data) || isValidString(data.userPinHash, 0, 128))
+        && (!('userPinSalt' in data) || isValidString(data.userPinSalt, 0, 128))
+        && (!('userPinResetAtMillis' in data) || (data.userPinResetAtMillis is int && data.userPinResetAtMillis >= 0))
         && data.createdAtMillis is int
         && data.createdAtMillis >= 0
         && data.updatedAtMillis is int
@@ -270,12 +274,31 @@ service cloud.firestore {
           && isValidId(farmId)
           && isValidFarm(incoming())
           && isValidCreateTimestamps(incoming());
-        allow update: if isVerifiedOwner(userId)
+        allow update: if isVerifiedUser()
           && isValidId(farmId)
-          && incoming().diff(existing()).affectedKeys()
-               .hasOnly(['name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails', 'updatedAtMillis', 'updatedAt'])
           && isValidFarm(incoming())
-          && isValidUpdateTimestamps(incoming(), existing());
+          && isValidUpdateTimestamps(incoming(), existing())
+          && (
+            (
+              isVerifiedOwner(userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
+                'userPinHash', 'userPinSalt', 'userPinResetAtMillis',
+                'updatedAtMillis', 'updatedAt'
+              ])
+            )
+            || (
+              isFarmCaretaker(userId, farmId)
+              && (!('userPinHash' in existing()) || existing().userPinHash == '')
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'userPinHash', 'userPinSalt', 'updatedAtMillis', 'updatedAt'
+              ])
+              && ('userPinHash' in incoming())
+              && incoming().userPinHash.size() == 64
+              && ('userPinSalt' in incoming())
+              && incoming().userPinSalt.size() >= 16
+            )
+          );
         allow delete: if isVerifiedOwner(userId) && isValidId(farmId);
 
         match /entries/{entryId} {

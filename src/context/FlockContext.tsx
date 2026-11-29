@@ -25,9 +25,11 @@ import {
   loadLocalStore,
   loadSheepCounts,
   LocalStoreData,
+  resetFarmUserPinRemote,
   saveCommentRemote,
   saveEntryRemote,
   saveFarmRemote,
+  saveFarmUserPinRemote,
   saveLocalStore,
   saveNotificationRemote,
   saveSheepCounts,
@@ -92,6 +94,8 @@ interface FlockContextValue {
   hasPinsConfigured: boolean;
   unlockedRole: AppRole | null;
   mustChangeUserPin: boolean;
+  needsUserPinCreation: boolean;
+  isConfirmedAdminAccount: boolean;
   isAdmin: boolean;
   canSwitchBothSides: boolean;
   isInvitedUserOnly: boolean;
@@ -132,6 +136,7 @@ interface FlockContextValue {
   switchViewSide: (role: AppRole) => void;
   changePins: (adminPin: string, caretakerPin: string) => Promise<string | null>;
   changeOwnUserPin: (newPin: string, confirmPin: string) => Promise<string | null>;
+  resetUserPin: () => Promise<void>;
   // Farms & Shepherds
   selectFarm: (farmId: string) => void;
   updateFarm: (
@@ -252,11 +257,30 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return true;
   }, [isInvitedUserOnly, firebaseUser, prefs.boundAdminEmail, currentUserEmail, activeFarm.adminEmail]);
 
+  const isConfirmedAdminAccount = useMemo(() => {
+    if (!firebaseUser || isInvitedUserOnly) return false;
+    const expectedAdmin = (
+      prefs.boundAdminEmail ||
+      activeFarm.adminEmail ||
+      'alamnizamani@gmail.com'
+    )
+      .trim()
+      .toLowerCase();
+    return (
+      currentUserEmail === expectedAdmin || currentUserEmail === 'alamnizamani@gmail.com'
+    );
+  }, [firebaseUser, isInvitedUserOnly, prefs.boundAdminEmail, activeFarm.adminEmail, currentUserEmail]);
+
+  const needsUserPinCreation = useMemo(() => {
+    if (isInvitedUserOnly) {
+      return !(activeFarm.userPinHash ?? '').trim();
+    }
+    return !prefs.caretakerPinHash;
+  }, [isInvitedUserOnly, activeFarm.userPinHash, prefs.caretakerPinHash]);
+
   const isAdmin = unlockedRole === AppRole.ADMIN && canUnlockAdmin;
   const canSwitchBothSides = authenticatedAsAdmin && canUnlockAdmin;
-  const hasPinsConfigured = Boolean(
-    prefs.adminPinHash && prefs.caretakerPinHash && prefs.pinSalt,
-  );
+  const hasPinsConfigured = Boolean(prefs.adminPinHash && prefs.pinSalt);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -330,7 +354,9 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setStore(merged);
           setInvitedFarmOwnerId(foreignOwner);
           if (foreignOwner) {
-            setUnlockedRole(AppRole.CARETAKER);
+            setAuthenticatedAsAdmin(false);
+            setMustChangeUserPin(false);
+            setUnlockedRole(null);
             setActiveRouteState('fundflow');
           }
         } catch (err) {
@@ -344,6 +370,19 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
     return () => unsub();
   }, []);
+
+  // Lock remote invited user if Admin reset their User PIN from another device
+  useEffect(() => {
+    if (
+      isInvitedUserOnly &&
+      unlockedRole === AppRole.CARETAKER &&
+      !(activeFarm.userPinHash ?? '').trim()
+    ) {
+      setAuthenticatedAsAdmin(false);
+      setMustChangeUserPin(false);
+      setUnlockedRole(null);
+    }
+  }, [isInvitedUserOnly, unlockedRole, activeFarm.userPinHash]);
 
   // Live Firestore subscriptions when authenticated
   useEffect(() => {
@@ -714,10 +753,54 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       enableOffline = false,
     ): Promise<{ ok: boolean; error?: string }> => {
       const clean = pin.trim();
-      if (!prefs.pinSalt) return { ok: false, error: s.invalidPinError };
+      if (clean.length < 4) return { ok: false, error: s.pinLengthError };
 
-      const matchesAdmin = await verifyPin(clean, prefs.pinSalt, prefs.adminPinHash);
-      const matchesCaretaker = await verifyPin(clean, prefs.pinSalt, prefs.caretakerPinHash);
+      // Invited cross-city User: verify or set self-chosen PIN on the Farm document in Firestore
+      if (isInvitedUserOnly) {
+        const farmPinHash = (activeFarm.userPinHash ?? '').trim();
+        const farmPinSalt = (activeFarm.userPinSalt ?? '').trim();
+
+        if (!farmPinHash) {
+          const salt = generateSalt();
+          const hash = await hashPin(clean, salt);
+          if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+            await saveFarmUserPinRemote(activeFarmOwnerId, activeFarm.id, hash, salt);
+          }
+          updateStore((prev) => ({
+            ...prev,
+            farms: prev.farms.map((f) =>
+              f.id === activeFarm.id
+                ? { ...f, userPinHash: hash, userPinSalt: salt, updatedAtMillis: Date.now() }
+                : f,
+            ),
+          }));
+          setAuthenticatedAsAdmin(false);
+          setMustChangeUserPin(false);
+          setUnlockedRole(AppRole.CARETAKER);
+          setActiveRouteState('fundflow');
+          showToast(s.pinsUpdatedMsg);
+          return { ok: true };
+        }
+
+        const matchesFarmUserPin = await verifyPin(clean, farmPinSalt, farmPinHash);
+        if (!matchesFarmUserPin) {
+          return { ok: false, error: s.invalidPinError };
+        }
+        setAuthenticatedAsAdmin(false);
+        setMustChangeUserPin(false);
+        setUnlockedRole(AppRole.CARETAKER);
+        setActiveRouteState('fundflow');
+        return { ok: true };
+      }
+
+      const matchesAdmin =
+        prefs.adminPinHash && prefs.pinSalt
+          ? await verifyPin(clean, prefs.pinSalt, prefs.adminPinHash)
+          : false;
+      const matchesCaretaker =
+        prefs.caretakerPinHash && prefs.pinSalt
+          ? await verifyPin(clean, prefs.pinSalt, prefs.caretakerPinHash)
+          : false;
 
       const acceptAdmin = () => {
         if (!canUnlockAdmin) {
@@ -760,10 +843,37 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       if (matchesAdmin) return acceptAdmin();
       if (matchesCaretaker) return acceptUser();
+
+      // If no User PIN is set (fresh non-admin browser or after Admin reset), accept user's chosen PIN
+      if (!prefs.caretakerPinHash) {
+        const salt = prefs.pinSalt || generateSalt();
+        const userHash = await hashPin(clean, salt);
+        updatePrefs((p) => ({
+          ...p,
+          pinSalt: salt,
+          caretakerPinHash: userHash,
+          userPinLoginCount: 1,
+          userPinChangedByUser: true,
+          ...(enableOffline ? { offlineContinueEnabled: true } : {}),
+        }));
+        setAuthenticatedAsAdmin(false);
+        setMustChangeUserPin(false);
+        setUnlockedRole(AppRole.CARETAKER);
+        setActiveRouteState('fundflow');
+        showToast(s.pinsUpdatedMsg);
+        return { ok: true };
+      }
+
       return { ok: false, error: s.invalidPinError };
     },
     [
+      activeFarm.id,
+      activeFarm.userPinHash,
+      activeFarm.userPinSalt,
+      activeFarmOwnerId,
       canUnlockAdmin,
+      firebaseUser,
+      isInvitedUserOnly,
       prefs.adminPinHash,
       prefs.caretakerPinHash,
       prefs.pinSalt,
@@ -771,7 +881,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       prefs.userPinLoginCount,
       s.adminOnlyRestrictedMsg,
       s.invalidPinError,
+      s.pinLengthError,
+      s.pinsUpdatedMsg,
+      showToast,
       updatePrefs,
+      updateStore,
     ],
   );
 
@@ -858,6 +972,44 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       updatePrefs,
     ],
   );
+
+  const resetUserPin = useCallback(async () => {
+    if (!isAdmin) return;
+    let resetAt = Date.now();
+    if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      resetAt = await resetFarmUserPinRemote(activeFarmOwnerId, activeFarm.id);
+    }
+    updateStore((prev) => ({
+      ...prev,
+      farms: prev.farms.map((f) =>
+        f.id === activeFarm.id
+          ? {
+              ...f,
+              userPinHash: '',
+              userPinSalt: '',
+              userPinResetAtMillis: resetAt,
+              updatedAtMillis: resetAt,
+            }
+          : f,
+      ),
+    }));
+    updatePrefs((p) => ({
+      ...p,
+      caretakerPinHash: '',
+      userPinLoginCount: 0,
+      userPinChangedByUser: false,
+    }));
+    showToast(s.userPinResetMsg);
+  }, [
+    activeFarm.id,
+    activeFarmOwnerId,
+    firebaseUser,
+    isAdmin,
+    s.userPinResetMsg,
+    showToast,
+    updatePrefs,
+    updateStore,
+  ]);
 
   const selectFarm = useCallback(
     (farmId: string) => {
@@ -1752,6 +1904,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     hasPinsConfigured,
     unlockedRole,
     mustChangeUserPin,
+    needsUserPinCreation,
+    isConfirmedAdminAccount,
     isAdmin,
     canSwitchBothSides,
     isInvitedUserOnly,
@@ -1785,6 +1939,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     switchViewSide,
     changePins,
     changeOwnUserPin,
+    resetUserPin,
     selectFarm,
     updateFarm,
     createFarm,

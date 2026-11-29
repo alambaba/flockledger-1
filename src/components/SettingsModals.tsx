@@ -33,7 +33,7 @@ const ModalShell: React.FC<{
 );
 
 export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { s, farms, activeFarm, selectFarm, updateFarm, createFarm } = useFlock();
+  const { s, farms, activeFarm, selectFarm, updateFarm, createFarm, resetUserPin } = useFlock();
   const [farmName, setFarmName] = useState(activeFarm.name);
   const [initialFlock, setInitialFlock] = useState(String(activeFarm.initialFlockCount));
   const [caretakerEmailsText, setCaretakerEmailsText] = useState(
@@ -41,6 +41,7 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
   );
   const [newFarmName, setNewFarmName] = useState('');
   const [newFarmFlock, setNewFarmFlock] = useState('0');
+  const [resettingPin, setResettingPin] = useState(false);
 
   const handleSaveCurrent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,6 +141,22 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
             className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
           />
         </div>
+
+        <button
+          type="button"
+          disabled={resettingPin}
+          onClick={async () => {
+            setResettingPin(true);
+            try {
+              await resetUserPin();
+            } finally {
+              setResettingPin(false);
+            }
+          }}
+          className="w-full py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs font-semibold cursor-pointer hover:bg-amber-500/20 disabled:opacity-60"
+        >
+          {s.resetUserPinAction}
+        </button>
 
         <button
           type="submit"
@@ -468,10 +485,11 @@ export const MonthlyBudgetDialog: React.FC<{ onClose: () => void }> = ({ onClose
 };
 
 export const ChangePinsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { s, changePins } = useFlock();
+  const { s, changePins, resetUserPin } = useFlock();
   const [adminPin, setAdminPin] = useState('');
   const [caretakerPin, setCaretakerPin] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -483,8 +501,28 @@ export const ChangePinsDialog: React.FC<{ onClose: () => void }> = ({ onClose })
     }
   };
 
+  const handleResetUserPin = async () => {
+    setResetting(true);
+    try {
+      await resetUserPin();
+      onClose();
+    } finally {
+      setResetting(false);
+    }
+  };
+
   return (
     <ModalShell title={s.changePinsMenu} onClose={onClose}>
+      <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3 space-y-2">
+        <button
+          type="button"
+          disabled={resetting}
+          onClick={handleResetUserPin}
+          className="w-full py-2.5 px-3 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60"
+        >
+          {s.resetUserPinAction}
+        </button>
+      </div>
       <form onSubmit={handleSubmit} className="space-y-3">
         <p className="text-xs text-[var(--muted)] leading-relaxed">{s.adminSetsUserPinHint}</p>
         <div className="space-y-1">
