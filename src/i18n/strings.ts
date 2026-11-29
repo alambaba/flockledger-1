@@ -64,6 +64,7 @@ export interface AppStrings {
   shepherdAdvances: string;
   shepherdSalaries: string;
   catExpense: string;
+  catLandExpense: string;
   catMedicineVet: string;
   catLivestockBuy: string;
   catLivestockSell: string;
@@ -73,6 +74,7 @@ export interface AppStrings {
   catShepherdSalary: string;
   catOwnerFunds: string;
   catOtherIncome: string;
+  catLandIncome: string;
   catLoanTaken: string;
   catLoanGiven: string;
   catLoanRepay: string;
@@ -461,6 +463,7 @@ export const sindhiStrings: AppStrings = {
   shepherdAdvances: 'ڌراڙ ايڊوانس',
   shepherdSalaries: 'ڌراڙ پگھار',
   catExpense: 'فارم خرچ',
+  catLandExpense: 'زمين خرچ',
   catMedicineVet: 'دوائون ۽ علاج',
   catLivestockBuy: 'مال خريد',
   catLivestockSell: 'مال وڪرو',
@@ -470,6 +473,7 @@ export const sindhiStrings: AppStrings = {
   catShepherdSalary: 'ڌراڙ پگھار',
   catOwnerFunds: 'مالڪ کان پئيسا',
   catOtherIncome: 'ٻي آمدني',
+  catLandIncome: 'زمين آمدني',
   catLoanTaken: 'قرض ورتو',
   catLoanGiven: 'قرض ڏنو',
   catLoanRepay: 'قرض واپسي ادا',
@@ -866,6 +870,7 @@ export const englishStrings: AppStrings = {
   shepherdAdvances: 'Shepherd Advances',
   shepherdSalaries: 'Shepherd Salaries',
   catExpense: 'Farm Expense',
+  catLandExpense: 'Land Expense',
   catMedicineVet: 'Medicine & Vet',
   catLivestockBuy: 'Bought Sheep',
   catLivestockSell: 'Sold Sheep',
@@ -875,6 +880,7 @@ export const englishStrings: AppStrings = {
   catShepherdSalary: 'Shepherd Salary',
   catOwnerFunds: 'Owner Capital',
   catOtherIncome: 'Other Income',
+  catLandIncome: 'Land Income',
   catLoanTaken: 'Loan Taken',
   catLoanGiven: 'Loan Given',
   catLoanRepay: 'Loan Repaid',
@@ -1213,6 +1219,8 @@ export function getCategoryLabel(cat: EntryCategory, s: AppStrings): string {
   switch (cat) {
     case EntryCategory.EXPENSE:
       return s.catExpense;
+    case EntryCategory.LAND_EXPENSE:
+      return s.catLandExpense;
     case EntryCategory.MEDICINE_VET:
       return s.catMedicineVet;
     case EntryCategory.LIVESTOCK_BUY:
@@ -1231,6 +1239,8 @@ export function getCategoryLabel(cat: EntryCategory, s: AppStrings): string {
       return s.catOwnerFunds;
     case EntryCategory.OTHER_INCOME:
       return s.catOtherIncome;
+    case EntryCategory.LAND_INCOME:
+      return s.catLandIncome;
     case EntryCategory.LOAN_TAKEN:
       return s.catLoanTaken;
     case EntryCategory.LOAN_GIVEN:
@@ -1261,6 +1271,8 @@ export function getCategoryColor(cat: EntryCategory): string {
   switch (cat) {
     case EntryCategory.EXPENSE:
       return '#C04235';
+    case EntryCategory.LAND_EXPENSE:
+      return '#B45309';
     case EntryCategory.MEDICINE_VET:
       return '#1B6B8A';
     case EntryCategory.LIVESTOCK_BUY:
@@ -1279,6 +1291,8 @@ export function getCategoryColor(cat: EntryCategory): string {
       return '#B57214';
     case EntryCategory.OTHER_INCOME:
       return '#237A3F';
+    case EntryCategory.LAND_INCOME:
+      return '#15803D';
     case EntryCategory.LOAN_TAKEN:
       return '#B45309';
     case EntryCategory.LOAN_REPAY:

@@ -102,6 +102,7 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
         if (isCash) ownerFundsCash += entry.amount;
         break;
       case EntryCategory.OTHER_INCOME:
+      case EntryCategory.LAND_INCOME:
         otherIncome += entry.amount;
         if (isCash) otherIncomeCash += entry.amount;
         else otherIncomeCredit += entry.amount;
@@ -114,6 +115,11 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
         subTotals[sub] = (subTotals[sub] ?? 0) + entry.amount;
         break;
       }
+      case EntryCategory.LAND_EXPENSE:
+        generalExpenses += entry.amount;
+        if (isCash) generalExpensesCash += entry.amount;
+        else generalExpensesCredit += entry.amount;
+        break;
       case EntryCategory.MEDICINE_VET:
         medicineVet += entry.amount;
         if (isCash) medicineVetCash += entry.amount;
@@ -424,6 +430,7 @@ export function isCashInflowCategory(cat: EntryCategory): boolean {
     cat === EntryCategory.OWNER_FUNDS ||
     cat === EntryCategory.LIVESTOCK_SELL ||
     cat === EntryCategory.OTHER_INCOME ||
+    cat === EntryCategory.LAND_INCOME ||
     cat === EntryCategory.LOAN_TAKEN ||
     cat === EntryCategory.LOAN_RECOVER ||
     cat === EntryCategory.SHEPHERD_ADVANCE_RECOVERY

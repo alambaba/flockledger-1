@@ -1512,6 +1512,8 @@ export async function syncWithCloud(
 export function getCaretakerAllowedCategories(): EntryCategory[] {
   return [
     EntryCategory.EXPENSE,
+    EntryCategory.LAND_EXPENSE,
+    EntryCategory.LAND_INCOME,
     EntryCategory.MEDICINE_VET,
     EntryCategory.LIVESTOCK_BUY,
     EntryCategory.LIVESTOCK_SELL,
