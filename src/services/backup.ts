@@ -323,7 +323,7 @@ export function triggerDownload(filename: string, content: string, mimeType: str
 }
 
 function csvEscape(raw: string): string {
-  return `"${raw.replace(/"/g, '""').replace(/\n/g, ' ')}"`;
+  return `"${raw.replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
 }
 
 export function exportCsvFile(farm: Farm, entries: LedgerEntry[]): void {
@@ -331,23 +331,23 @@ export function exportCsvFile(farm: Farm, entries: LedgerEntry[]): void {
     'ID,Date,Category,Sub_Category,Title,Amount_PKR,Sheep_Count,Shepherd,Note,Payment_Method,Logged_By,Has_Receipt';
   const rows = entries.map((e) =>
     [
-      e.id,
-      formatTimestampIso(e.entryDateMillis).slice(0, 16),
-      e.category,
+      csvEscape(e.id),
+      csvEscape(formatTimestampIso(e.entryDateMillis).slice(0, 16)),
+      csvEscape(e.category),
       csvEscape(e.subCategory),
       csvEscape(e.title),
       String(e.amount),
       String(e.livestockCount),
       csvEscape(e.shepherdName),
       csvEscape(e.note),
-      e.paymentMethod,
+      csvEscape(e.paymentMethod),
       csvEscape(e.createdByName),
       e.receiptBase64 ? 'YES' : 'NO',
     ].join(','),
   );
   triggerDownload(
     `flock_ledger_${farm.id.slice(0, 12)}.csv`,
-    [header, ...rows].join('\n'),
+    `\uFEFF${[header, ...rows].join('\r\n')}`,
     'text/csv;charset=utf-8;',
   );
 }
