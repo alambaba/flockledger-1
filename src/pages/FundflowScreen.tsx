@@ -60,6 +60,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
     s,
     prefs,
     firebaseUser,
+    isSigningIn,
     isSyncing,
     isAdmin,
     farms,
@@ -77,6 +78,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
     markAllNotificationsRead,
     restoreSafetyJson,
     signInWithGoogle,
+    refreshAuthUser,
     addFlockPhoto,
     deleteFlockPhoto,
     setDashboardHeroImage,
@@ -325,6 +327,33 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
         className="hidden"
         onChange={handleHeroBgPick}
       />
+
+      {/* Offline / Unverified Sync Warning Banner */}
+      {(!firebaseUser || !firebaseUser.emailVerified) && (
+        <div className="rounded-3xl border border-amber-500/50 bg-amber-500/12 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <p className="text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-200 leading-relaxed">
+              {!firebaseUser
+                ? isAdmin
+                  ? s.offlineNotSyncedAdminWarning
+                  : s.offlineNotSyncedUserWarning
+                : s.emailVerificationNeededMsg}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isSigningIn}
+            onClick={firebaseUser ? refreshAuthUser : signInWithGoogle}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold shrink-0 cursor-pointer hover:opacity-95 disabled:opacity-60"
+          >
+            <CloudUpload className="w-4 h-4" />
+            <span>
+              {firebaseUser ? s.refreshVerificationAction : s.signInAndSyncNowAction}
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* User Sheep Photos Card & Sync Icon (User Side Only) */}
       {!isAdmin && renderFlockPhotosCard(true)}

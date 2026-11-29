@@ -65,6 +65,7 @@ export function createDefaultFarm(ownerId = 'local_admin', adminEmail = ''): Far
     userPinHash: '',
     userPinSalt: '',
     userPinResetAtMillis: 0,
+    googleSheetWebhookUrl: '',
     createdAtMillis: now,
     updatedAtMillis: now,
   };
@@ -208,6 +209,7 @@ function sanitizeFarm(farm: Farm): Farm {
     userPinHash: (farm.userPinHash ?? '').trim().slice(0, 128),
     userPinSalt: (farm.userPinSalt ?? '').trim().slice(0, 128),
     userPinResetAtMillis: Math.max(0, Math.round(farm.userPinResetAtMillis ?? 0)),
+    googleSheetWebhookUrl: (farm.googleSheetWebhookUrl ?? '').trim().slice(0, 500),
     createdAtMillis: Math.max(0, Math.round(farm.createdAtMillis)),
     updatedAtMillis: Math.max(0, Math.round(farm.updatedAtMillis)),
   };
@@ -414,6 +416,7 @@ export async function saveFarmRemote(ownerId: string, rawFarm: Farm): Promise<vo
         userPinHash: farm.userPinHash ?? '',
         userPinSalt: farm.userPinSalt ?? '',
         userPinResetAtMillis: farm.userPinResetAtMillis ?? 0,
+        googleSheetWebhookUrl: farm.googleSheetWebhookUrl ?? '',
         createdAtMillis: farm.createdAtMillis,
         updatedAtMillis: farm.updatedAtMillis,
         createdAt: serverTimestamp(),
@@ -427,6 +430,12 @@ export async function saveFarmRemote(ownerId: string, rawFarm: Farm): Promise<vo
         initialFlockCount: farm.initialFlockCount,
         adminEmail: farm.adminEmail || (typeof prevData.adminEmail === 'string' ? prevData.adminEmail : ''),
         caretakerEmails: farm.caretakerEmails,
+        googleSheetWebhookUrl:
+          farm.googleSheetWebhookUrl !== undefined
+            ? farm.googleSheetWebhookUrl
+            : typeof prevData.googleSheetWebhookUrl === 'string'
+              ? prevData.googleSheetWebhookUrl
+              : '',
         ...(!('createdAtMillis' in prevData) ? { createdAtMillis: farm.createdAtMillis } : {}),
         ...(!('createdAt' in prevData) ? { createdAt: serverTimestamp() } : {}),
         updatedAtMillis: farm.updatedAtMillis,
@@ -485,37 +494,42 @@ export async function resetFarmUserPinRemote(
 export async function saveEntryRemote(
   ownerId: string,
   rawEntry: LedgerEntry,
-  options?: { isCaretakerAction?: boolean },
+  options?: { isCaretakerAction?: boolean; isNew?: boolean },
 ): Promise<void> {
   const entry = sanitizeEntry(rawEntry);
   const path = `users/${ownerId}/farms/${entry.farmId}/entries/${entry.id}`;
   const ref = doc(db, 'users', ownerId, 'farms', entry.farmId, 'entries', entry.id);
+  const newPayload = {
+    farmId: entry.farmId,
+    createdByName: entry.createdByName,
+    createdByUid: entry.createdByUid,
+    category: entry.category,
+    subCategory: entry.subCategory,
+    amount: entry.amount,
+    livestockCount: entry.livestockCount,
+    shepherdName: entry.shepherdName,
+    title: entry.title,
+    note: entry.note,
+    receiptBase64: entry.receiptBase64,
+    entryDateMillis: entry.entryDateMillis,
+    createdAtMillis: entry.createdAtMillis,
+    updatedAtMillis: entry.updatedAtMillis,
+    approvalStatus: entry.approvalStatus,
+    adminNote: entry.adminNote,
+    userReply: entry.userReply,
+    paymentMethod: entry.paymentMethod,
+    allowedEmails: entry.allowedEmails,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
   try {
+    if (options?.isNew) {
+      await setDoc(ref, newPayload);
+      return;
+    }
     const snap = await getDoc(ref);
     if (!snap.exists()) {
-      await setDoc(ref, {
-        farmId: entry.farmId,
-        createdByName: entry.createdByName,
-        createdByUid: entry.createdByUid,
-        category: entry.category,
-        subCategory: entry.subCategory,
-        amount: entry.amount,
-        livestockCount: entry.livestockCount,
-        shepherdName: entry.shepherdName,
-        title: entry.title,
-        note: entry.note,
-        receiptBase64: entry.receiptBase64,
-        entryDateMillis: entry.entryDateMillis,
-        createdAtMillis: entry.createdAtMillis,
-        updatedAtMillis: entry.updatedAtMillis,
-        approvalStatus: entry.approvalStatus,
-        adminNote: entry.adminNote,
-        userReply: entry.userReply,
-        paymentMethod: entry.paymentMethod,
-        allowedEmails: entry.allowedEmails,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(ref, newPayload);
     } else if (options?.isCaretakerAction) {
       await updateDoc(ref, {
         category: entry.category,
@@ -579,27 +593,33 @@ export async function deleteEntryRemote(
 export async function saveCommentRemote(
   ownerId: string,
   rawComment: ReportComment,
+  options?: { isNew?: boolean },
 ): Promise<void> {
   const comment = sanitizeComment(rawComment);
   const path = `users/${ownerId}/farms/${comment.farmId}/comments/${comment.id}`;
   const ref = doc(db, 'users', ownerId, 'farms', comment.farmId, 'comments', comment.id);
+  const newPayload = {
+    farmId: comment.farmId,
+    entryId: comment.entryId,
+    entryTitleSnapshot: comment.entryTitleSnapshot,
+    authorRole: comment.authorRole,
+    commentText: comment.commentText,
+    status: comment.status,
+    adminResponse: comment.adminResponse,
+    allowedEmails: comment.allowedEmails,
+    createdAtMillis: comment.createdAtMillis,
+    updatedAtMillis: comment.updatedAtMillis,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
   try {
+    if (options?.isNew) {
+      await setDoc(ref, newPayload);
+      return;
+    }
     const snap = await getDoc(ref);
     if (!snap.exists()) {
-      await setDoc(ref, {
-        farmId: comment.farmId,
-        entryId: comment.entryId,
-        entryTitleSnapshot: comment.entryTitleSnapshot,
-        authorRole: comment.authorRole,
-        commentText: comment.commentText,
-        status: comment.status,
-        adminResponse: comment.adminResponse,
-        allowedEmails: comment.allowedEmails,
-        createdAtMillis: comment.createdAtMillis,
-        updatedAtMillis: comment.updatedAtMillis,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(ref, newPayload);
     } else {
       const prevData = snap.data() ?? {};
       await updateDoc(ref, {
@@ -632,30 +652,35 @@ export async function deleteCommentRemote(
 export async function saveNotificationRemote(
   ownerId: string,
   rawNotification: FarmNotification,
-  options?: { updateAllowedEmails?: boolean },
+  options?: { updateAllowedEmails?: boolean; isNew?: boolean },
 ): Promise<void> {
   const n = sanitizeNotification(rawNotification);
   const path = `users/${ownerId}/farms/${n.farmId}/notifications/${n.id}`;
   const ref = doc(db, 'users', ownerId, 'farms', n.farmId, 'notifications', n.id);
+  const newPayload = {
+    farmId: n.farmId,
+    entryId: n.entryId,
+    entryTitle: n.entryTitle,
+    entryAmount: n.entryAmount,
+    type: n.type,
+    message: n.message,
+    recipientRole: n.recipientRole,
+    actorRole: n.actorRole,
+    isRead: n.isRead,
+    allowedEmails: n.allowedEmails,
+    createdAtMillis: n.createdAtMillis,
+    updatedAtMillis: n.updatedAtMillis,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
   try {
+    if (options?.isNew) {
+      await setDoc(ref, newPayload);
+      return;
+    }
     const snap = await getDoc(ref);
     if (!snap.exists()) {
-      await setDoc(ref, {
-        farmId: n.farmId,
-        entryId: n.entryId,
-        entryTitle: n.entryTitle,
-        entryAmount: n.entryAmount,
-        type: n.type,
-        message: n.message,
-        recipientRole: n.recipientRole,
-        actorRole: n.actorRole,
-        isRead: n.isRead,
-        allowedEmails: n.allowedEmails,
-        createdAtMillis: n.createdAtMillis,
-        updatedAtMillis: n.updatedAtMillis,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(ref, newPayload);
     } else {
       const prevData = snap.data() ?? {};
       await updateDoc(ref, {
@@ -674,25 +699,31 @@ export async function saveNotificationRemote(
 export async function saveFlockPhotoRemote(
   ownerId: string,
   rawPhoto: FlockPhoto,
+  options?: { isNew?: boolean },
 ): Promise<void> {
   const photo = sanitizeFlockPhoto(rawPhoto);
   const path = `users/${ownerId}/farms/${photo.farmId}/flockPhotos/${photo.id}`;
   const ref = doc(db, 'users', ownerId, 'farms', photo.farmId, 'flockPhotos', photo.id);
+  const newPayload = {
+    farmId: photo.farmId,
+    imageBase64: photo.imageBase64,
+    caption: photo.caption,
+    createdByName: photo.createdByName,
+    createdByUid: photo.createdByUid,
+    allowedEmails: photo.allowedEmails,
+    createdAtMillis: photo.createdAtMillis,
+    updatedAtMillis: photo.updatedAtMillis,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
   try {
+    if (options?.isNew) {
+      await setDoc(ref, newPayload);
+      return;
+    }
     const snap = await getDoc(ref);
     if (!snap.exists()) {
-      await setDoc(ref, {
-        farmId: photo.farmId,
-        imageBase64: photo.imageBase64,
-        caption: photo.caption,
-        createdByName: photo.createdByName,
-        createdByUid: photo.createdByUid,
-        allowedEmails: photo.allowedEmails,
-        createdAtMillis: photo.createdAtMillis,
-        updatedAtMillis: photo.updatedAtMillis,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await setDoc(ref, newPayload);
     } else {
       const prevData = snap.data() ?? {};
       await updateDoc(ref, {
@@ -735,6 +766,8 @@ function docToFarm(id: string, ownerId: string, data: Record<string, unknown>): 
     userPinHash: typeof data.userPinHash === 'string' ? data.userPinHash : '',
     userPinSalt: typeof data.userPinSalt === 'string' ? data.userPinSalt : '',
     userPinResetAtMillis: Number(data.userPinResetAtMillis ?? 0),
+    googleSheetWebhookUrl:
+      typeof data.googleSheetWebhookUrl === 'string' ? data.googleSheetWebhookUrl : '',
     createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
     updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
   };
@@ -1094,26 +1127,56 @@ export async function syncWithCloud(
         // Push any offline PENDING user entries that haven't been synced to the invited farm yet
         const targetFarm = invitedFarms[0];
         const remoteEntryIds = new Set(mergedEntries.map((e) => e.id));
+        const sharedAllowed = Array.from(
+          new Set([...targetFarm.caretakerEmails, cleanEmail]),
+        ).slice(0, 10);
         for (const le of localData.entries) {
           if (
             !remoteEntryIds.has(le.id) &&
             le.approvalStatus === ApprovalStatus.PENDING &&
             (!le.createdByUid || le.createdByUid === userId)
           ) {
+            const now = Date.now();
             const adoptedEntry: LedgerEntry = {
               ...le,
               farmId: targetFarm.id,
               createdByUid: userId,
               adminNote: '',
-              allowedEmails: Array.from(
-                new Set([...targetFarm.caretakerEmails, cleanEmail]),
-              ).slice(0, 10),
-              updatedAtMillis: Date.now(),
+              allowedEmails: sharedAllowed,
+              updatedAtMillis: now,
             };
             try {
-              await saveEntryRemote(ownerId, adoptedEntry, { isCaretakerAction: true });
+              await saveEntryRemote(ownerId, adoptedEntry, {
+                isCaretakerAction: true,
+                isNew: true,
+              });
               mergedEntries.push(adoptedEntry);
               uploadedCount++;
+
+              const adoptedNotif: FarmNotification = {
+                id: `notif_adopt_${le.id}`.slice(0, 128),
+                farmId: targetFarm.id,
+                entryId: adoptedEntry.id,
+                entryTitle: adoptedEntry.title,
+                entryAmount: adoptedEntry.amount,
+                type: NotificationType.NEW_ENTRY,
+                message:
+                  adoptedEntry.amount > 0
+                    ? `PKR ${adoptedEntry.amount.toLocaleString()}${adoptedEntry.note ? ` · ${adoptedEntry.note}` : ''}`
+                    : adoptedEntry.note,
+                recipientRole: 'ADMIN',
+                actorRole: 'USER',
+                isRead: false,
+                allowedEmails: sharedAllowed,
+                createdAtMillis: now,
+                updatedAtMillis: now,
+              };
+              try {
+                await saveNotificationRemote(ownerId, adoptedNotif, { isNew: true });
+                mergedNotifications.push(adoptedNotif);
+              } catch (notifErr) {
+                console.warn('Could not upload adopted entry notification:', notifErr);
+              }
             } catch (err) {
               console.warn('Could not upload local pending user entry:', err);
             }
@@ -1138,6 +1201,25 @@ export async function syncWithCloud(
             mergedPhotos.push(...pSnap.docs.map((d) => docToFlockPhoto(d.id, farm.id, d.data())));
           } catch (err) {
             console.warn('Could not sync invited flockPhotos:', err);
+          }
+        }
+        const remotePhotoIds = new Set(mergedPhotos.map((p) => p.id));
+        const localOfflinePhotos = loadFlockPhotos();
+        for (const lp of localOfflinePhotos) {
+          if (!remotePhotoIds.has(lp.id) && (!lp.createdByUid || lp.createdByUid === userId)) {
+            const adoptedPhoto: FlockPhoto = {
+              ...lp,
+              farmId: targetFarm.id,
+              createdByUid: userId,
+              allowedEmails: sharedAllowed,
+              updatedAtMillis: Date.now(),
+            };
+            try {
+              await saveFlockPhotoRemote(ownerId, adoptedPhoto, { isNew: true });
+              mergedPhotos.push(adoptedPhoto);
+            } catch (photoErr) {
+              console.warn('Could not upload local offline flockPhoto:', photoErr);
+            }
           }
         }
         const sortedPhotos = mergedPhotos.sort((a, b) => b.createdAtMillis - a.createdAtMillis);

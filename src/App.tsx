@@ -123,7 +123,7 @@ const AppContent: React.FC = () => {
     );
   }
 
-  if (!firebaseUser && !prefs.offlineContinueEnabled) {
+  if ((!firebaseUser || !firebaseUser.emailVerified) && !prefs.offlineContinueEnabled) {
     return <GoogleSignInScreen />;
   }
 

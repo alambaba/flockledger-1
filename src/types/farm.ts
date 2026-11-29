@@ -95,6 +95,7 @@ export interface Farm {
   userPinHash?: string;
   userPinSalt?: string;
   userPinResetAtMillis?: number;
+  googleSheetWebhookUrl?: string;
   createdAtMillis: number;
   updatedAtMillis: number;
 }

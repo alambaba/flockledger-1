@@ -375,6 +375,24 @@ export interface AppStrings {
   resetDashboardBg: string;
   dashboardBgSavedMsg: string;
   dashboardBgResetMsg: string;
+  offlineNotSyncedUserWarning: string;
+  offlineNotSyncedAdminWarning: string;
+  signInAndSyncNowAction: string;
+  offlinePinSyncWarning: string;
+  googleSheetConnectedBadge: string;
+  googleSheetMissingBadge: string;
+  googleSheetMissingToast: string;
+  googleSheetSetupHint: string;
+  emailLoginHeading: string;
+  emailInputLabel: string;
+  passwordInputLabel: string;
+  signInWithEmailAction: string;
+  forgotPasswordAction: string;
+  passwordResetSentMsg: string;
+  emailVerificationNeededMsg: string;
+  resendVerificationAction: string;
+  verificationEmailSentMsg: string;
+  refreshVerificationAction: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -757,6 +775,29 @@ export const sindhiStrings: AppStrings = {
   resetDashboardBg: 'اصل تصوير',
   dashboardBgSavedMsg: 'ڊيش بورڊ جو بيڪ گرائونڊ تبديل ٿي ويو',
   dashboardBgResetMsg: 'ڊيش بورڊ جي اصل تصوير بحال ٿي وئي',
+  offlineNotSyncedUserWarning:
+    'خبردار: توھان ھن وقت آف لائن آھيو — توھان جون داخلائون ايڊمن تائين نہ پيون وڃن! ايڊمن سان ڊيٽا سنڪ ڪرڻ لاءِ Google اي ميل سان سائن ان ڪريو.',
+  offlineNotSyncedAdminWarning:
+    'توھان آف لائن آھيو — يوزر جون داخلائون ڏسڻ ۽ ڪلائوڊ سنڪ لاءِ Google سان سائن ان ڪريو.',
+  signInAndSyncNowAction: 'Google سان سائن ان ۽ سنڪ ڪريو',
+  offlinePinSyncWarning:
+    'خبردار: ايڊمن سان ڊيٽا سنڪ رکڻ لاءِ مٿي "Google سان سائن ان ڪريو" دٻايو. بغير سائن ان جي داخلائون صرف ھن فون ۾ رھنديون.',
+  googleSheetConnectedBadge: 'گوگل شيٽ سنڪ آن آھي (فوري سيو)',
+  googleSheetMissingBadge: 'گوگل شيٽ URL لڳل ناھي',
+  googleSheetMissingToast: 'مھرباني ڪري بيڪ اپ سيٽنگ ۾ Google Sheet Apps Script URL لڳايو.',
+  googleSheetSetupHint:
+    'مٿي اسڪرپٽ ڪاپي ڪري پنھنجي Google Sheet (Extensions > Apps Script > Deploy as Web App) ۾ لڳايو ۽ Web App (/exec) لنڪ ھتي محفوظ ڪريو تہ ھر اينٽري پاڻمرادو شيٽ ۾ اسٽور ٿيندي.',
+  emailLoginHeading: 'اي ميل ۽ پاسورڊ سان لاگن',
+  emailInputLabel: 'اي ميل',
+  passwordInputLabel: 'پاسورڊ',
+  signInWithEmailAction: 'پاسورڊ سان لاگن ڪريو',
+  forgotPasswordAction: 'پاسورڊ وسري ويو؟ ريسيٽ لنڪ موڪليو',
+  passwordResetSentMsg: 'پاسورڊ ريسيٽ لنڪ توھان جي اي ميل تي موڪلي وئي آھي.',
+  emailVerificationNeededMsg:
+    'توهان جي اي ميل اڃا تصديق (Verify) نه ٿي آهي. مھرباني ڪري پنھنجي انباڪس ۾ آيل تصديقي لنڪ تي ڪلڪ ڪريو ۽ پوءِ ريفريش دٻايو.',
+  resendVerificationAction: 'تصديقي لنڪ ٻيهر موڪليو',
+  verificationEmailSentMsg: 'تصديقي لنڪ اي ميل تي موڪلي وئي — تصديق بعد ريفريش دٻايو.',
+  refreshVerificationAction: 'تصديق ٿي وئي — ريفريش ڪريو',
 };
 
 export const englishStrings: AppStrings = {
@@ -1139,6 +1180,29 @@ export const englishStrings: AppStrings = {
   resetDashboardBg: 'Default',
   dashboardBgSavedMsg: 'Dashboard background updated',
   dashboardBgResetMsg: 'Default dashboard background restored',
+  offlineNotSyncedUserWarning:
+    'Offline Mode: Your entries are staying on this phone only and are NOT reaching Admin! Sign in with Google to sync with Admin.',
+  offlineNotSyncedAdminWarning:
+    'Offline Mode: Sign in with Google to receive User entries and sync across devices.',
+  signInAndSyncNowAction: 'Sign in with Google & Sync Now',
+  offlinePinSyncWarning:
+    'To sync data with Admin from another city, tap "Continue with Google" above first. Without Google sign-in, entries stay local only.',
+  googleSheetConnectedBadge: 'Google Sheet Live Sync Active',
+  googleSheetMissingBadge: 'Google Sheet URL Not Set',
+  googleSheetMissingToast: 'Please paste your Google Apps Script Web App URL in Backup Settings.',
+  googleSheetSetupHint:
+    'Copy the script above, open your Google Sheet (Extensions > Apps Script > Deploy as Web App), and paste the /exec URL here so every entry saves automatically.',
+  emailLoginHeading: 'Sign in with Email & Password',
+  emailInputLabel: 'Email',
+  passwordInputLabel: 'Password',
+  signInWithEmailAction: 'Login with Password',
+  forgotPasswordAction: 'Forgot Password? Send Reset Email',
+  passwordResetSentMsg: 'Password reset link sent to your email.',
+  emailVerificationNeededMsg:
+    'Your email address is not verified yet. Please open the verification link sent to your inbox, then tap Refresh.',
+  resendVerificationAction: 'Resend Verification Email',
+  verificationEmailSentMsg: 'Verification email sent — check your inbox then tap Refresh.',
+  refreshVerificationAction: 'I Verified — Refresh',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

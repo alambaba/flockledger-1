@@ -28,7 +28,7 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isVerifiedUser() && authEmail() == 'alamnizamani@gmail.com';
+      return isVerifiedUser() && authEmail() in ['alamnizamani@gmail.com', 'flockledger1@gmail.com'];
     }
 
     function isValidId(id) {
@@ -101,7 +101,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
-          'userPinHash', 'userPinSalt', 'userPinResetAtMillis',
+          'userPinHash', 'userPinSalt', 'userPinResetAtMillis', 'googleSheetWebhookUrl',
           'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
         ])
         && isValidString(data.name, 1, 80)
@@ -114,6 +114,7 @@ service cloud.firestore {
         && (!('userPinHash' in data) || isValidString(data.userPinHash, 0, 128))
         && (!('userPinSalt' in data) || isValidString(data.userPinSalt, 0, 128))
         && (!('userPinResetAtMillis' in data) || (data.userPinResetAtMillis is int && data.userPinResetAtMillis >= 0))
+        && (!('googleSheetWebhookUrl' in data) || isValidString(data.googleSheetWebhookUrl, 0, 500))
         && data.createdAtMillis is int
         && data.createdAtMillis >= 0
         && data.updatedAtMillis is int
@@ -315,7 +316,7 @@ service cloud.firestore {
               (isVerifiedOwner(userId) || isBootstrappedAdmin())
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
-                'userPinHash', 'userPinSalt', 'userPinResetAtMillis',
+                'userPinHash', 'userPinSalt', 'userPinResetAtMillis', 'googleSheetWebhookUrl',
                 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
               ])
             )
@@ -337,7 +338,10 @@ service cloud.firestore {
           allow get: if isValidId(farmId) && isValidId(entryId) && (
             isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
+            || (isVerifiedUser() && (
+              (resource == null && isFarmCaretaker(userId, farmId))
+              || (resource != null && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
+            ))
           );
           allow list: if isOwner(userId)
             || isBootstrappedAdmin()
@@ -393,7 +397,10 @@ service cloud.firestore {
           allow get: if isValidId(farmId) && isValidId(commentId) && (
             isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
+            || (isVerifiedUser() && (
+              (resource == null && isFarmCaretaker(userId, farmId))
+              || (resource != null && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
+            ))
           );
           allow list: if isOwner(userId)
             || isBootstrappedAdmin()
@@ -426,7 +433,10 @@ service cloud.firestore {
           allow get: if isValidId(farmId) && isValidId(notificationId) && (
             isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
+            || (isVerifiedUser() && (
+              (resource == null && isFarmCaretaker(userId, farmId))
+              || (resource != null && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
+            ))
           );
           allow list: if isOwner(userId)
             || isBootstrappedAdmin()
@@ -469,7 +479,10 @@ service cloud.firestore {
           allow get: if isValidId(farmId) && isValidId(photoId) && (
             isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
+            || (isVerifiedUser() && (
+              (resource == null && isFarmCaretaker(userId, farmId))
+              || (resource != null && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
+            ))
           );
           allow list: if isOwner(userId)
             || isBootstrappedAdmin()

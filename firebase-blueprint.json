@@ -77,6 +77,11 @@
           "type": "integer",
           "description": "Epoch milliseconds when admin last reset the Manager/User PIN"
         },
+        "googleSheetWebhookUrl": {
+          "type": "string",
+          "description": "Optional Google Apps Script Web App URL for live Google Sheets backup sync",
+          "maxLength": 500
+        },
         "createdAtMillis": {
           "type": "integer",
           "description": "Client creation epoch milliseconds"

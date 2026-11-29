@@ -57,12 +57,15 @@ function doPost(e) {
       "Note",
       "Payment Method",
       "Logged By",
-      "Has Receipt"
+      "Has Receipt",
+      "Approval Status"
     ];
 
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(headers);
       sheet.setFrozenRows(1);
+    } else {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     }
 
     const farmId = String(data.farmId || "");
@@ -84,7 +87,8 @@ function doPost(e) {
         entry.note || "",
         entry.paymentMethod || "CASH",
         entry.loggedBy || "",
-        entry.hasReceipt ? "YES" : "NO"
+        entry.hasReceipt ? "YES" : "NO",
+        entry.approvalStatus || "APPROVED"
       ];
     });
 
@@ -221,6 +225,7 @@ export function buildBackupJson(
       paymentMethod: entry.paymentMethod,
       loggedBy: entry.createdByName,
       hasReceipt: Boolean(entry.receiptBase64),
+      approvalStatus: entry.approvalStatus,
     })),
   };
 }
@@ -341,6 +346,7 @@ export function exportCsvFile(farm: Farm, entries: LedgerEntry[]): void {
     'Payment_Method',
     'Logged_By',
     'Has_Receipt',
+    'Approval_Status',
   ];
   const rows: XlsxCellValue[][] = entries.map((e) => [
     e.id,
@@ -355,6 +361,7 @@ export function exportCsvFile(farm: Farm, entries: LedgerEntry[]): void {
     e.paymentMethod,
     e.createdByName,
     e.receiptBase64 ? 'YES' : 'NO',
+    e.approvalStatus,
   ]);
   const blob = buildXlsxBlob(farm.name || 'FlockLedger', [headers, ...rows]);
   triggerDownload(

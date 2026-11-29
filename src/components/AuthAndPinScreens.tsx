@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import {
+  AlertCircle,
   Eye,
   EyeOff,
   Globe,
   KeyRound,
   Lock,
+  Mail,
   Moon,
+  RefreshCw,
   ShieldCheck,
   Sun,
   UserCheck,
@@ -16,16 +19,25 @@ export const GoogleSignInScreen: React.FC = () => {
   const {
     s,
     prefs,
+    firebaseUser,
     needsUserPinCreation,
     toggleLanguage,
     toggleTheme,
     signInWithGoogle,
+    signInWithEmailPassword,
+    sendPasswordReset,
+    resendVerificationEmail,
+    refreshAuthUser,
+    signOutGoogle,
     continueOffline,
     unlockWithPin,
     isSigningIn,
     authError,
   } = useFlock();
 
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [showPinForm, setShowPinForm] = useState(false);
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
@@ -34,6 +46,12 @@ export const GoogleSignInScreen: React.FC = () => {
     setShowPinForm((v) => !v);
     setPinError(null);
     setPin('');
+  };
+
+  const handleEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSigningIn) return;
+    await signInWithEmailPassword(email, password);
   };
 
   const handlePinSubmit = async (e: React.FormEvent) => {
@@ -45,9 +63,11 @@ export const GoogleSignInScreen: React.FC = () => {
     }
   };
 
+  const needsEmailVerification = Boolean(firebaseUser && !firebaseUser.emailVerified);
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--bg)] text-[var(--ink)]">
-      <div className="w-full max-w-md rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-7 shadow-sm space-y-6">
+      <div className="w-full max-w-md rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-6 sm:p-7 shadow-sm space-y-5">
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -67,14 +87,14 @@ export const GoogleSignInScreen: React.FC = () => {
           </button>
         </div>
 
-        <div className="text-center space-y-3">
+        <div className="text-center space-y-2.5">
           <img
             src="/flock_icon_art.png"
             alt={s.appTitle}
-            className="w-20 h-20 mx-auto rounded-2xl object-cover border border-[var(--outline)] shadow-sm"
+            className="w-18 h-18 mx-auto rounded-2xl object-cover border border-[var(--outline)] shadow-sm"
           />
           <h1 className="text-2xl font-bold tracking-tight">{s.firebaseSignInTitle}</h1>
-          <p className="text-sm text-[var(--muted)] leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
             {s.firebaseSignInSubtitle}
           </p>
         </div>
@@ -85,71 +105,162 @@ export const GoogleSignInScreen: React.FC = () => {
           </div>
         )}
 
-        <div className="space-y-3">
-          <button
-            type="button"
-            disabled={isSigningIn}
-            onClick={signInWithGoogle}
-            className="w-full py-3.5 px-4 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-sm flex items-center justify-center gap-2.5 cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
-          >
-            <span>{isSigningIn ? s.signingInLabel : s.continueWithGoogleAction}</span>
-          </button>
+        {needsEmailVerification ? (
+          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
+            <div className="flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+              <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1 min-w-0">
+                <p className="font-bold break-all">{firebaseUser?.email}</p>
+                <p>{s.emailVerificationNeededMsg}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={refreshAuthUser}
+              className="w-full py-2.5 px-4 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer hover:opacity-95"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>{s.refreshVerificationAction}</span>
+            </button>
+            <button
+              type="button"
+              onClick={resendVerificationEmail}
+              className="w-full py-2.5 px-4 rounded-xl border border-[var(--outline)] bg-[var(--card)] font-semibold text-xs cursor-pointer hover:bg-[var(--card-hi)]"
+            >
+              {s.resendVerificationAction}
+            </button>
+            <button
+              type="button"
+              onClick={signOutGoogle}
+              className="w-full py-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+            >
+              {s.firebaseSignOutAction}
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <button
+              type="button"
+              disabled={isSigningIn}
+              onClick={signInWithGoogle}
+              className="w-full py-3.5 px-4 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-sm flex items-center justify-center gap-2.5 cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
+            >
+              <span>{isSigningIn ? s.signingInLabel : s.continueWithGoogleAction}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleEnterPinOption}
-            className="w-full py-3 px-4 rounded-2xl border border-[var(--emerald)]/50 bg-[var(--emerald-container)] text-[var(--on-emerald-container)] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer hover:opacity-95 transition"
-          >
-            <KeyRound className="w-4 h-4" />
-            <span>{s.enterPinLoginAction}</span>
-          </button>
-
-          {showPinForm && (
             <form
-              onSubmit={handlePinSubmit}
+              onSubmit={handleEmailSubmit}
               className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2.5"
             >
-              {needsUserPinCreation && (
-                <p className="text-[11px] text-[var(--muted)] text-center leading-relaxed">
-                  {s.userCreatePinPrompt}
-                </p>
-              )}
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
+                <Mail className="w-3.5 h-3.5 text-[var(--emerald)]" />
+                <span>{s.emailLoginHeading}</span>
+              </div>
               <input
-                type="password"
-                inputMode="numeric"
-                maxLength={8}
-                autoFocus
-                value={pin}
-                onChange={(e) => {
-                  setPin(e.target.value.replace(/\D/g, ''));
-                  setPinError(null);
-                }}
-                placeholder={s.enterPinHint}
-                className="w-full px-3.5 py-2.5 text-center rounded-xl border border-[var(--outline)] bg-[var(--card)] text-base tracking-[0.35em] tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="flockledger1@gmail.com"
+                autoComplete="email"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
                 required
               />
-              {pinError && (
-                <p className="text-xs text-red-600 dark:text-red-400 text-center font-medium">
-                  {pinError}
-                </p>
-              )}
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={s.passwordInputLabel}
+                  autoComplete="current-password"
+                  className="w-full px-3.5 py-2.5 pe-10 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute inset-y-0 end-2.5 flex items-center text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-xs cursor-pointer hover:opacity-95 transition"
+                disabled={isSigningIn}
+                className="w-full py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-xs cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
               >
-                {s.unlockAction}
+                {isSigningIn ? s.signingInLabel : s.signInWithEmailAction}
+              </button>
+              <button
+                type="button"
+                disabled={!email.trim() || isSigningIn}
+                onClick={() => void sendPasswordReset(email)}
+                className="w-full py-1 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--emerald)] disabled:opacity-50 cursor-pointer"
+              >
+                {s.forgotPasswordAction}
               </button>
             </form>
-          )}
 
-          <button
-            type="button"
-            onClick={continueOffline}
-            className="w-full py-3 px-4 rounded-2xl border border-[var(--outline)] bg-[var(--surface)] text-[var(--ink)] font-semibold text-sm cursor-pointer hover:bg-[var(--card-hi)] transition"
-          >
-            {s.continueOfflineAction}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={handleEnterPinOption}
+              className="w-full py-3 px-4 rounded-2xl border border-[var(--emerald)]/50 bg-[var(--emerald-container)] text-[var(--on-emerald-container)] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer hover:opacity-95 transition"
+            >
+              <KeyRound className="w-4 h-4" />
+              <span>{s.enterPinLoginAction}</span>
+            </button>
+
+            {showPinForm && (
+              <form
+                onSubmit={handlePinSubmit}
+                className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2.5"
+              >
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-start gap-2 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <span>{s.offlinePinSyncWarning}</span>
+                </div>
+                {needsUserPinCreation && (
+                  <p className="text-[11px] text-[var(--muted)] text-center leading-relaxed">
+                    {s.userCreatePinPrompt}
+                  </p>
+                )}
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={8}
+                  autoFocus
+                  value={pin}
+                  onChange={(e) => {
+                    setPin(e.target.value.replace(/\D/g, ''));
+                    setPinError(null);
+                  }}
+                  placeholder={s.enterPinHint}
+                  className="w-full px-3.5 py-2.5 text-center rounded-xl border border-[var(--outline)] bg-[var(--card)] text-base tracking-[0.35em] tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+                  required
+                />
+                {pinError && (
+                  <p className="text-xs text-red-600 dark:text-red-400 text-center font-medium">
+                    {pinError}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-xs cursor-pointer hover:opacity-95 transition"
+                >
+                  {s.unlockAction}
+                </button>
+              </form>
+            )}
+
+            <button
+              type="button"
+              onClick={continueOffline}
+              className="w-full py-3 px-4 rounded-2xl border border-[var(--outline)] bg-[var(--surface)] text-[var(--ink)] font-semibold text-sm cursor-pointer hover:bg-[var(--card-hi)] transition"
+            >
+              {s.continueOfflineAction}
+            </button>
+          </div>
+        )}
 
         <p className="text-xs text-center text-[var(--muted)] leading-relaxed">
           {s.offlineModeSubtitle}

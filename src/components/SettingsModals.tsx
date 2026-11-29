@@ -233,6 +233,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
   const {
     s,
     prefs,
+    activeFarm,
     saveBackupConfig,
     triggerManualBackup,
     exportCsv,
@@ -242,7 +243,9 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
     showToast,
   } = useFlock();
 
-  const [sheetUrl, setSheetUrl] = useState(prefs.googleSheetWebhookUrl);
+  const [sheetUrl, setSheetUrl] = useState(
+    prefs.googleSheetWebhookUrl || activeFarm.googleSheetWebhookUrl || '',
+  );
   const [siaUrl, setSiaUrl] = useState(prefs.siaEndpointUrl);
   const [siaBucket, setSiaBucket] = useState(prefs.siaBucket);
   const [siaToken, setSiaToken] = useState(prefs.siaAuthToken);
@@ -337,10 +340,21 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
       </div>
 
       <form onSubmit={handleSave} className="space-y-3 border-t border-[var(--outline)] pt-4">
-        <div className="space-y-1">
-          <label className="block text-xs font-semibold text-[var(--muted)]">
-            {s.googleSheetUrlLabel}
-          </label>
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="block text-xs font-semibold text-[var(--muted)]">
+              {s.googleSheetUrlLabel}
+            </label>
+            <span
+              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold ${
+                sheetUrl.trim()
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+              }`}
+            >
+              {sheetUrl.trim() ? s.googleSheetConnectedBadge : s.googleSheetMissingBadge}
+            </span>
+          </div>
           <input
             type="url"
             value={sheetUrl}
@@ -356,6 +370,9 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
             <Copy className="w-3.5 h-3.5" />
             {s.copyAppsScript}
           </button>
+          <p className="text-[11px] text-[var(--muted)] leading-relaxed">
+            {s.googleSheetSetupHint}
+          </p>
         </div>
 
         <div className="space-y-1">
