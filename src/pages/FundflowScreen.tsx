@@ -57,6 +57,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
 }) => {
   const {
     s,
+    firebaseUser,
     isAdmin,
     isInvitedUserOnly,
     activeFarm,
@@ -68,6 +69,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
     setActiveRoute,
     markNotificationRead,
     restoreSafetyJson,
+    signInWithGoogle,
   } = useFlock();
 
   const restoreInputRef = useRef<HTMLInputElement>(null);
@@ -106,7 +108,20 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
           {isInvitedUserOnly && (
             <p className="text-xs font-semibold text-[var(--emerald)]">
               {s.userAccountInvitedNotice}
+              {firebaseUser?.email ? ` (${firebaseUser.email})` : ''}
             </p>
+          )}
+          {!firebaseUser && (
+            <div className="pt-1 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--outline)] bg-[var(--surface)] px-3.5 py-2.5">
+              <p className="text-xs text-[var(--muted)]">{s.userSignInEmailToSyncPrompt}</p>
+              <button
+                type="button"
+                onClick={signInWithGoogle}
+                className="px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer hover:opacity-95 shrink-0"
+              >
+                {s.signInCloudAction}
+              </button>
+            </div>
           )}
         </div>
 

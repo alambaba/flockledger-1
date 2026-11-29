@@ -706,6 +706,30 @@ function docToNotification(
   };
 }
 
+export function subscribeToInvitedFarmAccess(
+  userEmail: string,
+  onLinked: (ownerId: string) => void,
+): Unsubscribe {
+  const cleanEmail = userEmail.trim().toLowerCase();
+  if (!cleanEmail) return () => {};
+  const q = query(collection(db, 'farmAccess'), where('userEmail', '==', cleanEmail));
+  return onSnapshot(
+    q,
+    (snap) => {
+      for (const d of snap.docs) {
+        const ownerId = String(d.data().ownerId ?? '').trim();
+        if (ownerId) {
+          onLinked(ownerId);
+          return;
+        }
+      }
+    },
+    (err) => {
+      console.warn('Invited farmAccess watch error:', err);
+    },
+  );
+}
+
 export function subscribeToFarms(
   ownerId: string,
   viewerEmail: string | null,
@@ -999,11 +1023,31 @@ export async function syncWithCloud(
       (e) => e.farmId === farm.id && !deletedIdSet.has(e.id),
     );
 
-    for (const re of remoteEntries) mergedEntriesMap.set(re.id, re);
+    const hasSameAllowedEmails = (list: string[] | undefined): boolean => {
+      const a = list ?? [];
+      if (a.length !== farm.caretakerEmails.length) return false;
+      const setA = new Set(a);
+      return farm.caretakerEmails.every((email) => setA.has(email));
+    };
+
+    for (const re of remoteEntries) {
+      if (!hasSameAllowedEmails(re.allowedEmails) && !localFarmEntries.some((le) => le.id === re.id && le.updatedAtMillis > re.updatedAtMillis)) {
+        const syncedRemote: LedgerEntry = {
+          ...re,
+          allowedEmails: farm.caretakerEmails,
+          updatedAtMillis: Date.now(),
+        };
+        await saveEntryRemote(userId, syncedRemote);
+        mergedEntriesMap.set(re.id, syncedRemote);
+        uploadedCount++;
+      } else {
+        mergedEntriesMap.set(re.id, re);
+      }
+    }
     for (const le of localFarmEntries) {
       const re = remoteEntryMap.get(le.id);
       const syncedEntry = { ...le, allowedEmails: farm.caretakerEmails };
-      if (!re || le.updatedAtMillis > re.updatedAtMillis) {
+      if (!re || le.updatedAtMillis > re.updatedAtMillis || !hasSameAllowedEmails(re.allowedEmails)) {
         await saveEntryRemote(userId, syncedEntry);
         mergedEntriesMap.set(le.id, syncedEntry);
         uploadedCount++;
@@ -1027,11 +1071,24 @@ export async function syncWithCloud(
     const remoteCommentMap = new Map(remoteComments.map((c) => [c.id, c]));
     const localFarmComments = localData.comments.filter((c) => c.farmId === farm.id);
 
-    for (const rc of remoteComments) mergedCommentsMap.set(rc.id, rc);
+    for (const rc of remoteComments) {
+      if (!hasSameAllowedEmails(rc.allowedEmails) && !localFarmComments.some((lc) => lc.id === rc.id && lc.updatedAtMillis > rc.updatedAtMillis)) {
+        const syncedRemote: ReportComment = {
+          ...rc,
+          allowedEmails: farm.caretakerEmails,
+          updatedAtMillis: Date.now(),
+        };
+        await saveCommentRemote(userId, syncedRemote);
+        mergedCommentsMap.set(rc.id, syncedRemote);
+        uploadedCount++;
+      } else {
+        mergedCommentsMap.set(rc.id, rc);
+      }
+    }
     for (const lc of localFarmComments) {
       const rc = remoteCommentMap.get(lc.id);
       const syncedComment = { ...lc, allowedEmails: farm.caretakerEmails };
-      if (!rc || lc.updatedAtMillis > rc.updatedAtMillis) {
+      if (!rc || lc.updatedAtMillis > rc.updatedAtMillis || !hasSameAllowedEmails(rc.allowedEmails)) {
         await saveCommentRemote(userId, syncedComment);
         mergedCommentsMap.set(lc.id, syncedComment);
         uploadedCount++;
@@ -1055,11 +1112,24 @@ export async function syncWithCloud(
     const remoteNotifMap = new Map(remoteNotifications.map((n) => [n.id, n]));
     const localFarmNotifs = (localData.notifications ?? []).filter((n) => n.farmId === farm.id);
 
-    for (const rn of remoteNotifications) mergedNotificationsMap.set(rn.id, rn);
+    for (const rn of remoteNotifications) {
+      if (!hasSameAllowedEmails(rn.allowedEmails) && !localFarmNotifs.some((ln) => ln.id === rn.id && ln.updatedAtMillis > rn.updatedAtMillis)) {
+        const syncedRemote: FarmNotification = {
+          ...rn,
+          allowedEmails: farm.caretakerEmails,
+          updatedAtMillis: Date.now(),
+        };
+        await saveNotificationRemote(userId, syncedRemote);
+        mergedNotificationsMap.set(rn.id, syncedRemote);
+        uploadedCount++;
+      } else {
+        mergedNotificationsMap.set(rn.id, rn);
+      }
+    }
     for (const ln of localFarmNotifs) {
       const rn = remoteNotifMap.get(ln.id);
       const syncedNotif = { ...ln, allowedEmails: farm.caretakerEmails };
-      if (!rn || ln.updatedAtMillis > rn.updatedAtMillis) {
+      if (!rn || ln.updatedAtMillis > rn.updatedAtMillis || !hasSameAllowedEmails(rn.allowedEmails)) {
         await saveNotificationRemote(userId, syncedNotif);
         mergedNotificationsMap.set(ln.id, syncedNotif);
         uploadedCount++;

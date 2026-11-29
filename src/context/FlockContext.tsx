@@ -37,6 +37,7 @@ import {
   subscribeToFarmEntries,
   subscribeToFarmNotifications,
   subscribeToFarms,
+  subscribeToInvitedFarmAccess,
   syncWithCloud,
 } from '../services/storage';
 import {
@@ -383,6 +384,35 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setUnlockedRole(null);
     }
   }, [isInvitedUserOnly, unlockedRole, activeFarm.userPinHash]);
+
+  // Auto-discover invitation in real time if Admin adds this User's email while User is signed in
+  useEffect(() => {
+    if (!authReady || !firebaseUser || invitedFarmOwnerId || isConfirmedAdminAccount) return;
+    const cleanEmail = (firebaseUser.email ?? '').trim().toLowerCase();
+    if (!cleanEmail) return;
+    const unsubAccess = subscribeToInvitedFarmAccess(cleanEmail, async (ownerId) => {
+      if (ownerId === firebaseUser.uid) return;
+      try {
+        const currentLocal = loadLocalStore();
+        const { merged, invitedFarmOwnerId: foreignOwner } = await syncWithCloud(
+          firebaseUser.uid,
+          firebaseUser.email,
+          currentLocal,
+        );
+        if (foreignOwner) {
+          setStore(merged);
+          setInvitedFarmOwnerId(foreignOwner);
+          setAuthenticatedAsAdmin(false);
+          setMustChangeUserPin(false);
+          setUnlockedRole(null);
+          setActiveRouteState('fundflow');
+        }
+      } catch (err) {
+        console.warn('Auto-link invited farm failed:', err);
+      }
+    });
+    return () => unsubAccess();
+  }, [authReady, firebaseUser, invitedFarmOwnerId, isConfirmedAdminAccount]);
 
   // Live Firestore subscriptions when authenticated
   useEffect(() => {
@@ -1090,6 +1120,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               updatedAtMillis: now,
             });
           }
+          const farmCommentsToSync = store.comments.filter((c) => c.farmId === farmId);
+          for (const c of farmCommentsToSync) {
+            await saveCommentRemote(firebaseUser.uid, {
+              ...c,
+              allowedEmails: farmSnapshot.caretakerEmails,
+              updatedAtMillis: now,
+            });
+          }
           const farmNotifsToSync = (store.notifications ?? []).filter((n) => n.farmId === farmId);
           for (const n of farmNotifsToSync) {
             await saveNotificationRemote(firebaseUser.uid, {
@@ -1098,10 +1136,23 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               updatedAtMillis: now,
             });
           }
+          showToast(s.clientEmailSavedSyncMsg);
         }
+      } else if (normalizedEmails) {
+        showToast(s.clientEmailSavedSyncMsg);
       }
     },
-    [currentUserEmail, firebaseUser, isAdmin, store.entries, store.notifications, updateStore],
+    [
+      currentUserEmail,
+      firebaseUser,
+      isAdmin,
+      s.clientEmailSavedSyncMsg,
+      showToast,
+      store.comments,
+      store.entries,
+      store.notifications,
+      updateStore,
+    ],
   );
 
   const createFarm = useCallback(
@@ -1115,7 +1166,10 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         shepherds: [],
         initialFlockCount: Math.max(0, Math.round(initialFlockCount)),
         adminEmail: currentUserEmail,
-        caretakerEmails: [],
+        caretakerEmails: activeFarm.caretakerEmails ?? [],
+        userPinHash: '',
+        userPinSalt: '',
+        userPinResetAtMillis: 0,
         createdAtMillis: now,
         updatedAtMillis: now,
       };
@@ -1125,7 +1179,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         await saveFarmRemote(firebaseUser.uid, newFarm);
       }
     },
-    [currentUserEmail, firebaseUser, isAdmin, updatePrefs, updateStore],
+    [activeFarm.caretakerEmails, currentUserEmail, firebaseUser, isAdmin, updatePrefs, updateStore],
   );
 
   const addShepherd = useCallback(
@@ -1770,12 +1824,16 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             await saveFarmRemote(firebaseUser.uid, f);
           }
           for (const e of restoredEntries) {
+            const targetFarm = nextFarms.find((f) => f.id === e.farmId);
+            const mergedAllowed = Array.from(
+              new Set([...(e.allowedEmails ?? []), ...(targetFarm?.caretakerEmails ?? [])]),
+            ).slice(0, 10);
             await saveEntryRemote(firebaseUser.uid, {
               ...e,
               createdByUid: e.createdByUid ?? firebaseUser.uid,
               adminNote: e.adminNote ?? '',
               userReply: e.userReply ?? '',
-              allowedEmails: e.allowedEmails ?? [],
+              allowedEmails: mergedAllowed,
             });
           }
         }

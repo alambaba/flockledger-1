@@ -24,6 +24,7 @@ import {
   SlidersHorizontal,
   Stethoscope,
   Sun,
+  UserCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -411,6 +412,14 @@ const AppContent: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setShowFarmModal(true)}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                >
+                  <UserCheck className="w-4 h-4 text-[var(--emerald)]" />
+                  <span className="truncate">{s.clientUserEmailMenu}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setShowBudgetModal(true)}
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
                 >
@@ -576,6 +585,17 @@ const AppContent: React.FC = () => {
                     >
                       <Settings className="w-4 h-4" />
                       <span>{s.farmTeamMenu}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerOpen(false);
+                        setShowFarmModal(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
+                    >
+                      <UserCheck className="w-4 h-4 text-[var(--emerald)]" />
+                      <span className="truncate">{s.clientUserEmailMenu}</span>
                     </button>
                     <button
                       type="button"

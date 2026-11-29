@@ -36,8 +36,11 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
   const { s, farms, activeFarm, selectFarm, updateFarm, createFarm, resetUserPin } = useFlock();
   const [farmName, setFarmName] = useState(activeFarm.name);
   const [initialFlock, setInitialFlock] = useState(String(activeFarm.initialFlockCount));
-  const [caretakerEmailsText, setCaretakerEmailsText] = useState(
-    (activeFarm.caretakerEmails ?? []).join(', '),
+  const [clientUserEmail, setClientUserEmail] = useState(
+    activeFarm.caretakerEmails?.[0] ?? '',
+  );
+  const [extraEmailsText, setExtraEmailsText] = useState(
+    (activeFarm.caretakerEmails ?? []).slice(1).join(', '),
   );
   const [newFarmName, setNewFarmName] = useState('');
   const [newFarmFlock, setNewFarmFlock] = useState('0');
@@ -45,10 +48,15 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
 
   const handleSaveCurrent = async (e: React.FormEvent) => {
     e.preventDefault();
-    const emails = caretakerEmailsText
+    const extraEmails = extraEmailsText
       .split(/[\s,;]+/)
       .map((x) => x.trim().toLowerCase())
       .filter((x) => x.includes('@'));
+    const primaryClean = clientUserEmail.trim().toLowerCase();
+    const combined = primaryClean.includes('@')
+      ? [primaryClean, ...extraEmails]
+      : extraEmails;
+    const emails = Array.from(new Set(combined)).slice(0, 10);
     await updateFarm(activeFarm.id, farmName, parseInt(initialFlock || '0', 10) || 0, emails);
     onClose();
   };
@@ -78,7 +86,8 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
                   selectFarm(f.id);
                   setFarmName(f.name);
                   setInitialFlock(String(f.initialFlockCount));
-                  setCaretakerEmailsText((f.caretakerEmails ?? []).join(', '));
+                  setClientUserEmail(f.caretakerEmails?.[0] ?? '');
+                  setExtraEmailsText((f.caretakerEmails ?? []).slice(1).join(', '));
                 }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                   f.id === activeFarm.id
@@ -129,17 +138,38 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
           </div>
         )}
 
-        <div className="space-y-1">
-          <label className="block text-xs font-semibold text-[var(--muted)]">
-            {s.authorizedUsersLabel}
-          </label>
-          <input
-            type="text"
-            value={caretakerEmailsText}
-            onChange={(e) => setCaretakerEmailsText(e.target.value)}
-            placeholder={s.authorizedUsersHint}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
-          />
+        <div className="rounded-2xl border border-[var(--emerald)]/35 bg-[var(--emerald-container)]/35 p-3 space-y-2.5">
+          <div className="space-y-1">
+            <label className="block text-xs font-bold text-[var(--ink)]">
+              {s.clientUserAbdullahEmailLabel}
+            </label>
+            <input
+              type="email"
+              value={clientUserEmail}
+              onChange={(e) => setClientUserEmail(e.target.value)}
+              placeholder={s.clientUserAbdullahEmailHint}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-mono"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-[11px] font-semibold text-[var(--muted)]">
+              {s.extraAuthorizedEmailsLabel}
+            </label>
+            <input
+              type="text"
+              value={extraEmailsText}
+              onChange={(e) => setExtraEmailsText(e.target.value)}
+              placeholder={s.authorizedUsersHint}
+              className="w-full px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs"
+            />
+          </div>
+
+          {(activeFarm.caretakerEmails ?? []).length > 0 && (
+            <p className="text-[11px] font-semibold text-[var(--emerald)] break-all">
+              {s.clientEmailSyncedNotice} {(activeFarm.caretakerEmails ?? []).join(', ')}
+            </p>
+          )}
         </div>
 
         <button

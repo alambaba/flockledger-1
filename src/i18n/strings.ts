@@ -358,6 +358,13 @@ export interface AppStrings {
   userCreatePinPrompt: string;
   resetUserPinAction: string;
   userPinResetMsg: string;
+  clientUserEmailMenu: string;
+  clientUserAbdullahEmailLabel: string;
+  clientUserAbdullahEmailHint: string;
+  extraAuthorizedEmailsLabel: string;
+  clientEmailSyncedNotice: string;
+  clientEmailSavedSyncMsg: string;
+  userSignInEmailToSyncPrompt: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -722,6 +729,13 @@ export const sindhiStrings: AppStrings = {
   userCreatePinPrompt: 'پنھنجي مرضي جو نئون PIN ڪوڊ (گھٽ ۾ گھٽ 4 انگ) لکو',
   resetUserPinAction: 'يوزر PIN ريسيٽ ڪريو',
   userPinResetMsg: 'يوزر PIN ريسيٽ ٿي ويو! ھاڻي يوزر نئون PIN لڳائي سگھندو.',
+  clientUserEmailMenu: 'ڪلائنٽ يوزر (عبدالله) اي ميل',
+  clientUserAbdullahEmailLabel: 'ڪلائنٽ يوزر (عبدالله) Google اي ميل',
+  clientUserAbdullahEmailHint: 'مثال: abdullah@gmail.com',
+  extraAuthorizedEmailsLabel: 'ٻيون مجاز اي ميلز (اختياري)',
+  clientEmailSyncedNotice: 'سنڪ ٿيل ڪلائنٽ اي ميل:',
+  clientEmailSavedSyncMsg: 'عبدالله جي اي ميل محفوظ ٿي وئي ۽ سڄي ڊيٽا سنڪ لاءِ تيار آھي!',
+  userSignInEmailToSyncPrompt: 'ايڊمن سان سڄي ڊيٽا ھڪ جھڙي سنڪ رکڻ لاءِ Google اي ميل سان سائن ان ڪريو',
 };
 
 export const englishStrings: AppStrings = {
@@ -1086,6 +1100,13 @@ export const englishStrings: AppStrings = {
   userCreatePinPrompt: 'Enter any 4+ digit PIN of your choice to set your PIN',
   resetUserPinAction: 'Reset User PIN',
   userPinResetMsg: 'User PIN reset! The user can now enter a new PIN of their choice.',
+  clientUserEmailMenu: 'Client User (Abdullah) Email',
+  clientUserAbdullahEmailLabel: 'Client User (Abdullah) Google Email',
+  clientUserAbdullahEmailHint: 'e.g. abdullah@gmail.com',
+  extraAuthorizedEmailsLabel: 'Other Authorized User Emails (optional)',
+  clientEmailSyncedNotice: 'Synced with client user email:',
+  clientEmailSavedSyncMsg: 'Client user email saved & all farm records synced!',
+  userSignInEmailToSyncPrompt: 'Sign in with your Google email to keep your data synced with Admin',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {
