@@ -68,7 +68,17 @@ import {
   makeCleanId,
 } from '../utils/farmCalculations';
 
-export const USER_ALLOWED_ROUTES: AppRoute[] = ['fundflow', 'ledger', 'reports', 'counter'];
+export const USER_ALLOWED_ROUTES: AppRoute[] = [
+  'fundflow',
+  'ledger',
+  'trade',
+  'salaries',
+  'medical',
+  'budget',
+  'loans',
+  'reports',
+  'counter',
+];
 
 export interface EntryDraft {
   id?: string;

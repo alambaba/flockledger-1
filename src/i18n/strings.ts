@@ -366,6 +366,7 @@ export interface AppStrings {
   clientEmailSyncedNotice: string;
   clientEmailSavedSyncMsg: string;
   userSignInEmailToSyncPrompt: string;
+  userDashboardReadOnlyHint: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -738,6 +739,8 @@ export const sindhiStrings: AppStrings = {
   clientEmailSyncedNotice: 'سنڪ ٿيل ڪلائنٽ اي ميل:',
   clientEmailSavedSyncMsg: 'عبدالله جي اي ميل محفوظ ٿي وئي ۽ سڄي ڊيٽا سنڪ لاءِ تيار آھي!',
   userSignInEmailToSyncPrompt: 'ايڊمن سان سڄي ڊيٽا ھڪ جھڙي سنڪ رکڻ لاءِ Google اي ميل سان سائن ان ڪريو',
+  userDashboardReadOnlyHint:
+    'فقط ڏسڻ لاءِ (View Only) — توھان سڄو ڊيشبورڊ ۽ سڀ اينٽريون ڏسي سگھو ٿا، پر تبديلي يا خرچ جي منظوري صرف ايڊمن ڪري سگھي ٿو.',
 };
 
 export const englishStrings: AppStrings = {
@@ -1110,6 +1113,8 @@ export const englishStrings: AppStrings = {
   clientEmailSyncedNotice: 'Synced with client user email:',
   clientEmailSavedSyncMsg: 'Client user email saved & all farm records synced!',
   userSignInEmailToSyncPrompt: 'Sign in with your Google email to keep your data synced with Admin',
+  userDashboardReadOnlyHint:
+    'View-only dashboard — you can view all entries and accounts, while only Admin can approve expenses or edit records.',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {
