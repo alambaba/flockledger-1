@@ -14,6 +14,7 @@ import {
   parseEntryCategory,
   parsePaymentMethod,
 } from '../utils/farmCalculations';
+import { buildXlsxBlob, XlsxCellValue } from '../utils/xlsxExport';
 
 const SNAPSHOTS_KEY = 'flockledger_backup_snapshots_v1';
 
@@ -310,8 +311,12 @@ export async function performBackup(
   };
 }
 
-export function triggerDownload(filename: string, content: string, mimeType: string): void {
-  const blob = new Blob([content], { type: mimeType });
+export function triggerDownload(
+  filename: string,
+  content: string | Blob,
+  mimeType: string,
+): void {
+  const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -322,33 +327,40 @@ export function triggerDownload(filename: string, content: string, mimeType: str
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function csvEscape(raw: string): string {
-  return `"${raw.replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
-}
-
 export function exportCsvFile(farm: Farm, entries: LedgerEntry[]): void {
-  const header =
-    'ID,Date,Category,Sub_Category,Title,Amount_PKR,Sheep_Count,Shepherd,Note,Payment_Method,Logged_By,Has_Receipt';
-  const rows = entries.map((e) =>
-    [
-      csvEscape(e.id),
-      csvEscape(formatTimestampIso(e.entryDateMillis).slice(0, 16)),
-      csvEscape(e.category),
-      csvEscape(e.subCategory),
-      csvEscape(e.title),
-      String(e.amount),
-      String(e.livestockCount),
-      csvEscape(e.shepherdName),
-      csvEscape(e.note),
-      csvEscape(e.paymentMethod),
-      csvEscape(e.createdByName),
-      e.receiptBase64 ? 'YES' : 'NO',
-    ].join(','),
-  );
+  const headers: XlsxCellValue[] = [
+    'ID',
+    'Date',
+    'Category',
+    'Sub_Category',
+    'Title',
+    'Amount_PKR',
+    'Sheep_Count',
+    'Shepherd',
+    'Note',
+    'Payment_Method',
+    'Logged_By',
+    'Has_Receipt',
+  ];
+  const rows: XlsxCellValue[][] = entries.map((e) => [
+    e.id,
+    formatTimestampIso(e.entryDateMillis).slice(0, 16),
+    e.category,
+    e.subCategory,
+    e.title,
+    Number(e.amount || 0),
+    Number(e.livestockCount || 0),
+    e.shepherdName,
+    e.note,
+    e.paymentMethod,
+    e.createdByName,
+    e.receiptBase64 ? 'YES' : 'NO',
+  ]);
+  const blob = buildXlsxBlob(farm.name || 'FlockLedger', [headers, ...rows]);
   triggerDownload(
-    `flock_ledger_${farm.id.slice(0, 12)}.csv`,
-    `\uFEFF${[header, ...rows].join('\r\n')}`,
-    'text/csv;charset=utf-8;',
+    `flock_ledger_${farm.id.slice(0, 12)}.xlsx`,
+    blob,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   );
 }
 
