@@ -398,6 +398,13 @@ export interface AppStrings {
   refreshVerificationAction: string;
   emailAuthDisabledMsg: string;
   invalidEmailCredentialMsg: string;
+  googleLoginEasyHint: string;
+  emailLoginOptionalToggle: string;
+  installAndroidAppAction: string;
+  installAppGuideTitle: string;
+  installAppAndroidSteps: string;
+  installAppIOSSteps: string;
+  offlineBannerMsg: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -811,6 +818,16 @@ export const sindhiStrings: AppStrings = {
     'Firebase Console ۾ Email/Password لاگن آن ناهي (auth/operation-not-allowed). ايڊمن Firebase Console > Authentication > Sign-in method ۾ وڃي Email/Password کي Enable ڪري، يا مٿي "Google سان سائن ان ڪريو" بٽڻ استعمال ڪري.',
   invalidEmailCredentialMsg:
     'اي ميل يا پاسورڊ غلط آهي، يا هن اي ميل لاءِ اڃا پاسورڊ سيٽ نه ٿيو آهي (مثال: flockledger1@gmail.com جي اسپيلنگ چيڪ ڪريو).',
+  googleLoginEasyHint:
+    'ايڊمن ۽ يوزر (سنڀاليندڙ) ٻئي مٿي Google بٽڻ مان پنھنجي Gmail سان سڌو لاگن ڪريو — يوزر جي هر اينٽري ايڊمن وٽ پاڻمرادو پھچي ويندي.',
+  emailLoginOptionalToggle: 'اي ميل ۽ پاسورڊ سان لاگن (متبادل)',
+  installAndroidAppAction: 'اينڊرائڊ ايپ انسٽال ڪريو',
+  installAppGuideTitle: 'موبائيل تي ايپ انسٽال ڪريو',
+  installAppAndroidSteps:
+    '1. هيٺ موجود لنڪ Android Chrome برائوزر ۾ کوليو.\n2. مٿي ساڄي پاسي 3 نقطن (⋮) تي ڪلڪ ڪريو.\n3. "Install app" يا "Add to Home screen" چونڊيو — ايپ آئيڪن موبائيل اسڪرين تي اچي ويندو ۽ مڪمل ايپ وانگر هلندي.',
+  installAppIOSSteps:
+    '1. Safari برائوزر ۾ هيٺ Share بٽڻ تي ڪلڪ ڪريو.\n2. هيٺ اسڪرول ڪري "Add to Home Screen" دٻايو.',
+  offlineBannerMsg: 'آف لائن موڊ — محفوظ ٿيل ڊيٽا هلي رهي آهي',
 };
 
 export const englishStrings: AppStrings = {
@@ -1224,6 +1241,16 @@ export const englishStrings: AppStrings = {
     'Email/Password sign-in is disabled in Firebase Console (auth/operation-not-allowed). Enable Email/Password under Firebase Console > Authentication > Sign-in method, or use "Continue with Google" above.',
   invalidEmailCredentialMsg:
     'Incorrect email or password, or no password is set for this user (check spelling, e.g. flockledger1@gmail.com).',
+  googleLoginEasyHint:
+    'Both Admin and Caretaker sign in directly using the Google button above with their Gmail — all user entries sync straight to Admin.',
+  emailLoginOptionalToggle: 'Email & Password Login (Optional)',
+  installAndroidAppAction: 'Install Android App',
+  installAppGuideTitle: 'Install FlockLedger on Phone',
+  installAppAndroidSteps:
+    '1. Open the app in Android Chrome.\n2. Tap the 3-dot menu (⋮) in the top corner.\n3. Tap "Install app" or "Add to Home screen" — FlockLedger will install on your Android home screen like a native app.',
+  installAppIOSSteps:
+    '1. Tap the Share button in Safari.\n2. Scroll down and tap "Add to Home Screen".',
+  offlineBannerMsg: 'Offline Mode — Using cached data.',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

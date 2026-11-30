@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
+import { PWAInstallButton } from './PWAInstallControls';
 
 export const GoogleSignInScreen: React.FC = () => {
   const {
@@ -38,6 +39,7 @@ export const GoogleSignInScreen: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showEmailForm, setShowEmailForm] = useState(false);
   const [showPinForm, setShowPinForm] = useState(false);
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
@@ -143,63 +145,14 @@ export const GoogleSignInScreen: React.FC = () => {
               type="button"
               disabled={isSigningIn}
               onClick={signInWithGoogle}
-              className="w-full py-3.5 px-4 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-sm flex items-center justify-center gap-2.5 cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
+              className="w-full py-3.5 px-4 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-sm flex items-center justify-center gap-2.5 cursor-pointer hover:opacity-95 disabled:opacity-60 transition shadow-sm"
             >
               <span>{isSigningIn ? s.signingInLabel : s.continueWithGoogleAction}</span>
             </button>
 
-            <form
-              onSubmit={handleEmailSubmit}
-              className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2.5"
-            >
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-                <Mail className="w-3.5 h-3.5 text-[var(--emerald)]" />
-                <span>{s.emailLoginHeading}</span>
-              </div>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="flockledger1@gmail.com"
-                autoComplete="email"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
-                required
-              />
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={s.passwordInputLabel}
-                  autoComplete="current-password"
-                  className="w-full px-3.5 py-2.5 pe-10 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute inset-y-0 end-2.5 flex items-center text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
-                  aria-label="Toggle password visibility"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-              <button
-                type="submit"
-                disabled={isSigningIn}
-                className="w-full py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-xs cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
-              >
-                {isSigningIn ? s.signingInLabel : s.signInWithEmailAction}
-              </button>
-              <button
-                type="button"
-                disabled={!email.trim() || isSigningIn}
-                onClick={() => void sendPasswordReset(email)}
-                className="w-full py-1 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--emerald)] disabled:opacity-50 cursor-pointer"
-              >
-                {s.forgotPasswordAction}
-              </button>
-            </form>
+            <div className="rounded-2xl border border-[var(--emerald)]/30 bg-[var(--emerald-container)]/40 px-3.5 py-2.5 text-[11px] text-[var(--ink)] text-center leading-relaxed">
+              {s.googleLoginEasyHint}
+            </div>
 
             <button
               type="button"
@@ -259,6 +212,73 @@ export const GoogleSignInScreen: React.FC = () => {
             >
               {s.continueOfflineAction}
             </button>
+
+            <PWAInstallButton variant="full" />
+
+            <button
+              type="button"
+              onClick={() => setShowEmailForm((v) => !v)}
+              className="w-full py-2 px-3 rounded-xl border border-[var(--outline)] bg-transparent text-[var(--muted)] hover:text-[var(--ink)] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>{s.emailLoginOptionalToggle}</span>
+            </button>
+
+            {showEmailForm && (
+              <form
+                onSubmit={handleEmailSubmit}
+                className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2.5"
+              >
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
+                  <Mail className="w-3.5 h-3.5 text-[var(--emerald)]" />
+                  <span>{s.emailLoginHeading}</span>
+                </div>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="flockledger1@gmail.com"
+                  autoComplete="email"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+                  required
+                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={s.passwordInputLabel}
+                    autoComplete="current-password"
+                    className="w-full px-3.5 py-2.5 pe-10 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute inset-y-0 end-2.5 flex items-center text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isSigningIn}
+                  className="w-full py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-xs cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
+                >
+                  {isSigningIn ? s.signingInLabel : s.signInWithEmailAction}
+                </button>
+                <button
+                  type="button"
+                  disabled={!email.trim() || isSigningIn}
+                  onClick={() => void sendPasswordReset(email)}
+                  className="w-full py-1 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--emerald)] disabled:opacity-50 cursor-pointer"
+                >
+                  {s.forgotPasswordAction}
+                </button>
+              </form>
+            )}
+
           </div>
         )}
 

@@ -54,6 +54,7 @@ import {
   MonthlyBudgetDialog,
   StorageInfoDialog,
 } from './components/SettingsModals';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallControls';
 import { FlockProvider, USER_ALLOWED_ROUTES, useFlock } from './context/FlockContext';
 import { FundflowScreen } from './pages/FundflowScreen';
 import { ReportsScreen } from './pages/ReportsScreen';
@@ -285,6 +286,7 @@ const AppContent: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <PWAInstallButton variant="compact" />
             <button
               type="button"
               onClick={() => setShowNotificationsModal(true)}
@@ -477,6 +479,7 @@ const AppContent: React.FC = () => {
                 <span>{s.changeMyPinMenu}</span>
               </button>
             )}
+            <PWAInstallButton variant="menu" />
             <button
               type="button"
               onClick={() => setShowStorageModal(true)}
@@ -702,6 +705,7 @@ const AppContent: React.FC = () => {
                     <span>{s.changeMyPinMenu}</span>
                   </button>
                 )}
+                <PWAInstallButton variant="menu" onAfterTrigger={() => setDrawerOpen(false)} />
                 <button
                   type="button"
                   onClick={() => {
@@ -757,6 +761,8 @@ const AppContent: React.FC = () => {
             );
           })}
       </nav>
+
+      <OfflineIndicator />
 
       {/* Floating Quick-Add Button */}
       <button
