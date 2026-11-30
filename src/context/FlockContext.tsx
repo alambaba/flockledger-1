@@ -26,6 +26,7 @@ import {
   verifyPin,
 } from '../services/preferences';
 import {
+  BOOTSTRAPPED_ADMIN_EMAILS,
   createDefaultFarm,
   deleteCommentRemote,
   deleteEntryRemote,
@@ -35,6 +36,7 @@ import {
   loadLocalStore,
   loadSheepCounts,
   LocalStoreData,
+  PRIMARY_ADMIN_EMAIL,
   resetFarmUserPinRemote,
   saveCommentRemote,
   saveEntryRemote,
@@ -81,8 +83,6 @@ import {
   formatPKR,
   makeCleanId,
 } from '../utils/farmCalculations';
-
-const BOOTSTRAPPED_ADMIN_EMAILS = ['alamnizamani@gmail.com', 'flockledger1@gmail.com'];
 
 export const USER_ALLOWED_ROUTES: AppRoute[] = [
   'fundflow',
@@ -206,7 +206,7 @@ interface FlockContextValue {
     siaBucket: string,
     siaAuthToken: string,
     updateSourceUrl: string,
-  ) => void;
+  ) => Promise<void>;
   triggerManualBackup: () => Promise<void>;
   exportCsv: () => void;
   exportSafetyJson: () => void;
@@ -249,6 +249,10 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const seenNotifIdsRef = useRef<Set<string>>(new Set());
   const initializedNotifScopeRef = useRef<string>('');
   const sheetAutoSyncTimerRef = useRef<number | null>(null);
+  const sheetSyncPromiseRef = useRef<Promise<void>>(Promise.resolve());
+  const dirtyEntryIdsRef = useRef<Set<string>>(new Set());
+  const prefsRef = useRef<UserPreferences>(prefs);
+  prefsRef.current = prefs;
 
   const extractReadableError = useCallback((err: unknown): string => {
     const raw = err instanceof Error ? err.message : String(err);
@@ -415,11 +419,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
           const selectedId = hasSelected ? p.selectedFarmId : (merged.farms[0]?.id ?? p.selectedFarmId);
           const targetFarm = merged.farms.find((f) => f.id === selectedId) ?? merged.farms[0];
-          const syncedSheetUrl = (p.googleSheetWebhookUrl || targetFarm?.googleSheetWebhookUrl || '').trim();
+          const syncedSheetUrl = (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim();
           return {
             ...p,
             selectedFarmId: selectedId,
-            ...(syncedSheetUrl !== p.googleSheetWebhookUrl
+            ...(syncedSheetUrl && syncedSheetUrl !== p.googleSheetWebhookUrl
               ? { googleSheetWebhookUrl: syncedSheetUrl }
               : {}),
           };
@@ -477,10 +481,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [isInvitedUserOnly, unlockedRole, activeFarm.userPinHash]);
 
-  // Auto-discover invitation in real time if Admin adds this User's email while User is signed in
+  // Auto-discover invitation in real time if Admin adds this User's email (or co-admin farm links) while signed in
   useEffect(() => {
-    if (!authReady || !firebaseUser || invitedFarmOwnerId || isConfirmedAdminAccount) return;
-    const cleanEmail = (firebaseUser.email ?? '').trim().toLowerCase();
+    const cleanEmail = (firebaseUser?.email ?? '').trim().toLowerCase();
+    const isCoAdminAccount =
+      BOOTSTRAPPED_ADMIN_EMAILS.includes(cleanEmail) && cleanEmail !== PRIMARY_ADMIN_EMAIL;
+    const canWatchSharedFarm = !isConfirmedAdminAccount || isCoAdminAccount;
+    if (!authReady || !firebaseUser || invitedFarmOwnerId || !canWatchSharedFarm) return;
     if (!cleanEmail) return;
     const unsubAccess = subscribeToInvitedFarmAccess(cleanEmail, async (ownerId) => {
       if (ownerId === firebaseUser.uid) return;
@@ -503,13 +510,23 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setInvitedFarmOwnerId(foreignOwner);
           updatePrefs((p) => {
             const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
-            if (hasSelected) return p;
-            return { ...p, selectedFarmId: merged.farms[0]?.id ?? p.selectedFarmId };
+            const nextFarmId = hasSelected ? p.selectedFarmId : (merged.farms[0]?.id ?? p.selectedFarmId);
+            const targetFarm = merged.farms.find((f) => f.id === nextFarmId) ?? merged.farms[0];
+            const syncedSheetUrl = (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim();
+            return {
+              ...p,
+              selectedFarmId: nextFarmId,
+              ...(syncedSheetUrl && syncedSheetUrl !== p.googleSheetWebhookUrl
+                ? { googleSheetWebhookUrl: syncedSheetUrl }
+                : {}),
+            };
           });
-          setAuthenticatedAsAdmin(false);
-          setMustChangeUserPin(false);
-          setUnlockedRole(null);
-          setActiveRouteState('fundflow');
+          if (!BOOTSTRAPPED_ADMIN_EMAILS.includes(cleanEmail)) {
+            setAuthenticatedAsAdmin(false);
+            setMustChangeUserPin(false);
+            setUnlockedRole(null);
+            setActiveRouteState('fundflow');
+          }
         }
       } catch (err) {
         console.warn('Auto-link invited farm failed:', err);
@@ -534,8 +551,19 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           farms: remoteFarms,
         }));
         updatePrefs((p) => {
-          if (remoteFarms.some((f) => f.id === p.selectedFarmId)) return p;
-          return { ...p, selectedFarmId: remoteFarms[0].id };
+          const nextFarmId = remoteFarms.some((f) => f.id === p.selectedFarmId)
+            ? p.selectedFarmId
+            : remoteFarms[0].id;
+          const targetFarm = remoteFarms.find((f) => f.id === nextFarmId) ?? remoteFarms[0];
+          const remoteSheetUrl = (targetFarm?.googleSheetWebhookUrl ?? '').trim();
+          const needFarmSelect = nextFarmId !== p.selectedFarmId;
+          const needSheetSync = Boolean(remoteSheetUrl && remoteSheetUrl !== p.googleSheetWebhookUrl);
+          if (!needFarmSelect && !needSheetSync) return p;
+          return {
+            ...p,
+            selectedFarmId: nextFarmId,
+            ...(needSheetSync ? { googleSheetWebhookUrl: remoteSheetUrl } : {}),
+          };
         });
       },
       (err) => {
@@ -558,13 +586,23 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       firebaseUser.email,
       isSelfOwner,
       (remoteEntries) => {
-        updateStore((prev) => ({
-          ...prev,
-          entries: [
-            ...prev.entries.filter((e) => e.farmId !== fid),
-            ...remoteEntries,
-          ].sort((a, b) => b.entryDateMillis - a.entryDateMillis),
-        }));
+        const remoteIds = new Set(remoteEntries.map((e) => e.id));
+        for (const id of remoteIds) {
+          dirtyEntryIdsRef.current.delete(id);
+        }
+        updateStore((prev) => {
+          const preservedDirty = prev.entries.filter(
+            (e) => e.farmId === fid && dirtyEntryIdsRef.current.has(e.id) && !remoteIds.has(e.id),
+          );
+          return {
+            ...prev,
+            entries: [
+              ...prev.entries.filter((e) => e.farmId !== fid),
+              ...preservedDirty,
+              ...remoteEntries,
+            ].sort((a, b) => b.entryDateMillis - a.entryDateMillis),
+          };
+        });
       },
       (err) => {
         console.warn('Entries subscription warning:', err);
@@ -660,10 +698,45 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const roleNotifications = useMemo(() => {
     const targetRecipient = isAdmin ? 'ADMIN' : 'USER';
-    return (store.notifications ?? [])
-      .filter((n) => n.farmId === activeFarm.id && n.recipientRole === targetRecipient)
-      .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
-  }, [store.notifications, activeFarm.id, isAdmin]);
+    const farmNotifs = (store.notifications ?? []).filter(
+      (n) => n.farmId === activeFarm.id && n.recipientRole === targetRecipient,
+    );
+    if (!isAdmin) {
+      return farmNotifs.sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+    }
+    const existingAdminNotifEntryIds = new Set(
+      (store.notifications ?? [])
+        .filter((n) => n.farmId === activeFarm.id && n.recipientRole === 'ADMIN')
+        .map((n) => n.entryId),
+    );
+    const missingPendingFallbacks: FarmNotification[] = farmEntries
+      .filter(
+        (e) =>
+          e.approvalStatus === ApprovalStatus.PENDING &&
+          !existingAdminNotifEntryIds.has(e.id),
+      )
+      .map((e) => ({
+        id: `local_pending_${e.id}`,
+        farmId: e.farmId,
+        entryId: e.id,
+        entryTitle: e.title,
+        entryAmount: e.amount,
+        type: NotificationType.NEW_ENTRY,
+        message:
+          e.amount > 0
+            ? `${formatPKR(e.amount, s.currencyPrefix)}${e.note ? ` · ${e.note}` : ''}`
+            : e.note,
+        recipientRole: 'ADMIN',
+        actorRole: 'USER',
+        isRead: false,
+        allowedEmails: e.allowedEmails ?? [],
+        createdAtMillis: e.createdAtMillis,
+        updatedAtMillis: e.updatedAtMillis,
+      }));
+    return [...farmNotifs, ...missingPendingFallbacks].sort(
+      (a, b) => b.createdAtMillis - a.createdAtMillis,
+    );
+  }, [store.notifications, activeFarm.id, isAdmin, farmEntries, s.currencyPrefix]);
 
   const unreadNotificationCount = useMemo(
     () => roleNotifications.filter((n) => !n.isRead).length,
@@ -754,7 +827,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       message: string;
       recipientRole: 'USER' | 'ADMIN';
       actorRole: 'USER' | 'ADMIN';
-    }) => {
+    }): Promise<string | null> => {
       const now = Date.now();
       const mergedAllowedEmails = Array.from(
         new Set([
@@ -785,15 +858,24 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
         try {
           await saveNotificationRemote(activeFarmOwnerId, notif, { isNew: true });
-        } catch (err) {
-          console.warn('Cloud notification save warning:', err);
+          return null;
+        } catch (firstErr) {
+          try {
+            await saveNotificationRemote(activeFarmOwnerId, notif);
+            return null;
+          } catch (secondErr) {
+            console.warn('Cloud notification save warning:', firstErr, secondErr);
+            return extractReadableError(secondErr);
+          }
         }
       }
+      return null;
     },
     [
       activeFarm.caretakerEmails,
       activeFarmOwnerId,
       currentUserEmail,
+      extractReadableError,
       firebaseUser,
       isAdmin,
       updateStore,
@@ -802,28 +884,35 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const markNotificationRead = useCallback(
     async (notificationId: string) => {
-      const target = (store.notifications ?? []).find((n) => n.id === notificationId);
+      const target = roleNotifications.find((n) => n.id === notificationId);
       if (!target || target.isRead) return;
+      const now = Date.now();
       const updated: FarmNotification = {
         ...target,
         isRead: true,
-        updatedAtMillis: Date.now(),
+        updatedAtMillis: now,
       };
-      updateStore((prev) => ({
-        ...prev,
-        notifications: (prev.notifications ?? []).map((n) =>
-          n.id === notificationId ? updated : n,
-        ),
-      }));
+      updateStore((prev) => {
+        const list = prev.notifications ?? [];
+        const exists = list.some((n) => n.id === notificationId);
+        return {
+          ...prev,
+          notifications: exists
+            ? list.map((n) => (n.id === notificationId ? updated : n))
+            : [updated, ...list].slice(0, 100),
+        };
+      });
       if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
         try {
-          await saveNotificationRemote(activeFarmOwnerId, updated);
+          await saveNotificationRemote(activeFarmOwnerId, updated, {
+            isNew: notificationId.startsWith('local_pending_'),
+          });
         } catch (err) {
           console.warn('Cloud notification read update warning:', err);
         }
       }
     },
-    [activeFarmOwnerId, firebaseUser, store.notifications, updateStore],
+    [activeFarmOwnerId, firebaseUser, roleNotifications, updateStore],
   );
 
   const markAllNotificationsRead = useCallback(async () => {
@@ -831,20 +920,34 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (unread.length === 0) return;
     const now = Date.now();
     const unreadIds = new Set(unread.map((u) => u.id));
-    updateStore((prev) => ({
-      ...prev,
-      notifications: (prev.notifications ?? []).map((n) =>
-        unreadIds.has(n.id) ? { ...n, isRead: true, updatedAtMillis: now } : n,
-      ),
-    }));
+    updateStore((prev) => {
+      const existing = prev.notifications ?? [];
+      const existingIds = new Set(existing.map((n) => n.id));
+      const newFallbacks = unread
+        .filter((u) => !existingIds.has(u.id))
+        .map((u) => ({ ...u, isRead: true, updatedAtMillis: now }));
+      return {
+        ...prev,
+        notifications: [
+          ...newFallbacks,
+          ...existing.map((n) =>
+            unreadIds.has(n.id) ? { ...n, isRead: true, updatedAtMillis: now } : n,
+          ),
+        ].slice(0, 100),
+      };
+    });
     if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
       for (const n of unread) {
         try {
-          await saveNotificationRemote(activeFarmOwnerId, {
-            ...n,
-            isRead: true,
-            updatedAtMillis: now,
-          });
+          await saveNotificationRemote(
+            activeFarmOwnerId,
+            {
+              ...n,
+              isRead: true,
+              updatedAtMillis: now,
+            },
+            { isNew: n.id.startsWith('local_pending_') },
+          );
         } catch (err) {
           console.warn('Cloud notification batch read warning:', err);
         }
@@ -1005,11 +1108,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
         const selectedId = hasSelected ? p.selectedFarmId : (merged.farms[0]?.id ?? p.selectedFarmId);
         const targetFarm = merged.farms.find((f) => f.id === selectedId) ?? merged.farms[0];
-        const syncedSheetUrl = (p.googleSheetWebhookUrl || targetFarm?.googleSheetWebhookUrl || '').trim();
+        const syncedSheetUrl = (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim();
         return {
           ...p,
           selectedFarmId: selectedId,
-          ...(syncedSheetUrl !== p.googleSheetWebhookUrl
+          ...(syncedSheetUrl && syncedSheetUrl !== p.googleSheetWebhookUrl
             ? { googleSheetWebhookUrl: syncedSheetUrl }
             : {}),
         };
@@ -1435,34 +1538,50 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (firebaseUser && targetOwnerId) {
         try {
           await saveFarmRemote(targetOwnerId, updatedFarm);
-          if (normalizedEmails) {
-            for (const e of farmEntriesToSync) {
+        } catch (err) {
+          console.warn('Cloud farm update warning:', err);
+        }
+        if (normalizedEmails) {
+          for (const e of farmEntriesToSync) {
+            try {
               await saveEntryRemote(targetOwnerId, e);
+            } catch (err) {
+              console.warn('Cloud farm entry allowedEmails sync warning:', err);
             }
-            for (const c of farmCommentsToSync) {
+          }
+          for (const c of farmCommentsToSync) {
+            try {
               await saveCommentRemote(targetOwnerId, c);
+            } catch (err) {
+              console.warn('Cloud farm comment allowedEmails sync warning:', err);
             }
-            for (const n of farmNotifsToSync) {
+          }
+          for (const n of farmNotifsToSync) {
+            try {
               await saveNotificationRemote(targetOwnerId, n, { updateAllowedEmails: true });
+            } catch (err) {
+              console.warn('Cloud farm notif allowedEmails sync warning:', err);
             }
-            const farmPhotosToSync = flockPhotosState
-              .filter((p) => p.farmId === farmId)
-              .map((p) => ({ ...p, allowedEmails: nextAllowed, updatedAtMillis: now }));
-            if (farmPhotosToSync.length > 0) {
-              setFlockPhotosState((prev) => {
-                const next = prev.map((p) =>
-                  p.farmId === farmId ? { ...p, allowedEmails: nextAllowed, updatedAtMillis: now } : p,
-                );
-                saveFlockPhotos(next);
-                return next;
-              });
-              for (const p of farmPhotosToSync) {
+          }
+          const farmPhotosToSync = flockPhotosState
+            .filter((p) => p.farmId === farmId)
+            .map((p) => ({ ...p, allowedEmails: nextAllowed, updatedAtMillis: now }));
+          if (farmPhotosToSync.length > 0) {
+            setFlockPhotosState((prev) => {
+              const next = prev.map((p) =>
+                p.farmId === farmId ? { ...p, allowedEmails: nextAllowed, updatedAtMillis: now } : p,
+              );
+              saveFlockPhotos(next);
+              return next;
+            });
+            for (const p of farmPhotosToSync) {
+              try {
                 await saveFlockPhotoRemote(targetOwnerId, p);
+              } catch (err) {
+                console.warn('Cloud farm photo allowedEmails sync warning:', err);
               }
             }
           }
-        } catch (err) {
-          console.warn('Cloud farm update warning:', err);
         }
       }
 
@@ -1547,94 +1666,143 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const effectiveSheetUrl = useMemo(
-    () => (prefs.googleSheetWebhookUrl || activeFarm.googleSheetWebhookUrl || '').trim(),
-    [prefs.googleSheetWebhookUrl, activeFarm.googleSheetWebhookUrl],
+    () => (activeFarm.googleSheetWebhookUrl || prefs.googleSheetWebhookUrl || '').trim(),
+    [activeFarm.googleSheetWebhookUrl, prefs.googleSheetWebhookUrl],
   );
 
-  const markSheetSignatureSynced = useCallback((farmId: string, farmEntriesList: LedgerEntry[]) => {
-    try {
-      const sig = farmEntriesList
-        .map((e) => `${e.id}:${e.updatedAtMillis}:${e.approvalStatus}`)
+  const buildSheetSignature = useCallback(
+    (farmEntriesList: LedgerEntry[]) =>
+      farmEntriesList
+        .map(
+          (e) =>
+            `${e.id}:${e.updatedAtMillis}:${e.approvalStatus}:${e.amount}:${e.title}`,
+        )
         .sort()
-        .join('|');
-      localStorage.setItem(`flockledger_sheet_sig_${farmId}`, sig);
-    } catch {
-      // ignore storage quota
-    }
-  }, []);
+        .join('|'),
+    [],
+  );
+
+  const markSheetSignatureSynced = useCallback(
+    (farmId: string, farmEntriesList: LedgerEntry[]) => {
+      try {
+        localStorage.setItem(
+          `flockledger_sheet_sig_${farmId}`,
+          buildSheetSignature(farmEntriesList),
+        );
+      } catch {
+        // ignore storage quota
+      }
+    },
+    [buildSheetSignature],
+  );
 
   const runBackupAndRecord = useCallback(
     async (
       nextEntriesForFarm: LedgerEntry[],
       syncMeta?: BackupSyncMeta,
+      farmOverride?: Farm,
     ): Promise<BackupExecutionResult | null> => {
-      try {
-        const nextSummary = computeFarmSummary(activeFarm, nextEntriesForFarm);
-        const effectivePrefs = {
-          ...prefs,
-          googleSheetWebhookUrl: effectiveSheetUrl,
-        };
-        const res = await performBackup(
-          activeFarm,
-          nextEntriesForFarm,
-          nextSummary,
-          effectivePrefs,
-          syncMeta,
-        );
-        if (effectiveSheetUrl && !res.googleSheetStatus.startsWith('Error')) {
-          markSheetSignatureSynced(activeFarm.id, nextEntriesForFarm);
+      const targetFarm = farmOverride ?? activeFarm;
+      const targetUrl = (
+        targetFarm.googleSheetWebhookUrl ||
+        prefsRef.current.googleSheetWebhookUrl ||
+        effectiveSheetUrl
+      ).trim();
+      const execute = async (): Promise<BackupExecutionResult | null> => {
+        try {
+          const nextSummary = computeFarmSummary(targetFarm, nextEntriesForFarm);
+          const effectivePrefs = {
+            ...prefsRef.current,
+            googleSheetWebhookUrl: targetUrl,
+          };
+          const res = await performBackup(
+            targetFarm,
+            nextEntriesForFarm,
+            nextSummary,
+            effectivePrefs,
+            syncMeta,
+          );
+          if (targetUrl && !res.googleSheetStatus.startsWith('Error')) {
+            markSheetSignatureSynced(targetFarm.id, nextEntriesForFarm);
+          }
+          updatePrefs((p) => ({
+            ...p,
+            approvedEntriesSinceBackup: 0,
+            lastBackupStatus: res.overallSummary,
+          }));
+          return res;
+        } catch (err) {
+          console.warn('Online backup warning:', err);
+          return null;
         }
-        updatePrefs((p) => ({
-          ...p,
-          approvedEntriesSinceBackup: 0,
-          lastBackupStatus: res.overallSummary,
-        }));
-        return res;
-      } catch (err) {
-        console.warn('Online backup warning:', err);
-        return null;
-      }
+      };
+
+      const queued = sheetSyncPromiseRef.current.then(execute, execute);
+      sheetSyncPromiseRef.current = queued.then(
+        () => undefined,
+        () => undefined,
+      );
+      return queued;
     },
-    [activeFarm, effectiveSheetUrl, markSheetSignatureSynced, prefs, updatePrefs],
+    [activeFarm, effectiveSheetUrl, markSheetSignatureSynced, updatePrefs],
   );
 
   const syncWebhookOnChange = useCallback(
-    async (nextEntriesForFarm: LedgerEntry[], syncMeta: BackupSyncMeta) => {
-      if (!effectiveSheetUrl) return;
-      try {
-        const nextSummary = computeFarmSummary(activeFarm, nextEntriesForFarm);
-        const effectivePrefs = {
-          ...prefs,
-          googleSheetWebhookUrl: effectiveSheetUrl,
-        };
-        const res = await performBackup(
-          activeFarm,
-          nextEntriesForFarm,
-          nextSummary,
-          effectivePrefs,
-          syncMeta,
-        );
-        if (!res.googleSheetStatus.startsWith('Error')) {
-          markSheetSignatureSynced(activeFarm.id, nextEntriesForFarm);
+    async (
+      nextEntriesForFarm: LedgerEntry[],
+      syncMeta: BackupSyncMeta,
+      farmOverride?: Farm,
+    ): Promise<BackupExecutionResult | null> => {
+      const targetFarm = farmOverride ?? activeFarm;
+      const targetUrl = (
+        targetFarm.googleSheetWebhookUrl ||
+        prefsRef.current.googleSheetWebhookUrl ||
+        effectiveSheetUrl
+      ).trim();
+      if (!targetUrl) return null;
+
+      const run = async (): Promise<BackupExecutionResult | null> => {
+        try {
+          const nextSummary = computeFarmSummary(targetFarm, nextEntriesForFarm);
+          const effectivePrefs = {
+            ...prefsRef.current,
+            googleSheetWebhookUrl: targetUrl,
+          };
+          const res = await performBackup(
+            targetFarm,
+            nextEntriesForFarm,
+            nextSummary,
+            effectivePrefs,
+            syncMeta,
+          );
+          if (!res.googleSheetStatus.startsWith('Error')) {
+            markSheetSignatureSynced(targetFarm.id, nextEntriesForFarm);
+          }
+          updatePrefs((p) => ({
+            ...p,
+            lastBackupStatus: res.overallSummary,
+          }));
+          return res;
+        } catch (err) {
+          console.warn('External sheet sync on change warning:', err);
+          return null;
         }
-        updatePrefs((p) => ({
-          ...p,
-          lastBackupStatus: res.overallSummary,
-        }));
-      } catch (err) {
-        console.warn('External sheet sync on change warning:', err);
-      }
+      };
+
+      const queued = sheetSyncPromiseRef.current.then(run, run);
+      sheetSyncPromiseRef.current = queued.then(
+        () => undefined,
+        () => undefined,
+      );
+      return queued;
     },
-    [activeFarm, effectiveSheetUrl, markSheetSignatureSynced, prefs, updatePrefs],
+    [activeFarm, effectiveSheetUrl, markSheetSignatureSynced, updatePrefs],
   );
 
-  // Automatically sync Google Sheet on Admin side whenever cloud entries change (e.g. User submitted from another city)
+  // Automatically sync Google Sheet on Admin side whenever cloud entries change (e.g. User submitted from another browser/city)
   useEffect(() => {
     if (!isAdmin || !effectiveSheetUrl || farmEntries.length === 0) return;
-    const currentSig = farmEntries
-      .map((e) => `${e.id}:${e.updatedAtMillis}:${e.approvalStatus}`)
-      .sort()
-      .join('|');
+    const currentSig = buildSheetSignature(farmEntries);
     let lastSavedSig = '';
     try {
       lastSavedSig = localStorage.getItem(`flockledger_sheet_sig_${activeFarm.id}`) ?? '';
@@ -1647,14 +1815,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     sheetAutoSyncTimerRef.current = window.setTimeout(() => {
       void syncWebhookOnChange(farmEntries, { action: 'SYNC' });
-    }, 1500);
+    }, 1200);
     return () => {
       if (sheetAutoSyncTimerRef.current) {
         window.clearTimeout(sheetAutoSyncTimerRef.current);
         sheetAutoSyncTimerRef.current = null;
       }
     };
-  }, [isAdmin, effectiveSheetUrl, activeFarm.id, farmEntries, syncWebhookOnChange]);
+  }, [isAdmin, effectiveSheetUrl, activeFarm.id, farmEntries, buildSheetSignature, syncWebhookOnChange]);
 
   const saveEntry = useCallback(
     async (draft: EntryDraft): Promise<boolean> => {
@@ -1757,14 +1925,16 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             isCaretakerAction: !isAdmin,
             isNew: !isEdit,
           });
+          dirtyEntryIdsRef.current.delete(entry.id);
         } catch (err) {
           console.warn('Cloud entry save warning:', err);
+          dirtyEntryIdsRef.current.add(entry.id);
           cloudSaveFailedMsg = extractReadableError(err);
         }
       }
 
       if (!isEdit && !isAdmin) {
-        await createNotification({
+        const notifErr = await createNotification({
           entry,
           type: NotificationType.NEW_ENTRY,
           message:
@@ -1774,6 +1944,9 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           recipientRole: 'ADMIN',
           actorRole: 'USER',
         });
+        if (!cloudSaveFailedMsg && notifErr) {
+          cloudSaveFailedMsg = notifErr;
+        }
       }
 
       const nextFarmEntries = nextAllEntries.filter((e) => e.farmId === activeFarm.id);
@@ -2106,18 +2279,23 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           await saveEntryRemote(activeFarmOwnerId, updated, {
             isCaretakerAction: !isAdmin,
           });
+          dirtyEntryIdsRef.current.delete(updated.id);
         } catch (err) {
           console.warn('Cloud reply question warning:', err);
+          dirtyEntryIdsRef.current.add(updated.id);
           cloudErrMsg = extractReadableError(err);
         }
       }
-      await createNotification({
+      const notifErr = await createNotification({
         entry: updated,
         type: NotificationType.USER_REPLY,
         message: cleanReply,
         recipientRole: 'ADMIN',
         actorRole: 'USER',
       });
+      if (!cloudErrMsg && notifErr) {
+        cloudErrMsg = notifErr;
+      }
       void syncWebhookOnChange(
         nextAll.filter((e) => e.farmId === activeFarm.id),
         { action: 'UPSERT', updatedEntryId: entryId },
@@ -2267,15 +2445,16 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const saveBackupConfig = useCallback(
-    (
+    async (
       googleSheetWebhookUrl: string,
       siaEndpointUrl: string,
       siaBucket: string,
       siaAuthToken: string,
       updateSourceUrl: string,
-    ) => {
+    ): Promise<void> => {
       if (!isAdmin) return;
       const cleanSheetUrl = googleSheetWebhookUrl.trim().slice(0, 500);
+      const urlChanged = cleanSheetUrl !== effectiveSheetUrl;
       updatePrefs((p) => ({
         ...p,
         googleSheetWebhookUrl: cleanSheetUrl,
@@ -2293,13 +2472,43 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...prev,
         farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
       }));
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
-        void saveFarmRemote(activeFarmOwnerId, updatedFarm).catch((err) => {
-          console.warn('Cloud backup URL save warning:', err);
-        });
+      if (urlChanged || cleanSheetUrl) {
+        try {
+          localStorage.removeItem(`flockledger_sheet_sig_${activeFarm.id}`);
+        } catch {
+          // ignore
+        }
       }
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        try {
+          await saveFarmRemote(activeFarmOwnerId, updatedFarm);
+        } catch (err) {
+          console.warn('Cloud backup URL save warning:', err);
+        }
+      }
+      if (cleanSheetUrl) {
+        const res = await syncWebhookOnChange(farmEntries, { action: 'SYNC' }, updatedFarm);
+        if (res) {
+          showToast(`${s.backupCompletedToast} ${res.googleSheetStatus}`);
+          return;
+        }
+      }
+      showToast(s.saveBackupConfig);
     },
-    [activeFarm, activeFarmOwnerId, firebaseUser, isAdmin, updatePrefs, updateStore],
+    [
+      activeFarm,
+      activeFarmOwnerId,
+      effectiveSheetUrl,
+      farmEntries,
+      firebaseUser,
+      isAdmin,
+      s.backupCompletedToast,
+      s.saveBackupConfig,
+      showToast,
+      syncWebhookOnChange,
+      updatePrefs,
+      updateStore,
+    ],
   );
 
   const triggerManualBackup = useCallback(async () => {

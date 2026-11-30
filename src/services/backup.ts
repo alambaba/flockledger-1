@@ -230,6 +230,27 @@ export function buildBackupJson(
   };
 }
 
+export function isSpreadsheetDocumentUrl(rawUrl: string): boolean {
+  const clean = rawUrl.trim().toLowerCase();
+  return clean.includes('docs.google.com/spreadsheets');
+}
+
+export function isValidAppsScriptWebAppUrl(rawUrl: string): boolean {
+  const clean = rawUrl.trim();
+  if (!clean) return false;
+  try {
+    const u = new URL(clean);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    if (isSpreadsheetDocumentUrl(clean)) return false;
+    if (u.hostname.includes('script.google.com')) {
+      return u.pathname.includes('/macros/') && u.pathname.endsWith('/exec');
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function performBackup(
   farm: Farm,
   entries: LedgerEntry[],
@@ -243,31 +264,78 @@ export async function performBackup(
 
   const localFileSaved = saveLocalSnapshot(farm.id, now, jsonString);
 
-    let googleSheetStatus = 'Not configured (Saved locally)';
+  let googleSheetStatus = 'Not configured (Saved locally)';
 
   const webhookUrl = prefs.googleSheetWebhookUrl.trim();
 
   if (webhookUrl) {
-    try {
-      const resp = await fetch(webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8',
-        },
-        body: jsonString,
-      });
+    if (isSpreadsheetDocumentUrl(webhookUrl)) {
+      googleSheetStatus = 'Error: Paste Apps Script /exec URL, not Sheet URL';
+    } else if (!isValidAppsScriptWebAppUrl(webhookUrl)) {
+      googleSheetStatus = 'Error: Invalid Apps Script /exec URL';
+    } else {
+      const isAppsScript = webhookUrl.toLowerCase().includes('script.google.com');
+      try {
+        const resp = await fetch(webhookUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          credentials: 'omit',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8',
+          },
+          body: jsonString,
+        });
 
-      googleSheetStatus =
-        resp.type === 'opaque'
-          ? 'Request sent (Verify Google Sheet)'
-          : resp.ok
-            ? `Synced (${resp.status})`
-            : `HTTP ${resp.status}`;
-
-    } catch (err) {
-      googleSheetStatus =
-        `Error: ${err instanceof Error ? err.message : 'Network failed'}`;
+        const rawText = await resp.text();
+        const trimmed = rawText.trim();
+        if (trimmed.startsWith('<')) {
+          googleSheetStatus = 'Error: Apps Script access must be set to "Anyone"';
+        } else {
+          try {
+            const parsed = JSON.parse(trimmed) as {
+              status?: string;
+              rowsSaved?: number;
+              message?: string;
+            };
+            if (parsed.status === 'ok') {
+              googleSheetStatus = `Synced (${parsed.rowsSaved ?? entries.length} rows)`;
+            } else if (parsed.status === 'error') {
+              googleSheetStatus = `Error: ${parsed.message || 'Apps Script rejected payload'}`;
+            } else {
+              googleSheetStatus = resp.ok ? `Synced (${resp.status})` : `Error: HTTP ${resp.status}`;
+            }
+          } catch {
+            googleSheetStatus = resp.ok ? `Synced (${resp.status})` : `Error: HTTP ${resp.status}`;
+          }
+        }
+      } catch (err) {
+        if (!isAppsScript) {
+          try {
+            const fallbackResp = await fetch(webhookUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: jsonString,
+            });
+            googleSheetStatus =
+              fallbackResp.type === 'opaque'
+                ? 'Request sent (Verify endpoint)'
+                : fallbackResp.ok
+                  ? `Synced (${fallbackResp.status})`
+                  : `Error: HTTP ${fallbackResp.status}`;
+          } catch (fallbackErr) {
+            googleSheetStatus = `Error: ${
+              fallbackErr instanceof Error ? fallbackErr.message : 'Network failed'
+            }`;
+          }
+        } else {
+          googleSheetStatus = `Error: ${
+            err instanceof Error
+              ? `${err.message} (Check Apps Script "Anyone" permission & /exec URL)`
+              : 'Network failed'
+          }`;
+        }
+      }
     }
   }
 

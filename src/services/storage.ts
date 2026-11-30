@@ -39,6 +39,9 @@ const LOCAL_DATA_KEY = 'flockledger_data_v1';
 const LOCAL_COUNTS_KEY = 'flockledger_sheep_counts_v1';
 const LOCAL_FLOCK_PHOTOS_KEY = 'flockledger_flock_photos_v1';
 
+export const PRIMARY_ADMIN_EMAIL = 'alamnizamani@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAILS = ['alamnizamani@gmail.com', 'flockledger1@gmail.com'];
+
 export interface DeletedEntryRef {
   id: string;
   farmId: string;
@@ -334,12 +337,19 @@ export async function ensureUserProfile(): Promise<void> {
 export async function syncFarmAccessLinks(ownerId: string, rawFarm: Farm): Promise<void> {
   const farm = sanitizeFarm(rawFarm);
   const existingPath = 'farmAccess';
+  const callerEmail = (auth.currentUser?.email ?? '').trim().toLowerCase();
+  const autoCoAdminEmails =
+    (farm.adminEmail === PRIMARY_ADMIN_EMAIL || callerEmail === PRIMARY_ADMIN_EMAIL) &&
+    (auth.currentUser?.uid === ownerId || callerEmail === PRIMARY_ADMIN_EMAIL)
+      ? BOOTSTRAPPED_ADMIN_EMAILS.filter((e) => e !== PRIMARY_ADMIN_EMAIL)
+      : [];
+  const desiredEmails = new Set([...farm.caretakerEmails, ...autoCoAdminEmails]);
+
   try {
     const existingSnap = await getDocs(
       query(collection(db, 'farmAccess'), where('ownerId', '==', ownerId)),
     );
     const existingForFarm = existingSnap.docs.filter((d) => d.data().farmId === farm.id);
-    const desiredEmails = new Set(farm.caretakerEmails);
 
     for (const d of existingForFarm) {
       const email = String(d.data().userEmail ?? '').toLowerCase();
@@ -348,7 +358,7 @@ export async function syncFarmAccessLinks(ownerId: string, rawFarm: Farm): Promi
       }
     }
 
-    for (const email of farm.caretakerEmails) {
+    for (const email of desiredEmails) {
       const id = accessDocId(farm.id, email);
       const ref = doc(db, 'farmAccess', id);
       const snap = await getDoc(ref);
@@ -400,6 +410,27 @@ export async function fetchInvitedFarmLinks(userEmail: string): Promise<FarmAcce
   }
 }
 
+export async function fetchPrimaryAdminFarmLinks(): Promise<FarmAccessLink[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'farmAccess'), where('adminEmail', '==', PRIMARY_ADMIN_EMAIL)),
+    );
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ownerId: String(data.ownerId ?? ''),
+        farmId: String(data.farmId ?? ''),
+        farmName: String(data.farmName ?? 'Farm'),
+        adminEmail: String(data.adminEmail ?? ''),
+        userEmail: String(data.userEmail ?? ''),
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
 export async function saveFarmRemote(ownerId: string, rawFarm: Farm): Promise<void> {
   const farm = sanitizeFarm(rawFarm);
   const path = `users/${ownerId}/farms/${farm.id}`;
@@ -442,7 +473,8 @@ export async function saveFarmRemote(ownerId: string, rawFarm: Farm): Promise<vo
         updatedAt: serverTimestamp(),
       });
     }
-    if (auth.currentUser?.uid === ownerId || auth.currentUser?.email?.toLowerCase() === 'alamnizamani@gmail.com') {
+    const callerEmail = (auth.currentUser?.email ?? '').trim().toLowerCase();
+    if (auth.currentUser?.uid === ownerId || BOOTSTRAPPED_ADMIN_EMAILS.includes(callerEmail)) {
       await syncFarmAccessLinks(ownerId, farm);
     }
   } catch (err) {
@@ -1058,19 +1090,26 @@ export async function syncWithCloud(
   let downloadedCount = 0;
   const cleanEmail = (userEmail ?? '').trim().toLowerCase();
 
-  // First check if this Google account is an invited User on an Admin's farm
-  if (cleanEmail) {
+  // First check if this account links to an Admin's farm (invited Caretaker OR secondary bootstrapped Admin like flockledger1@gmail.com)
+  if (cleanEmail && cleanEmail !== PRIMARY_ADMIN_EMAIL) {
+    const isCoAdmin = BOOTSTRAPPED_ADMIN_EMAILS.includes(cleanEmail);
     const invitedLinks = await fetchInvitedFarmLinks(cleanEmail);
-    const foreignLink = invitedLinks.find((l) => l.ownerId && l.ownerId !== userId);
+    let foreignLink = invitedLinks.find((l) => l.ownerId && l.ownerId !== userId);
+    if (!foreignLink && isCoAdmin) {
+      const primaryLinks = await fetchPrimaryAdminFarmLinks();
+      foreignLink = primaryLinks.find((l) => l.ownerId && l.ownerId !== userId);
+    }
     if (foreignLink) {
       const ownerId = foreignLink.ownerId;
       let invitedFarms: Farm[] = [];
       try {
         const snap = await getDocs(
-          query(
-            collection(db, 'users', ownerId, 'farms'),
-            where('caretakerEmails', 'array-contains', cleanEmail),
-          ),
+          isCoAdmin
+            ? collection(db, 'users', ownerId, 'farms')
+            : query(
+                collection(db, 'users', ownerId, 'farms'),
+                where('caretakerEmails', 'array-contains', cleanEmail),
+              ),
         );
         invitedFarms = snap.docs.map((d) => docToFarm(d.id, ownerId, d.data()));
       } catch (err) {
@@ -1085,10 +1124,12 @@ export async function syncWithCloud(
         for (const farm of invitedFarms) {
           try {
             const eSnap = await getDocs(
-              query(
-                collection(db, 'users', ownerId, 'farms', farm.id, 'entries'),
-                where('allowedEmails', 'array-contains', cleanEmail),
-              ),
+              isCoAdmin
+                ? collection(db, 'users', ownerId, 'farms', farm.id, 'entries')
+                : query(
+                    collection(db, 'users', ownerId, 'farms', farm.id, 'entries'),
+                    where('allowedEmails', 'array-contains', cleanEmail),
+                  ),
             );
             mergedEntries.push(...eSnap.docs.map((d) => docToEntry(d.id, farm.id, d.data())));
           } catch (err) {
@@ -1096,10 +1137,12 @@ export async function syncWithCloud(
           }
           try {
             const cSnap = await getDocs(
-              query(
-                collection(db, 'users', ownerId, 'farms', farm.id, 'comments'),
-                where('allowedEmails', 'array-contains', cleanEmail),
-              ),
+              isCoAdmin
+                ? collection(db, 'users', ownerId, 'farms', farm.id, 'comments')
+                : query(
+                    collection(db, 'users', ownerId, 'farms', farm.id, 'comments'),
+                    where('allowedEmails', 'array-contains', cleanEmail),
+                  ),
             );
             mergedComments.push(...cSnap.docs.map((d) => docToComment(d.id, farm.id, d.data())));
           } catch (err) {
@@ -1107,10 +1150,12 @@ export async function syncWithCloud(
           }
           try {
             const nSnap = await getDocs(
-              query(
-                collection(db, 'users', ownerId, 'farms', farm.id, 'notifications'),
-                where('allowedEmails', 'array-contains', cleanEmail),
-              ),
+              isCoAdmin
+                ? collection(db, 'users', ownerId, 'farms', farm.id, 'notifications')
+                : query(
+                    collection(db, 'users', ownerId, 'farms', farm.id, 'notifications'),
+                    where('allowedEmails', 'array-contains', cleanEmail),
+                  ),
             );
             mergedNotifications.push(
               ...nSnap.docs.map((d) => docToNotification(d.id, farm.id, d.data())),
@@ -1124,61 +1169,116 @@ export async function syncWithCloud(
           }
         }
 
-        // Push any offline PENDING user entries that haven't been synced to the invited farm yet
+        // Collect local entries plus (for co-admin) any entries stranded in own UID's isolated farm before linking
+        const candidateLocalEntries = [...localData.entries];
+        if (isCoAdmin && userId !== ownerId) {
+          try {
+            const ownFarmsSnap = await getDocs(collection(db, 'users', userId, 'farms'));
+            for (const ownFarmDoc of ownFarmsSnap.docs) {
+              const ownEntriesSnap = await getDocs(
+                collection(db, 'users', userId, 'farms', ownFarmDoc.id, 'entries'),
+              );
+              for (const d of ownEntriesSnap.docs) {
+                const ownEntry = docToEntry(d.id, ownFarmDoc.id, d.data());
+                if (!candidateLocalEntries.some((le) => le.id === ownEntry.id)) {
+                  candidateLocalEntries.push(ownEntry);
+                }
+              }
+            }
+          } catch {
+            // ignore if own isolated farms don't exist
+          }
+        }
+
+        // Push any offline / stranded entries that haven't been synced to the shared farm yet
         const targetFarm = invitedFarms[0];
         const remoteEntryIds = new Set(mergedEntries.map((e) => e.id));
+        const remoteNotifEntryIds = new Set(mergedNotifications.map((n) => n.entryId));
         const sharedAllowed = Array.from(
-          new Set([...targetFarm.caretakerEmails, cleanEmail]),
+          new Set([...targetFarm.caretakerEmails, ...(isCoAdmin ? [] : [cleanEmail])]),
         ).slice(0, 10);
-        for (const le of localData.entries) {
-          if (
+
+        for (const le of candidateLocalEntries) {
+          const canAdopt =
             !remoteEntryIds.has(le.id) &&
-            le.approvalStatus === ApprovalStatus.PENDING &&
-            (!le.createdByUid || le.createdByUid === userId)
-          ) {
+            (isCoAdmin
+              ? !le.createdByUid || le.createdByUid === userId
+              : le.approvalStatus === ApprovalStatus.PENDING &&
+                (!le.createdByUid || le.createdByUid === userId));
+          if (canAdopt) {
             const now = Date.now();
             const adoptedEntry: LedgerEntry = {
               ...le,
               farmId: targetFarm.id,
               createdByUid: userId,
-              adminNote: '',
+              adminNote: isCoAdmin ? le.adminNote : '',
               allowedEmails: sharedAllowed,
               updatedAtMillis: now,
             };
             try {
               await saveEntryRemote(ownerId, adoptedEntry, {
-                isCaretakerAction: true,
+                isCaretakerAction: !isCoAdmin,
                 isNew: true,
               });
               mergedEntries.push(adoptedEntry);
+              remoteEntryIds.add(adoptedEntry.id);
               uploadedCount++;
 
-              const adoptedNotif: FarmNotification = {
-                id: `notif_adopt_${le.id}`.slice(0, 128),
-                farmId: targetFarm.id,
-                entryId: adoptedEntry.id,
-                entryTitle: adoptedEntry.title,
-                entryAmount: adoptedEntry.amount,
-                type: NotificationType.NEW_ENTRY,
-                message:
-                  adoptedEntry.amount > 0
-                    ? `PKR ${adoptedEntry.amount.toLocaleString()}${adoptedEntry.note ? ` · ${adoptedEntry.note}` : ''}`
-                    : adoptedEntry.note,
-                recipientRole: 'ADMIN',
-                actorRole: 'USER',
-                isRead: false,
-                allowedEmails: sharedAllowed,
-                createdAtMillis: now,
-                updatedAtMillis: now,
-              };
-              try {
-                await saveNotificationRemote(ownerId, adoptedNotif, { isNew: true });
-                mergedNotifications.push(adoptedNotif);
-              } catch (notifErr) {
-                console.warn('Could not upload adopted entry notification:', notifErr);
+              if (adoptedEntry.approvalStatus === ApprovalStatus.PENDING) {
+                const adoptedNotif: FarmNotification = {
+                  id: `notif_adopt_${le.id}`.slice(0, 128),
+                  farmId: targetFarm.id,
+                  entryId: adoptedEntry.id,
+                  entryTitle: adoptedEntry.title,
+                  entryAmount: adoptedEntry.amount,
+                  type: NotificationType.NEW_ENTRY,
+                  message:
+                    adoptedEntry.amount > 0
+                      ? `PKR ${adoptedEntry.amount.toLocaleString()}${adoptedEntry.note ? ` · ${adoptedEntry.note}` : ''}`
+                      : adoptedEntry.note,
+                  recipientRole: 'ADMIN',
+                  actorRole: 'USER',
+                  isRead: false,
+                  allowedEmails: sharedAllowed,
+                  createdAtMillis: now,
+                  updatedAtMillis: now,
+                };
+                try {
+                  await saveNotificationRemote(ownerId, adoptedNotif, { isNew: true });
+                  mergedNotifications.push(adoptedNotif);
+                  remoteNotifEntryIds.add(adoptedEntry.id);
+                } catch (notifErr) {
+                  console.warn('Could not upload adopted entry notification:', notifErr);
+                }
               }
             } catch (err) {
               console.warn('Could not upload local pending user entry:', err);
+            }
+          }
+        }
+
+        // Retry uploading any local notifications whose cloud save previously failed
+        const remoteNotifIds = new Set(mergedNotifications.map((n) => n.id));
+        for (const ln of localData.notifications ?? []) {
+          if (
+            !remoteNotifIds.has(ln.id) &&
+            !remoteNotifEntryIds.has(ln.entryId) &&
+            remoteEntryIds.has(ln.entryId) &&
+            ln.actorRole === 'USER'
+          ) {
+            const retriedNotif: FarmNotification = {
+              ...ln,
+              farmId: targetFarm.id,
+              allowedEmails: sharedAllowed,
+              updatedAtMillis: Date.now(),
+            };
+            try {
+              await saveNotificationRemote(ownerId, retriedNotif, { isNew: true });
+              mergedNotifications.push(retriedNotif);
+              remoteNotifIds.add(retriedNotif.id);
+              remoteNotifEntryIds.add(retriedNotif.entryId);
+            } catch (notifErr) {
+              console.warn('Could not retry local notification upload:', notifErr);
             }
           }
         }
@@ -1193,10 +1293,12 @@ export async function syncWithCloud(
         for (const farm of invitedFarms) {
           try {
             const pSnap = await getDocs(
-              query(
-                collection(db, 'users', ownerId, 'farms', farm.id, 'flockPhotos'),
-                where('allowedEmails', 'array-contains', cleanEmail),
-              ),
+              isCoAdmin
+                ? collection(db, 'users', ownerId, 'farms', farm.id, 'flockPhotos')
+                : query(
+                    collection(db, 'users', ownerId, 'farms', farm.id, 'flockPhotos'),
+                    where('allowedEmails', 'array-contains', cleanEmail),
+                  ),
             );
             mergedPhotos.push(...pSnap.docs.map((d) => docToFlockPhoto(d.id, farm.id, d.data())));
           } catch (err) {
@@ -1271,7 +1373,7 @@ export async function syncWithCloud(
         const patched = { ...rf, adminEmail: cleanEmail };
         await saveFarmRemote(userId, patched);
         farmMap.set(rf.id, patched);
-      } else if (rf.caretakerEmails.length > 0) {
+      } else if (rf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) {
         await syncFarmAccessLinks(userId, rf);
       }
     }
@@ -1280,7 +1382,7 @@ export async function syncWithCloud(
   for (const rf of remoteFarms) {
     if (!localData.farms.some((lf) => lf.id === rf.id)) {
       downloadedCount++;
-      if (rf.caretakerEmails.length > 0) {
+      if (rf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) {
         await syncFarmAccessLinks(userId, rf);
       }
     }

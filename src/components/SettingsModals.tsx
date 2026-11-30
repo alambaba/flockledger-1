@@ -2,7 +2,12 @@ import React, { useRef, useState } from 'react';
 import { Copy, Download, RefreshCw, Upload, X } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
 import { firebaseConfigInfo } from '../firebase/config';
-import { getSnapshotCount, GOOGLE_APPS_SCRIPT_TEMPLATE } from '../services/backup';
+import {
+  getSnapshotCount,
+  GOOGLE_APPS_SCRIPT_TEMPLATE,
+  isSpreadsheetDocumentUrl,
+  isValidAppsScriptWebAppUrl,
+} from '../services/backup';
 
 const ModalShell: React.FC<{
   title: string;
@@ -244,7 +249,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
   } = useFlock();
 
   const [sheetUrl, setSheetUrl] = useState(
-    prefs.googleSheetWebhookUrl || activeFarm.googleSheetWebhookUrl || '',
+    activeFarm.googleSheetWebhookUrl || prefs.googleSheetWebhookUrl || '',
   );
   const [siaUrl, setSiaUrl] = useState(prefs.siaEndpointUrl);
   const [siaBucket, setSiaBucket] = useState(prefs.siaBucket);
@@ -253,10 +258,20 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSave = (e: React.FormEvent) => {
+  const trimmedSheetUrl = sheetUrl.trim();
+  const hasInvalidSheetUrl =
+    Boolean(trimmedSheetUrl) &&
+    (isSpreadsheetDocumentUrl(trimmedSheetUrl) || !isValidAppsScriptWebAppUrl(trimmedSheetUrl));
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    saveBackupConfig(sheetUrl, siaUrl, siaBucket, siaToken, updateUrl);
-    showToast(s.saveBackupConfig);
+    if (busy) return;
+    setBusy(true);
+    try {
+      await saveBackupConfig(sheetUrl, siaUrl, siaBucket, siaToken, updateUrl);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -347,12 +362,14 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
             </label>
             <span
               className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold ${
-                sheetUrl.trim()
+                trimmedSheetUrl && !hasInvalidSheetUrl
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
               }`}
             >
-              {sheetUrl.trim() ? s.googleSheetConnectedBadge : s.googleSheetMissingBadge}
+              {trimmedSheetUrl && !hasInvalidSheetUrl
+                ? s.googleSheetConnectedBadge
+                : s.googleSheetMissingBadge}
             </span>
           </div>
           <input
@@ -362,6 +379,11 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
             placeholder={s.googleSheetHint}
             className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
           />
+          {hasInvalidSheetUrl && (
+            <p className="text-[11px] font-semibold text-red-600 dark:text-red-400 leading-relaxed">
+              {s.googleSheetInvalidUrlWarning}
+            </p>
+          )}
           <button
             type="button"
             onClick={handleCopyScript}
@@ -429,7 +451,8 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
         <div className="flex items-center gap-2 pt-1">
           <button
             type="submit"
-            className="flex-1 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+            disabled={busy}
+            className="flex-1 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             {s.saveBackupConfig}
           </button>

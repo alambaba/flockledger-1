@@ -385,6 +385,7 @@ export interface AppStrings {
   googleSheetMissingBadge: string;
   googleSheetMissingToast: string;
   googleSheetSetupHint: string;
+  googleSheetInvalidUrlWarning: string;
   emailLoginHeading: string;
   emailInputLabel: string;
   passwordInputLabel: string;
@@ -791,6 +792,8 @@ export const sindhiStrings: AppStrings = {
   googleSheetMissingToast: 'مھرباني ڪري بيڪ اپ سيٽنگ ۾ Google Sheet Apps Script URL لڳايو.',
   googleSheetSetupHint:
     'مٿي اسڪرپٽ ڪاپي ڪري پنھنجي Google Sheet (Extensions > Apps Script > Deploy as Web App) ۾ لڳايو ۽ Web App (/exec) لنڪ ھتي محفوظ ڪريو تہ ھر اينٽري پاڻمرادو شيٽ ۾ اسٽور ٿيندي.',
+  googleSheetInvalidUrlWarning:
+    'خبردار: ھتي Google Sheet جو عام لنڪ ناھي، پر Apps Script Web App جو (/exec) تي ختم ٿيندڙ URL لڳائڻ ضروري آھي.',
   emailLoginHeading: 'اي ميل ۽ پاسورڊ سان لاگن',
   emailInputLabel: 'اي ميل',
   passwordInputLabel: 'پاسورڊ',
@@ -1198,6 +1201,8 @@ export const englishStrings: AppStrings = {
   googleSheetMissingToast: 'Please paste your Google Apps Script Web App URL in Backup Settings.',
   googleSheetSetupHint:
     'Copy the script above, open your Google Sheet (Extensions > Apps Script > Deploy as Web App), and paste the /exec URL here so every entry saves automatically.',
+  googleSheetInvalidUrlWarning:
+    'Warning: Paste the Apps Script Web App URL ending in /exec, not the regular Google Spreadsheet URL.',
   emailLoginHeading: 'Sign in with Email & Password',
   emailInputLabel: 'Email',
   passwordInputLabel: 'Password',
