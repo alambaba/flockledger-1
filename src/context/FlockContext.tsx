@@ -991,7 +991,15 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         return true;
       } catch (err) {
-        const msg = extractReadableError(err);
+        const raw = extractReadableError(err);
+        const msg = raw.includes('auth/operation-not-allowed')
+          ? s.emailAuthDisabledMsg
+          : raw.includes('auth/invalid-credential') ||
+              raw.includes('auth/wrong-password') ||
+              raw.includes('auth/user-not-found') ||
+              raw.includes('auth/invalid-email')
+            ? s.invalidEmailCredentialMsg
+            : raw;
         setAuthError(msg);
         showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
         return false;
@@ -1002,7 +1010,9 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [
       extractReadableError,
       s.cloudSyncErrorPrefix,
+      s.emailAuthDisabledMsg,
       s.emailVerificationNeededMsg,
+      s.invalidEmailCredentialMsg,
       showToast,
       updatePrefs,
     ],
@@ -1018,13 +1028,25 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         showToast(s.passwordResetSentMsg);
         return true;
       } catch (err) {
-        const msg = extractReadableError(err);
+        const raw = extractReadableError(err);
+        const msg = raw.includes('auth/operation-not-allowed')
+          ? s.emailAuthDisabledMsg
+          : raw.includes('auth/user-not-found') || raw.includes('auth/invalid-email')
+            ? s.invalidEmailCredentialMsg
+            : raw;
         setAuthError(msg);
         showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
         return false;
       }
     },
-    [extractReadableError, s.cloudSyncErrorPrefix, s.passwordResetSentMsg, showToast],
+    [
+      extractReadableError,
+      s.cloudSyncErrorPrefix,
+      s.emailAuthDisabledMsg,
+      s.invalidEmailCredentialMsg,
+      s.passwordResetSentMsg,
+      showToast,
+    ],
   );
 
   const resendVerificationEmail = useCallback(async () => {

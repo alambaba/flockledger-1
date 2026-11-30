@@ -396,6 +396,8 @@ export interface AppStrings {
   resendVerificationAction: string;
   verificationEmailSentMsg: string;
   refreshVerificationAction: string;
+  emailAuthDisabledMsg: string;
+  invalidEmailCredentialMsg: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -805,6 +807,10 @@ export const sindhiStrings: AppStrings = {
   resendVerificationAction: 'تصديقي لنڪ ٻيهر موڪليو',
   verificationEmailSentMsg: 'تصديقي لنڪ اي ميل تي موڪلي وئي — تصديق بعد ريفريش دٻايو.',
   refreshVerificationAction: 'تصديق ٿي وئي — ريفريش ڪريو',
+  emailAuthDisabledMsg:
+    'Firebase Console ۾ Email/Password لاگن آن ناهي (auth/operation-not-allowed). ايڊمن Firebase Console > Authentication > Sign-in method ۾ وڃي Email/Password کي Enable ڪري، يا مٿي "Google سان سائن ان ڪريو" بٽڻ استعمال ڪري.',
+  invalidEmailCredentialMsg:
+    'اي ميل يا پاسورڊ غلط آهي، يا هن اي ميل لاءِ اڃا پاسورڊ سيٽ نه ٿيو آهي (مثال: flockledger1@gmail.com جي اسپيلنگ چيڪ ڪريو).',
 };
 
 export const englishStrings: AppStrings = {
@@ -1214,6 +1220,10 @@ export const englishStrings: AppStrings = {
   resendVerificationAction: 'Resend Verification Email',
   verificationEmailSentMsg: 'Verification email sent — check your inbox then tap Refresh.',
   refreshVerificationAction: 'I Verified — Refresh',
+  emailAuthDisabledMsg:
+    'Email/Password sign-in is disabled in Firebase Console (auth/operation-not-allowed). Enable Email/Password under Firebase Console > Authentication > Sign-in method, or use "Continue with Google" above.',
+  invalidEmailCredentialMsg:
+    'Incorrect email or password, or no password is set for this user (check spelling, e.g. flockledger1@gmail.com).',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {
