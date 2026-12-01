@@ -28,6 +28,7 @@ import {
 import {
   BOOTSTRAPPED_ADMIN_EMAILS,
   createDefaultFarm,
+  deleteAnimalRemote,
   deleteCommentRemote,
   deleteEntryRemote,
   deleteFlockPhotoRemote,
@@ -39,6 +40,7 @@ import {
   LocalStoreData,
   PRIMARY_ADMIN_EMAIL,
   resetFarmUserPinRemote,
+  saveAnimalRemote,
   saveCommentRemote,
   saveEntryRemote,
   saveFarmPresenceRemote,
@@ -49,6 +51,7 @@ import {
   saveLocalStore,
   saveNotificationRemote,
   saveSheepCounts,
+  subscribeToFarmAnimals,
   subscribeToFarmComments,
   subscribeToFarmEntries,
   subscribeToFarmFlockPhotos,
@@ -58,6 +61,11 @@ import {
   syncWithCloud,
 } from '../services/storage';
 import {
+  AnimalOrigin,
+  AnimalRecord,
+  AnimalRegisterSummary,
+  AnimalSex,
+  AnimalStage,
   AppLanguage,
   AppRole,
   AppRoute,
@@ -80,6 +88,7 @@ import {
   UserPreferences,
 } from '../types/farm';
 import {
+  computeAnimalRegisterSummary,
   computeFarmSummary,
   computeMonthlyBudgetStatus,
   formatPKR,
@@ -90,6 +99,7 @@ export const USER_ALLOWED_ROUTES: AppRoute[] = [
   'fundflow',
   'ledger',
   'trade',
+  'animals',
   'salaries',
   'medical',
   'budget',
@@ -97,6 +107,22 @@ export const USER_ALLOWED_ROUTES: AppRoute[] = [
   'reports',
   'counter',
 ];
+
+export interface AnimalDraft {
+  id?: string;
+  tagNumber: string;
+  name: string;
+  sex: AnimalSex;
+  stage: AnimalStage;
+  origin: AnimalOrigin;
+  count: number;
+  motherTag: string;
+  breedOrColor: string;
+  purchasePrice: number;
+  eventDateMillis: number;
+  photoBase64: string | null;
+  note: string;
+}
 
 export interface EntryDraft {
   id?: string;
@@ -228,6 +254,20 @@ interface FlockContextValue {
   addFlockPhoto: (imageBase64: string, caption?: string) => Promise<void>;
   deleteFlockPhoto: (photoId: string) => Promise<void>;
   setDashboardHeroImage: (imageBase64OrDataUrl: string | null) => void;
+  // Animal Register
+  animals: AnimalRecord[];
+  animalSummary: AnimalRegisterSummary;
+  saveAnimal: (draft: AnimalDraft) => Promise<boolean>;
+  promoteAnimalToAdult: (animalId: string) => Promise<void>;
+  recordAnimalOutcome: (
+    animalId: string,
+    outcome: 'SOLD' | 'DEAD',
+    qty: number,
+    salePrice?: number,
+    dateMillis?: number,
+  ) => Promise<void>;
+  deleteAnimal: (animalId: string) => Promise<void>;
+  importLedgerTradeToAnimals: () => Promise<number>;
 }
 
 const FlockContext = createContext<FlockContextValue | null>(null);
@@ -255,6 +295,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const sheetAutoSyncTimerRef = useRef<number | null>(null);
   const sheetSyncPromiseRef = useRef<Promise<void>>(Promise.resolve());
   const dirtyEntryIdsRef = useRef<Set<string>>(new Set());
+  const dirtyAnimalIdsRef = useRef<Set<string>>(new Set());
   const prefsRef = useRef<UserPreferences>(prefs);
   prefsRef.current = prefs;
   const silentSyncRef = useRef(false);
@@ -745,11 +786,43 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       },
     );
 
+    const unsubAnimals = subscribeToFarmAnimals(
+      ownerUid,
+      fid,
+      firebaseUser.email,
+      isSelfOwner,
+      (remoteAnimals) => {
+        const remoteIds = new Set(remoteAnimals.map((a) => a.id));
+        for (const id of remoteIds) {
+          dirtyAnimalIdsRef.current.delete(id);
+        }
+        updateStore((prev) => {
+          const preservedDirty = (prev.animals ?? []).filter(
+            (a) => a.farmId === fid && dirtyAnimalIdsRef.current.has(a.id) && !remoteIds.has(a.id),
+          );
+          return {
+            ...prev,
+            animals: [
+              ...(prev.animals ?? []).filter((a) => a.farmId !== fid),
+              ...preservedDirty,
+              ...remoteAnimals,
+            ].sort(
+              (a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis,
+            ),
+          };
+        });
+      },
+      (err) => {
+        console.warn('Animals subscription warning:', err);
+      },
+    );
+
     return () => {
       unsubEntries();
       unsubComments();
       unsubNotifs();
       unsubPhotos();
+      unsubAnimals();
     };
   }, [authReady, firebaseUser, syncedAuthUid, activeFarm.id, activeFarmOwnerId, isBootstrappedAdminEmail, updateStore]);
 
@@ -885,6 +958,21 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const summary = useMemo(
     () => computeFarmSummary(activeFarm, farmEntries),
     [activeFarm, farmEntries],
+  );
+
+  const farmAnimals = useMemo(
+    () =>
+      (store.animals ?? [])
+        .filter((a) => a.farmId === activeFarm.id)
+        .sort(
+          (a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis,
+        ),
+    [store.animals, activeFarm.id],
+  );
+
+  const animalSummary = useMemo(
+    () => computeAnimalRegisterSummary(farmAnimals),
+    [farmAnimals],
   );
 
   const monthlyBudgetStatus = useMemo(
@@ -1752,6 +1840,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             .filter((n) => n.farmId === farmId)
             .map((n) => ({ ...n, allowedEmails: nextAllowed, updatedAtMillis: now }))
         : [];
+      const farmAnimalsToSync = normalizedEmails
+        ? (store.animals ?? [])
+            .filter((a) => a.farmId === farmId)
+            .map((a) => ({ ...a, allowedEmails: nextAllowed, updatedAtMillis: now }))
+        : [];
 
       updateStore((prev) => ({
         ...prev,
@@ -1771,6 +1864,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               n.farmId === farmId ? { ...n, allowedEmails: nextAllowed, updatedAtMillis: now } : n,
             )
           : prev.notifications ?? [],
+        animals: normalizedEmails
+          ? (prev.animals ?? []).map((a) =>
+              a.farmId === farmId ? { ...a, allowedEmails: nextAllowed, updatedAtMillis: now } : a,
+            )
+          : prev.animals ?? [],
       }));
 
       const targetOwnerId =
@@ -1802,6 +1900,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               await saveNotificationRemote(targetOwnerId, n, { updateAllowedEmails: true });
             } catch (err) {
               console.warn('Cloud farm notif allowedEmails sync warning:', err);
+            }
+          }
+          for (const a of farmAnimalsToSync) {
+            try {
+              await saveAnimalRemote(targetOwnerId, a);
+            } catch (err) {
+              console.warn('Cloud farm animal allowedEmails sync warning:', err);
             }
           }
           const farmPhotosToSync = flockPhotosState
@@ -1838,6 +1943,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isAdmin,
       s.clientEmailSavedSyncMsg,
       showToast,
+      store.animals,
       store.comments,
       store.entries,
       store.farms,
@@ -3156,6 +3262,394 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [s.dashboardBgResetMsg, s.dashboardBgSavedMsg, showToast, updatePrefs],
   );
 
+  const saveAnimal = useCallback(
+    async (draft: AnimalDraft): Promise<boolean> => {
+      const now = Date.now();
+      const isEdit = Boolean(draft.id);
+      const existing = isEdit
+        ? (store.animals ?? []).find((a) => a.id === draft.id)
+        : undefined;
+      const count = Math.max(1, Math.min(10000, Math.round(draft.count || 1)));
+      const soldCount = Math.min(count, Math.max(0, existing?.soldCount ?? 0));
+      const deadCount = Math.min(count - soldCount, Math.max(0, existing?.deadCount ?? 0));
+      const remainingActive = Math.max(0, count - soldCount - deadCount);
+      const nextStatus =
+        remainingActive === 0
+          ? soldCount >= deadCount && soldCount > 0
+            ? 'SOLD'
+            : 'DEAD'
+          : 'ACTIVE';
+
+      const userLabel =
+        firebaseUser?.displayName?.trim() ||
+        (firebaseUser?.email ? firebaseUser.email.split('@')[0] : '') ||
+        'User';
+      const mergedAllowedEmails = Array.from(
+        new Set([
+          ...(activeFarm.caretakerEmails ?? []),
+          ...(existing?.allowedEmails ?? []),
+          ...(!isAdmin && currentUserEmail ? [currentUserEmail] : []),
+        ]),
+      ).slice(0, 10);
+
+      const defaultName =
+        draft.stage === 'LAMB'
+          ? draft.sex === 'MALE'
+            ? s.maleLambsLabel
+            : s.femaleLambsLabel
+          : draft.sex === 'MALE'
+            ? s.adultRamsLabel
+            : s.adultEwesLabel;
+
+      const animal: AnimalRecord = {
+        id: draft.id ?? makeCleanId('ani'),
+        farmId: existing?.farmId ?? activeFarm.id,
+        tagNumber: draft.tagNumber.trim().slice(0, 40),
+        name: (draft.name.trim() || defaultName).slice(0, 80),
+        sex: draft.sex,
+        stage: draft.stage,
+        origin: draft.origin,
+        status: nextStatus,
+        count,
+        soldCount,
+        deadCount,
+        motherTag: draft.motherTag.trim().slice(0, 60),
+        breedOrColor: draft.breedOrColor.trim().slice(0, 60),
+        purchasePrice: Math.max(0, draft.purchasePrice || 0),
+        salePrice: Math.max(0, existing?.salePrice ?? 0),
+        eventDateMillis: draft.eventDateMillis || now,
+        statusDateMillis: existing?.statusDateMillis ?? 0,
+        promotedToAdultMillis:
+          draft.stage === 'ADULT' && existing?.stage === 'LAMB'
+            ? now
+            : existing?.promotedToAdultMillis ?? 0,
+        photoBase64: draft.photoBase64 ? draft.photoBase64.slice(0, 400000) : null,
+        note: draft.note.trim().slice(0, 400),
+        createdByName: existing?.createdByName ?? (isAdmin ? 'Admin' : userLabel.slice(0, 40)),
+        createdByUid: existing?.createdByUid ?? (firebaseUser?.uid ?? ''),
+        allowedEmails: mergedAllowedEmails,
+        createdAtMillis: existing?.createdAtMillis ?? now,
+        updatedAtMillis: now,
+      };
+
+      dirtyAnimalIdsRef.current.add(animal.id);
+      updateStore((prev) => {
+        const list = prev.animals ?? [];
+        const nextAnimals = isEdit
+          ? list.map((a) => (a.id === animal.id ? animal : a))
+          : [animal, ...list];
+        return {
+          ...prev,
+          animals: nextAnimals.sort(
+            (a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis,
+          ),
+        };
+      });
+
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        try {
+          await saveAnimalRemote(activeFarmOwnerId, animal, {
+            isNew: !isEdit,
+            isCaretakerAction: isEdit && !isAdmin,
+          });
+        } catch (err) {
+          console.warn('Cloud animal save warning:', err);
+          showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        }
+      }
+      showToast(s.animalSavedMsg);
+      return true;
+    },
+    [
+      activeFarm.caretakerEmails,
+      activeFarm.id,
+      activeFarmOwnerId,
+      currentUserEmail,
+      extractReadableError,
+      firebaseUser,
+      isAdmin,
+      s.adultEwesLabel,
+      s.adultRamsLabel,
+      s.animalSavedMsg,
+      s.cloudSyncErrorPrefix,
+      s.femaleLambsLabel,
+      s.maleLambsLabel,
+      showToast,
+      store.animals,
+      updateStore,
+    ],
+  );
+
+  const promoteAnimalToAdult = useCallback(
+    async (animalId: string) => {
+      const target = (store.animals ?? []).find((a) => a.id === animalId);
+      if (!target || target.stage === 'ADULT') return;
+      const now = Date.now();
+      const updated: AnimalRecord = {
+        ...target,
+        stage: 'ADULT',
+        promotedToAdultMillis: now,
+        updatedAtMillis: now,
+      };
+      dirtyAnimalIdsRef.current.add(updated.id);
+      updateStore((prev) => ({
+        ...prev,
+        animals: (prev.animals ?? []).map((a) => (a.id === updated.id ? updated : a)),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        try {
+          await saveAnimalRemote(activeFarmOwnerId, updated, {
+            isCaretakerAction: !isAdmin,
+          });
+        } catch (err) {
+          console.warn('Cloud animal promote warning:', err);
+        }
+      }
+      showToast(s.animalPromotedMsg);
+    },
+    [
+      activeFarmOwnerId,
+      firebaseUser,
+      isAdmin,
+      s.animalPromotedMsg,
+      showToast,
+      store.animals,
+      updateStore,
+    ],
+  );
+
+  const recordAnimalOutcome = useCallback(
+    async (
+      animalId: string,
+      outcome: 'SOLD' | 'DEAD',
+      qty: number,
+      salePrice = 0,
+      dateMillis = Date.now(),
+    ) => {
+      const target = (store.animals ?? []).find((a) => a.id === animalId);
+      if (!target) return;
+      const active = Math.max(0, target.count - target.soldCount - target.deadCount);
+      if (active <= 0) return;
+      const appliedQty = Math.min(active, Math.max(1, Math.round(qty || 1)));
+      const now = Date.now();
+      const nextSold = outcome === 'SOLD' ? target.soldCount + appliedQty : target.soldCount;
+      const nextDead = outcome === 'DEAD' ? target.deadCount + appliedQty : target.deadCount;
+      const remaining = Math.max(0, target.count - nextSold - nextDead);
+      const nextStatus =
+        remaining > 0 ? 'ACTIVE' : outcome === 'SOLD' ? 'SOLD' : 'DEAD';
+
+      const updated: AnimalRecord = {
+        ...target,
+        soldCount: nextSold,
+        deadCount: nextDead,
+        status: nextStatus,
+        salePrice:
+          outcome === 'SOLD'
+            ? Math.max(0, (target.salePrice || 0) + Math.max(0, salePrice || 0))
+            : target.salePrice,
+        statusDateMillis: dateMillis || now,
+        updatedAtMillis: now,
+      };
+
+      dirtyAnimalIdsRef.current.add(updated.id);
+      updateStore((prev) => ({
+        ...prev,
+        animals: (prev.animals ?? []).map((a) => (a.id === updated.id ? updated : a)),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        try {
+          await saveAnimalRemote(activeFarmOwnerId, updated, {
+            isCaretakerAction: !isAdmin,
+          });
+        } catch (err) {
+          console.warn('Cloud animal outcome warning:', err);
+        }
+      }
+      showToast(s.animalOutcomeSavedMsg);
+    },
+    [
+      activeFarmOwnerId,
+      firebaseUser,
+      isAdmin,
+      s.animalOutcomeSavedMsg,
+      showToast,
+      store.animals,
+      updateStore,
+    ],
+  );
+
+  const deleteAnimal = useCallback(
+    async (animalId: string) => {
+      if (!isAdmin) return;
+      const target = (store.animals ?? []).find((a) => a.id === animalId);
+      const targetFarmId = target?.farmId ?? activeFarm.id;
+      const isOnline = Boolean(firebaseUser && activeFarmOwnerId !== 'local_admin');
+      let cloudDeletedOk = !isOnline;
+
+      if (isOnline) {
+        try {
+          await deleteAnimalRemote(activeFarmOwnerId, targetFarmId, animalId);
+          cloudDeletedOk = true;
+        } catch (err) {
+          console.warn('Cloud animal delete warning:', err);
+          cloudDeletedOk = false;
+        }
+      }
+
+      updateStore((prev) => {
+        const existingDeleted = prev.deletedAnimalIds ?? [];
+        const nextDeleted = cloudDeletedOk
+          ? existingDeleted.filter((d) => d.id !== animalId)
+          : existingDeleted.some((d) => d.id === animalId)
+            ? existingDeleted
+            : [...existingDeleted, { id: animalId, farmId: targetFarmId }];
+        return {
+          ...prev,
+          animals: (prev.animals ?? []).filter((a) => a.id !== animalId),
+          deletedAnimalIds: nextDeleted,
+        };
+      });
+      showToast(s.animalDeletedMsg);
+    },
+    [
+      activeFarm.id,
+      activeFarmOwnerId,
+      firebaseUser,
+      isAdmin,
+      s.animalDeletedMsg,
+      showToast,
+      store.animals,
+      updateStore,
+    ],
+  );
+
+  const importLedgerTradeToAnimals = useCallback(async (): Promise<number> => {
+    const now = Date.now();
+    const existingIds = new Set((store.animals ?? []).map((a) => a.id));
+    const mergedAllowedEmails = Array.from(
+      new Set([
+        ...(activeFarm.caretakerEmails ?? []),
+        ...(!isAdmin && currentUserEmail ? [currentUserEmail] : []),
+      ]),
+    ).slice(0, 10);
+    const toAdd: AnimalRecord[] = [];
+
+    if (activeFarm.initialFlockCount > 0) {
+      const openingId = `imp_open_${activeFarm.id}`;
+      if (!existingIds.has(openingId)) {
+        toAdd.push({
+          id: openingId,
+          farmId: activeFarm.id,
+          tagNumber: '',
+          name: s.originOpeningLabel,
+          sex: 'FEMALE',
+          stage: 'ADULT',
+          origin: 'OPENING',
+          status: 'ACTIVE',
+          count: Math.max(1, Math.round(activeFarm.initialFlockCount)),
+          soldCount: 0,
+          deadCount: 0,
+          motherTag: '',
+          breedOrColor: '',
+          purchasePrice: 0,
+          salePrice: 0,
+          eventDateMillis: activeFarm.createdAtMillis || now,
+          statusDateMillis: 0,
+          promotedToAdultMillis: 0,
+          photoBase64: null,
+          note: activeFarm.name,
+          createdByName: 'Admin',
+          createdByUid: firebaseUser?.uid ?? '',
+          allowedEmails: mergedAllowedEmails,
+          createdAtMillis: now,
+          updatedAtMillis: now,
+        });
+      }
+    }
+
+    for (const entry of farmEntries) {
+      if (
+        entry.approvalStatus !== ApprovalStatus.APPROVED ||
+        entry.category !== EntryCategory.LIVESTOCK_BUY ||
+        entry.livestockCount <= 0
+      ) {
+        continue;
+      }
+      const impId = `imp_${entry.id}`;
+      if (existingIds.has(impId)) continue;
+      toAdd.push({
+        id: impId,
+        farmId: activeFarm.id,
+        tagNumber: '',
+        name: entry.title || s.originBoughtLabel,
+        sex: 'FEMALE',
+        stage: 'ADULT',
+        origin: 'BOUGHT',
+        status: 'ACTIVE',
+        count: Math.max(1, Math.round(entry.livestockCount)),
+        soldCount: 0,
+        deadCount: 0,
+        motherTag: '',
+        breedOrColor: '',
+        purchasePrice: Math.max(0, entry.amount || 0),
+        salePrice: 0,
+        eventDateMillis: entry.entryDateMillis || now,
+        statusDateMillis: 0,
+        promotedToAdultMillis: 0,
+        photoBase64: entry.receiptBase64 ?? null,
+        note: entry.note ?? '',
+        createdByName: entry.createdByName || 'Admin',
+        createdByUid: entry.createdByUid || (firebaseUser?.uid ?? ''),
+        allowedEmails: mergedAllowedEmails,
+        createdAtMillis: now,
+        updatedAtMillis: now,
+      });
+    }
+
+    if (toAdd.length === 0) return 0;
+
+    for (const item of toAdd) {
+      dirtyAnimalIdsRef.current.add(item.id);
+    }
+
+    updateStore((prev) => ({
+      ...prev,
+      animals: [...toAdd, ...(prev.animals ?? [])].sort(
+        (a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis,
+      ),
+    }));
+
+    if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      for (const item of toAdd) {
+        try {
+          await saveAnimalRemote(activeFarmOwnerId, item, { isNew: true });
+        } catch (err) {
+          console.warn('Cloud imported animal save warning:', err);
+        }
+      }
+    }
+
+    showToast(s.importedAnimalsMsg.replace('%d', String(toAdd.length)));
+    return toAdd.length;
+  }, [
+    activeFarm.caretakerEmails,
+    activeFarm.createdAtMillis,
+    activeFarm.id,
+    activeFarm.initialFlockCount,
+    activeFarm.name,
+    activeFarmOwnerId,
+    currentUserEmail,
+    farmEntries,
+    firebaseUser,
+    isAdmin,
+    s.importedAnimalsMsg,
+    s.originBoughtLabel,
+    s.originOpeningLabel,
+    showToast,
+    store.animals,
+    updateStore,
+  ]);
+
   const value: FlockContextValue = {
     authReady,
     firebaseUser,
@@ -3238,6 +3732,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     addFlockPhoto,
     deleteFlockPhoto,
     setDashboardHeroImage,
+    animals: farmAnimals,
+    animalSummary,
+    saveAnimal,
+    promoteAnimalToAdult,
+    recordAnimalOutcome,
+    deleteAnimal,
+    importLedgerTradeToAnimals,
   };
 
   return <FlockContext.Provider value={value}>{children}</FlockContext.Provider>;

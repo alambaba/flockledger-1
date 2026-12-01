@@ -257,6 +257,61 @@ service cloud.firestore {
         && data.updatedAtMillis >= 0;
     }
 
+    function isValidAnimalRecord(farmId, data) {
+      return data.keys().hasAll([
+          'farmId', 'tagNumber', 'name', 'sex', 'stage', 'origin', 'status',
+          'count', 'soldCount', 'deadCount', 'motherTag', 'breedOrColor',
+          'purchasePrice', 'salePrice', 'eventDateMillis', 'statusDateMillis',
+          'promotedToAdultMillis', 'note', 'createdByName', 'createdByUid',
+          'allowedEmails', 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'farmId', 'tagNumber', 'name', 'sex', 'stage', 'origin', 'status',
+          'count', 'soldCount', 'deadCount', 'motherTag', 'breedOrColor',
+          'purchasePrice', 'salePrice', 'eventDateMillis', 'statusDateMillis',
+          'promotedToAdultMillis', 'photoBase64', 'note', 'createdByName', 'createdByUid',
+          'allowedEmails', 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.farmId == farmId
+        && isValidString(data.tagNumber, 0, 40)
+        && isValidString(data.name, 1, 120)
+        && data.sex in ['MALE', 'FEMALE']
+        && data.stage in ['LAMB', 'ADULT']
+        && data.origin in ['BOUGHT', 'BORN', 'OPENING']
+        && data.status in ['ACTIVE', 'SOLD', 'DEAD']
+        && data.count is int
+        && data.count >= 1
+        && data.count <= 100000
+        && data.soldCount is int
+        && data.soldCount >= 0
+        && data.deadCount is int
+        && data.deadCount >= 0
+        && (data.soldCount + data.deadCount) <= data.count
+        && isValidString(data.motherTag, 0, 80)
+        && isValidString(data.breedOrColor, 0, 80)
+        && (data.purchasePrice is int || data.purchasePrice is float)
+        && data.purchasePrice >= 0
+        && data.purchasePrice <= 100000000
+        && (data.salePrice is int || data.salePrice is float)
+        && data.salePrice >= 0
+        && data.salePrice <= 100000000
+        && data.eventDateMillis is int
+        && data.eventDateMillis >= 0
+        && data.statusDateMillis is int
+        && data.statusDateMillis >= 0
+        && data.promotedToAdultMillis is int
+        && data.promotedToAdultMillis >= 0
+        && isValidOptionalNullableString(data, 'photoBase64', 400000)
+        && isValidString(data.note, 0, 500)
+        && isValidString(data.createdByName, 0, 40)
+        && isValidString(data.createdByUid, 0, 128)
+        && isValidStringList(data.allowedEmails, 10)
+        && data.createdAtMillis is int
+        && data.createdAtMillis >= 0
+        && data.updatedAtMillis is int
+        && data.updatedAtMillis >= 0;
+    }
+
     match /farmAccess/{accessId} {
       allow get: if isSignedIn() && isValidId(accessId) && (
         existing().ownerId == request.auth.uid
@@ -536,6 +591,64 @@ service cloud.firestore {
               || isBootstrappedAdmin()
               || (isFarmCaretaker(userId, farmId) && ('createdByUid' in existing()) && existing().createdByUid == request.auth.uid)
             );
+        }
+
+        match /animals/{animalId} {
+          allow get: if isValidId(farmId) && isValidId(animalId) && (
+            isOwner(userId)
+            || isBootstrappedAdmin()
+            || (isVerifiedUser() && (
+              (resource == null && isFarmCaretaker(userId, farmId))
+              || (resource != null && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
+            ))
+          );
+          allow list: if isOwner(userId)
+            || isBootstrappedAdmin()
+            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails));
+          allow create: if isVerifiedUser()
+            && isValidId(farmId)
+            && isValidId(animalId)
+            && isValidAnimalRecord(farmId, incoming())
+            && isValidCreateTimestamps(incoming())
+            && (
+              (isVerifiedOwner(userId) || isBootstrappedAdmin())
+              || (
+                isFarmCaretaker(userId, farmId)
+                && incoming().createdByUid == request.auth.uid
+              )
+            );
+          allow update: if isVerifiedUser()
+            && isValidId(farmId)
+            && isValidId(animalId)
+            && isValidAnimalRecord(farmId, incoming())
+            && isValidUpdateTimestamps(incoming(), existing())
+            && incoming().farmId == existing().farmId
+            && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
+            && (
+              (
+                (isVerifiedOwner(userId) || isBootstrappedAdmin())
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'tagNumber', 'name', 'sex', 'stage', 'origin', 'status',
+                  'count', 'soldCount', 'deadCount', 'motherTag', 'breedOrColor',
+                  'purchasePrice', 'salePrice', 'eventDateMillis', 'statusDateMillis',
+                  'promotedToAdultMillis', 'photoBase64', 'note', 'allowedEmails',
+                  'createdByUid', 'createdByName', 'createdAtMillis', 'updatedAtMillis',
+                  'createdAt', 'updatedAt'
+                ])
+              )
+              || (
+                isFarmCaretaker(userId, farmId)
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'tagNumber', 'name', 'sex', 'stage', 'origin', 'status',
+                  'count', 'soldCount', 'deadCount', 'motherTag', 'breedOrColor',
+                  'purchasePrice', 'salePrice', 'eventDateMillis', 'statusDateMillis',
+                  'promotedToAdultMillis', 'photoBase64', 'note', 'updatedAtMillis', 'updatedAt'
+                ])
+              )
+            );
+          allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
+            && isValidId(farmId)
+            && isValidId(animalId);
         }
       }
     }

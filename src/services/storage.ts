@@ -15,6 +15,11 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase/config';
 import {
+  AnimalOrigin,
+  AnimalRecord,
+  AnimalSex,
+  AnimalStage,
+  AnimalStatus,
   ApprovalStatus,
   CommentStatus,
   EntryCategory,
@@ -52,7 +57,9 @@ export interface LocalStoreData {
   entries: LedgerEntry[];
   comments: ReportComment[];
   notifications: FarmNotification[];
+  animals?: AnimalRecord[];
   deletedEntryIds?: DeletedEntryRef[];
+  deletedAnimalIds?: DeletedEntryRef[];
 }
 
 export function createDefaultFarm(ownerId = 'local_admin', adminEmail = ''): Farm {
@@ -86,7 +93,9 @@ export function loadLocalStore(): LocalStoreData {
         entries: [],
         comments: [],
         notifications: [],
+        animals: [],
         deletedEntryIds: [],
+        deletedAnimalIds: [],
       };
     }
     const parsed = JSON.parse(raw) as Partial<LocalStoreData>;
@@ -114,20 +123,31 @@ export function loadLocalStore(): LocalStoreData {
         }))
       : [];
     const notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
+    const animals = Array.isArray(parsed.animals)
+      ? parsed.animals.map((a) => sanitizeAnimalRecord(a))
+      : [];
     const deletedEntryIds = Array.isArray(parsed.deletedEntryIds)
       ? parsed.deletedEntryIds.filter(
           (x): x is DeletedEntryRef =>
             Boolean(x && typeof x.id === 'string' && typeof x.farmId === 'string'),
         )
       : [];
-    return { farms, entries, comments, notifications, deletedEntryIds };
+    const deletedAnimalIds = Array.isArray(parsed.deletedAnimalIds)
+      ? parsed.deletedAnimalIds.filter(
+          (x): x is DeletedEntryRef =>
+            Boolean(x && typeof x.id === 'string' && typeof x.farmId === 'string'),
+        )
+      : [];
+    return { farms, entries, comments, notifications, animals, deletedEntryIds, deletedAnimalIds };
   } catch {
     return {
       farms: [createDefaultFarm()],
       entries: [],
       comments: [],
       notifications: [],
+      animals: [],
       deletedEntryIds: [],
+      deletedAnimalIds: [],
     };
   }
 }
@@ -305,6 +325,65 @@ function sanitizeFlockPhoto(p: FlockPhoto): FlockPhoto {
     allowedEmails: sanitizeEmails(p.allowedEmails, 10),
     createdAtMillis: Math.max(0, Math.round(p.createdAtMillis)),
     updatedAtMillis: Math.max(0, Math.round(p.updatedAtMillis)),
+  };
+}
+
+function parseAnimalSex(raw?: unknown): AnimalSex {
+  return raw === 'MALE' ? 'MALE' : 'FEMALE';
+}
+
+function parseAnimalStage(raw?: unknown): AnimalStage {
+  return raw === 'LAMB' ? 'LAMB' : 'ADULT';
+}
+
+function parseAnimalOrigin(raw?: unknown): AnimalOrigin {
+  if (raw === 'BOUGHT' || raw === 'BORN' || raw === 'OPENING') return raw;
+  return 'BORN';
+}
+
+function parseAnimalStatus(raw?: unknown): AnimalStatus {
+  if (raw === 'ACTIVE' || raw === 'SOLD' || raw === 'DEAD') return raw;
+  return 'ACTIVE';
+}
+
+export function sanitizeAnimalRecord(a: AnimalRecord): AnimalRecord {
+  const count = Math.min(100000, Math.max(1, Math.round(Number.isFinite(a.count) ? a.count : 1)));
+  const soldCount = Math.min(count, Math.max(0, Math.round(Number.isFinite(a.soldCount) ? a.soldCount : 0)));
+  const deadCount = Math.min(count - soldCount, Math.max(0, Math.round(Number.isFinite(a.deadCount) ? a.deadCount : 0)));
+  const remaining = count - soldCount - deadCount;
+  const computedStatus: AnimalStatus =
+    remaining > 0 ? 'ACTIVE' : deadCount > soldCount ? 'DEAD' : 'SOLD';
+  const rawStatus = parseAnimalStatus(a.status);
+  const status = remaining === 0 ? computedStatus : rawStatus === 'ACTIVE' ? 'ACTIVE' : computedStatus;
+
+  return {
+    ...a,
+    tagNumber: (a.tagNumber ?? '').trim().slice(0, 40),
+    name: ((a.name ?? '').trim() || 'Animal').slice(0, 120),
+    sex: parseAnimalSex(a.sex),
+    stage: parseAnimalStage(a.stage),
+    origin: parseAnimalOrigin(a.origin),
+    status,
+    count,
+    soldCount,
+    deadCount,
+    motherTag: (a.motherTag ?? '').trim().slice(0, 80),
+    breedOrColor: (a.breedOrColor ?? '').trim().slice(0, 80),
+    purchasePrice: Math.min(100000000, Math.max(0, Number.isFinite(a.purchasePrice) ? a.purchasePrice : 0)),
+    salePrice: Math.min(100000000, Math.max(0, Number.isFinite(a.salePrice) ? a.salePrice : 0)),
+    eventDateMillis: Math.max(0, Math.round(a.eventDateMillis || Date.now())),
+    statusDateMillis: Math.max(0, Math.round(a.statusDateMillis || 0)),
+    promotedToAdultMillis: Math.max(0, Math.round(a.promotedToAdultMillis || 0)),
+    photoBase64:
+      a.photoBase64 && a.photoBase64.length <= 400000
+        ? a.photoBase64
+        : null,
+    note: (a.note ?? '').trim().slice(0, 500),
+    createdByName: (a.createdByName ?? '').trim().slice(0, 40),
+    createdByUid: (a.createdByUid ?? '').trim().slice(0, 128),
+    allowedEmails: sanitizeEmails(a.allowedEmails, 10),
+    createdAtMillis: Math.max(0, Math.round(a.createdAtMillis || Date.now())),
+    updatedAtMillis: Math.max(0, Math.round(a.updatedAtMillis || Date.now())),
   };
 }
 
@@ -832,6 +911,121 @@ export async function deleteFlockPhotoRemote(
   }
 }
 
+export async function saveAnimalRemote(
+  ownerId: string,
+  rawAnimal: AnimalRecord,
+  options?: { isCaretakerAction?: boolean; isNew?: boolean },
+): Promise<void> {
+  const animal = sanitizeAnimalRecord(rawAnimal);
+  const path = `users/${ownerId}/farms/${animal.farmId}/animals/${animal.id}`;
+  const ref = doc(db, 'users', ownerId, 'farms', animal.farmId, 'animals', animal.id);
+  const newPayload = {
+    farmId: animal.farmId,
+    tagNumber: animal.tagNumber,
+    name: animal.name,
+    sex: animal.sex,
+    stage: animal.stage,
+    origin: animal.origin,
+    status: animal.status,
+    count: animal.count,
+    soldCount: animal.soldCount,
+    deadCount: animal.deadCount,
+    motherTag: animal.motherTag,
+    breedOrColor: animal.breedOrColor,
+    purchasePrice: animal.purchasePrice,
+    salePrice: animal.salePrice,
+    eventDateMillis: animal.eventDateMillis,
+    statusDateMillis: animal.statusDateMillis,
+    promotedToAdultMillis: animal.promotedToAdultMillis,
+    photoBase64: animal.photoBase64,
+    note: animal.note,
+    createdByName: animal.createdByName,
+    createdByUid: animal.createdByUid,
+    allowedEmails: animal.allowedEmails,
+    createdAtMillis: animal.createdAtMillis,
+    updatedAtMillis: animal.updatedAtMillis,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    if (options?.isNew) {
+      await setDoc(ref, newPayload);
+      return;
+    }
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, newPayload);
+    } else if (options?.isCaretakerAction) {
+      await updateDoc(ref, {
+        tagNumber: animal.tagNumber,
+        name: animal.name,
+        sex: animal.sex,
+        stage: animal.stage,
+        origin: animal.origin,
+        status: animal.status,
+        count: animal.count,
+        soldCount: animal.soldCount,
+        deadCount: animal.deadCount,
+        motherTag: animal.motherTag,
+        breedOrColor: animal.breedOrColor,
+        purchasePrice: animal.purchasePrice,
+        salePrice: animal.salePrice,
+        eventDateMillis: animal.eventDateMillis,
+        statusDateMillis: animal.statusDateMillis,
+        promotedToAdultMillis: animal.promotedToAdultMillis,
+        photoBase64: animal.photoBase64,
+        note: animal.note,
+        updatedAtMillis: animal.updatedAtMillis,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const prevData = snap.data() ?? {};
+      await updateDoc(ref, {
+        tagNumber: animal.tagNumber,
+        name: animal.name,
+        sex: animal.sex,
+        stage: animal.stage,
+        origin: animal.origin,
+        status: animal.status,
+        count: animal.count,
+        soldCount: animal.soldCount,
+        deadCount: animal.deadCount,
+        motherTag: animal.motherTag,
+        breedOrColor: animal.breedOrColor,
+        purchasePrice: animal.purchasePrice,
+        salePrice: animal.salePrice,
+        eventDateMillis: animal.eventDateMillis,
+        statusDateMillis: animal.statusDateMillis,
+        promotedToAdultMillis: animal.promotedToAdultMillis,
+        photoBase64: animal.photoBase64,
+        note: animal.note,
+        allowedEmails: animal.allowedEmails,
+        ...(!('createdByUid' in prevData) ? { createdByUid: animal.createdByUid } : {}),
+        ...(!('createdByName' in prevData) ? { createdByName: animal.createdByName } : {}),
+        ...(!('createdAtMillis' in prevData) ? { createdAtMillis: animal.createdAtMillis } : {}),
+        ...(!('createdAt' in prevData) ? { createdAt: serverTimestamp() } : {}),
+        updatedAtMillis: animal.updatedAtMillis,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteAnimalRemote(
+  ownerId: string,
+  farmId: string,
+  animalId: string,
+): Promise<void> {
+  const path = `users/${ownerId}/farms/${farmId}/animals/${animalId}`;
+  try {
+    await deleteDoc(doc(db, 'users', ownerId, 'farms', farmId, 'animals', animalId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
 function docToFarm(id: string, ownerId: string, data: Record<string, unknown>): Farm {
   const shepherdsRaw = Array.isArray(data.shepherds) ? data.shepherds : [];
   const emailsRaw = Array.isArray(data.caretakerEmails) ? data.caretakerEmails : [];
@@ -946,6 +1140,41 @@ function docToFlockPhoto(
     createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
     updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
   };
+}
+
+function docToAnimalRecord(
+  id: string,
+  farmId: string,
+  data: Record<string, unknown>,
+): AnimalRecord {
+  const allowedRaw = Array.isArray(data.allowedEmails) ? data.allowedEmails : [];
+  return sanitizeAnimalRecord({
+    id,
+    farmId: typeof data.farmId === 'string' ? data.farmId : farmId,
+    tagNumber: typeof data.tagNumber === 'string' ? data.tagNumber : '',
+    name: typeof data.name === 'string' ? data.name : 'Animal',
+    sex: parseAnimalSex(data.sex),
+    stage: parseAnimalStage(data.stage),
+    origin: parseAnimalOrigin(data.origin),
+    status: parseAnimalStatus(data.status),
+    count: Number(data.count ?? 1),
+    soldCount: Number(data.soldCount ?? 0),
+    deadCount: Number(data.deadCount ?? 0),
+    motherTag: typeof data.motherTag === 'string' ? data.motherTag : '',
+    breedOrColor: typeof data.breedOrColor === 'string' ? data.breedOrColor : '',
+    purchasePrice: Number(data.purchasePrice ?? 0),
+    salePrice: Number(data.salePrice ?? 0),
+    eventDateMillis: Number(data.eventDateMillis ?? Date.now()),
+    statusDateMillis: Number(data.statusDateMillis ?? 0),
+    promotedToAdultMillis: Number(data.promotedToAdultMillis ?? 0),
+    photoBase64: typeof data.photoBase64 === 'string' ? data.photoBase64 : null,
+    note: typeof data.note === 'string' ? data.note : '',
+    createdByName: typeof data.createdByName === 'string' ? data.createdByName : 'Admin',
+    createdByUid: typeof data.createdByUid === 'string' ? data.createdByUid : '',
+    allowedEmails: allowedRaw.filter((e): e is string => typeof e === 'string'),
+    createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
+    updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
+  });
 }
 
 export function subscribeToInvitedFarmAccess(
@@ -1114,6 +1343,37 @@ export function subscribeToFarmFlockPhotos(
       const list = snap.docs
         .map((d) => docToFlockPhoto(d.id, farmId, d.data()))
         .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    },
+  );
+}
+
+export function subscribeToFarmAnimals(
+  ownerId: string,
+  farmId: string,
+  viewerEmail: string | null,
+  isSelfOwner: boolean,
+  onUpdate: (animals: AnimalRecord[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const path = `users/${ownerId}/farms/${farmId}/animals`;
+  const colRef = collection(db, 'users', ownerId, 'farms', farmId, 'animals');
+  const q = isSelfOwner
+    ? query(colRef, orderBy('eventDateMillis', 'desc'))
+    : query(colRef, where('allowedEmails', 'array-contains', (viewerEmail ?? '').toLowerCase()));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => docToAnimalRecord(d.id, farmId, d.data()))
+        .sort((a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis);
       onUpdate(list);
     },
     (error) => {
@@ -1334,11 +1594,52 @@ export async function syncWithCloud(
           }
         }
 
+        const mergedAnimals: AnimalRecord[] = [];
+        for (const farm of invitedFarms) {
+          try {
+            const aSnap = await getDocs(
+              isCoAdmin
+                ? collection(db, 'users', ownerId, 'farms', farm.id, 'animals')
+                : query(
+                    collection(db, 'users', ownerId, 'farms', farm.id, 'animals'),
+                    where('allowedEmails', 'array-contains', cleanEmail),
+                  ),
+            );
+            mergedAnimals.push(...aSnap.docs.map((d) => docToAnimalRecord(d.id, farm.id, d.data())));
+          } catch (err) {
+            console.warn('Could not sync invited animals:', err);
+          }
+        }
+        const remoteAnimalIds = new Set(mergedAnimals.map((a) => a.id));
+        for (const la of localData.animals ?? []) {
+          if (!remoteAnimalIds.has(la.id) && (!la.createdByUid || la.createdByUid === userId)) {
+            const adoptedAnimal: AnimalRecord = {
+              ...la,
+              farmId: targetFarm.id,
+              createdByUid: userId,
+              allowedEmails: sharedAllowed,
+              updatedAtMillis: Date.now(),
+            };
+            try {
+              await saveAnimalRemote(ownerId, adoptedAnimal, {
+                isCaretakerAction: !isCoAdmin,
+                isNew: true,
+              });
+              mergedAnimals.push(adoptedAnimal);
+              remoteAnimalIds.add(adoptedAnimal.id);
+              uploadedCount++;
+            } catch (animalErr) {
+              console.warn('Could not upload local offline animal:', animalErr);
+            }
+          }
+        }
+
         const merged: LocalStoreData = {
           farms: invitedFarms.sort((a, b) => a.createdAtMillis - b.createdAtMillis),
           entries: mergedEntries.sort((a, b) => b.entryDateMillis - a.entryDateMillis),
           comments: mergedComments.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
           notifications: mergedNotifications.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
+          animals: mergedAnimals.sort((a, b) => b.eventDateMillis - a.eventDateMillis),
         };
         const mergedPhotos: FlockPhoto[] = [];
         for (const farm of invitedFarms) {
@@ -1377,7 +1678,8 @@ export async function syncWithCloud(
         }
         const sortedPhotos = mergedPhotos.sort((a, b) => b.createdAtMillis - a.createdAtMillis);
         saveFlockPhotos(sortedPhotos);
-        downloadedCount = mergedEntries.length + mergedComments.length + mergedNotifications.length;
+        downloadedCount =
+          mergedEntries.length + mergedComments.length + mergedNotifications.length + mergedAnimals.length;
         saveLocalStore(merged);
         return {
           merged,
@@ -1597,6 +1899,71 @@ export async function syncWithCloud(
     }
   }
 
+  const mergedAnimalsMap = new Map<string, AnimalRecord>();
+  for (const farm of mergedFarms) {
+    const pendingDeletedAnimals = (localData.deletedAnimalIds ?? []).filter(
+      (d) => d.farmId === farm.id,
+    );
+    const deletedAnimalSet = new Set(pendingDeletedAnimals.map((d) => d.id));
+    for (const d of pendingDeletedAnimals) {
+      await deleteAnimalRemote(userId, farm.id, d.id);
+    }
+
+    const animalsPath = `users/${userId}/farms/${farm.id}/animals`;
+    let remoteAnimals: AnimalRecord[] = [];
+    try {
+      const aSnap = await getDocs(collection(db, 'users', userId, 'farms', farm.id, 'animals'));
+      remoteAnimals = aSnap.docs
+        .map((d) => docToAnimalRecord(d.id, farm.id, d.data()))
+        .filter((ra) => !deletedAnimalSet.has(ra.id));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.LIST, animalsPath);
+    }
+
+    const remoteAnimalMap = new Map(remoteAnimals.map((a) => [a.id, a]));
+    const localFarmAnimals = (localData.animals ?? []).filter(
+      (a) => a.farmId === farm.id && !deletedAnimalSet.has(a.id),
+    );
+    const hasSameAllowedEmails = (list: string[] | undefined): boolean => {
+      const a = list ?? [];
+      if (a.length !== farm.caretakerEmails.length) return false;
+      const setA = new Set(a);
+      return farm.caretakerEmails.every((email) => setA.has(email));
+    };
+
+    for (const ra of remoteAnimals) {
+      if (
+        !hasSameAllowedEmails(ra.allowedEmails) &&
+        !localFarmAnimals.some((la) => la.id === ra.id && la.updatedAtMillis > ra.updatedAtMillis)
+      ) {
+        const syncedRemote: AnimalRecord = {
+          ...ra,
+          allowedEmails: farm.caretakerEmails,
+          updatedAtMillis: Date.now(),
+        };
+        await saveAnimalRemote(userId, syncedRemote);
+        mergedAnimalsMap.set(ra.id, syncedRemote);
+        uploadedCount++;
+      } else {
+        mergedAnimalsMap.set(ra.id, ra);
+      }
+    }
+    for (const la of localFarmAnimals) {
+      const ra = remoteAnimalMap.get(la.id);
+      const syncedAnimal: AnimalRecord = { ...la, allowedEmails: farm.caretakerEmails };
+      if (!ra || la.updatedAtMillis > ra.updatedAtMillis || !hasSameAllowedEmails(ra.allowedEmails)) {
+        await saveAnimalRemote(userId, syncedAnimal);
+        mergedAnimalsMap.set(la.id, syncedAnimal);
+        uploadedCount++;
+      } else if (ra.updatedAtMillis > la.updatedAtMillis) {
+        downloadedCount++;
+      }
+    }
+    for (const ra of remoteAnimals) {
+      if (!localFarmAnimals.some((la) => la.id === ra.id)) downloadedCount++;
+    }
+  }
+
   const localPhotos = loadFlockPhotos();
   const mergedPhotosMap = new Map<string, FlockPhoto>();
   for (const farm of mergedFarms) {
@@ -1649,7 +2016,11 @@ export async function syncWithCloud(
     notifications: Array.from(mergedNotificationsMap.values()).sort(
       (a, b) => b.createdAtMillis - a.createdAtMillis,
     ),
+    animals: Array.from(mergedAnimalsMap.values()).sort(
+      (a, b) => b.eventDateMillis - a.eventDateMillis,
+    ),
     deletedEntryIds: [],
+    deletedAnimalIds: [],
   };
 
   saveLocalStore(merged);

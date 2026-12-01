@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Bell,
   Calculator,
+  ClipboardList,
   Cloud,
   CloudOff,
   CloudUpload,
@@ -56,6 +57,7 @@ import {
 } from './components/SettingsModals';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallControls';
 import { FlockProvider, USER_ALLOWED_ROUTES, useFlock } from './context/FlockContext';
+import { AnimalRegisterScreen } from './pages/AnimalRegisterScreen';
 import { FundflowScreen } from './pages/FundflowScreen';
 import { ReportsScreen } from './pages/ReportsScreen';
 import {
@@ -145,6 +147,7 @@ const AppContent: React.FC = () => {
     { route: 'fundflow', label: s.navFundflow, icon: <Home className="w-4 h-4" /> },
     { route: 'ledger', label: s.navLedger, icon: <LayoutList className="w-4 h-4" /> },
     { route: 'trade', label: s.navTrade, icon: <ArrowLeftRight className="w-4 h-4" /> },
+    { route: 'animals', label: s.navAnimals, icon: <ClipboardList className="w-4 h-4" /> },
     { route: 'salaries', label: s.navSalaries, icon: <Users className="w-4 h-4" /> },
     { route: 'medical', label: s.navMedical, icon: <Stethoscope className="w-4 h-4" /> },
     { route: 'budget', label: s.navBudget, icon: <PieChart className="w-4 h-4" /> },
@@ -206,6 +209,8 @@ const AppContent: React.FC = () => {
             onReplyQuestion={handleReplyQuestion}
           />
         );
+      case 'animals':
+        return <AnimalRegisterScreen onViewPhoto={setViewingReceipt} />;
       case 'salaries':
         return (
           <SalariesScreen

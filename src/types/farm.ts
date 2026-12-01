@@ -82,6 +82,7 @@ export type AppRoute =
   | 'budget'
   | 'ledger'
   | 'trade'
+  | 'animals'
   | 'salaries'
   | 'medical'
   | 'loans'
@@ -333,4 +334,57 @@ export interface FlockPhoto {
   allowedEmails: string[];
   createdAtMillis: number;
   updatedAtMillis: number;
+}
+
+export type AnimalSex = 'MALE' | 'FEMALE';
+export type AnimalStage = 'LAMB' | 'ADULT';
+export type AnimalOrigin = 'BOUGHT' | 'BORN' | 'OPENING';
+export type AnimalStatus = 'ACTIVE' | 'SOLD' | 'DEAD';
+
+export interface AnimalRecord {
+  id: string;
+  farmId: string;
+  tagNumber: string;
+  name: string;
+  sex: AnimalSex;
+  stage: AnimalStage;
+  origin: AnimalOrigin;
+  status: AnimalStatus;
+  count: number;
+  soldCount: number;
+  deadCount: number;
+  motherTag: string;
+  breedOrColor: string;
+  purchasePrice: number;
+  salePrice: number;
+  eventDateMillis: number;
+  statusDateMillis: number;
+  promotedToAdultMillis: number;
+  photoBase64: string | null;
+  note: string;
+  createdByName: string;
+  createdByUid: string;
+  allowedEmails: string[];
+  createdAtMillis: number;
+  updatedAtMillis: number;
+}
+
+export interface AnimalRegisterSummary {
+  totalActiveCount: number;
+  activeAdultRams: number;
+  activeAdultEwes: number;
+  activeTotalLambs: number;
+  activeMaleLambs: number;
+  activeFemaleLambs: number;
+  activeTotalMales: number;
+  activeTotalFemales: number;
+  totalBoughtRegistered: number;
+  totalBoughtPurchaseValue: number;
+  totalOpeningRegistered: number;
+  totalBornCount: number;
+  totalBornMales: number;
+  totalBornFemales: number;
+  totalSoldCount: number;
+  totalSoldRevenue: number;
+  totalDeadCount: number;
 }

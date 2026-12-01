@@ -431,6 +431,71 @@ export interface AppStrings {
   clientApprovedBannerTitle: string;
   userOnlineLabel: string;
   userOfflineLabel: string;
+  // Animal Register
+  navAnimals: string;
+  animalRegisterTitle: string;
+  animalRegisterSubtitle: string;
+  addAnimalAction: string;
+  editAnimalTitle: string;
+  tradeLedgerTab: string;
+  animalRegisterTab: string;
+  animalOriginLabel: string;
+  originBoughtLabel: string;
+  originBornLabel: string;
+  originOpeningLabel: string;
+  animalSexLabel: string;
+  sexMaleLabel: string;
+  sexFemaleLabel: string;
+  animalStageLabel: string;
+  stageAdultLabel: string;
+  stageLambLabel: string;
+  adultRamsLabel: string;
+  adultEwesLabel: string;
+  totalLambsLabel: string;
+  maleLambsLabel: string;
+  femaleLambsLabel: string;
+  bornTotalLabel: string;
+  bornMalesLabel: string;
+  bornFemalesLabel: string;
+  boughtAnimalsLabel: string;
+  soldAnimalsLabel: string;
+  diedAnimalsLabel: string;
+  activeHerdLabel: string;
+  activeMalesLabel: string;
+  activeFemalesLabel: string;
+  animalTagLabel: string;
+  animalTagHint: string;
+  animalNameLabel: string;
+  animalNameHint: string;
+  animalCountLabel: string;
+  motherTagLabel: string;
+  motherTagHint: string;
+  breedColorLabel: string;
+  breedColorHint: string;
+  purchasePriceOptionalLabel: string;
+  salePriceOptionalLabel: string;
+  animalDateLabel: string;
+  animalPhotoHeading: string;
+  cameraButtonAction: string;
+  promoteToAdultAction: string;
+  markSoldAction: string;
+  markDeadAction: string;
+  animalStatusActive: string;
+  animalStatusSold: string;
+  animalStatusDead: string;
+  animalFilterAll: string;
+  animalSearchPlaceholder: string;
+  animalEmptyTitle: string;
+  animalEmptyBody: string;
+  importFromTradeAction: string;
+  importedAnimalsMsg: string;
+  animalSavedMsg: string;
+  animalPromotedMsg: string;
+  animalOutcomeSavedMsg: string;
+  animalDeletedMsg: string;
+  outcomeCountLabel: string;
+  confirmOutcomeAction: string;
+  tradeSummaryCompareHint: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -880,6 +945,70 @@ export const sindhiStrings: AppStrings = {
   clientApprovedBannerTitle: 'ايڊمن توھان جي داخلا ايڪسيپٽ / منظور ڪري ڇڏي آھي',
   userOnlineLabel: 'يوزر آن لائن آھي (ايپ هلي پئي)',
   userOfflineLabel: 'يوزر لاگ آئوٽ / آف لائن آھي',
+  navAnimals: 'جانورن جو رجسٽر',
+  animalRegisterTitle: 'جانورن جو مڪمل رجسٽر',
+  animalRegisterSubtitle: 'پئيسن سان ورتل، فارم تي پيدا ٿيل، وڏا گھيٽا، ماديون، ننڍا ڦر، وڪرو ۽ فوتگي جو مڪمل رڪارڊ',
+  addAnimalAction: 'نئون جانور / ڄمڻ لکو',
+  editAnimalTitle: 'جانور جو رڪارڊ تبديل ڪريو',
+  tradeLedgerTab: 'واپار (خريد / وڪرو)',
+  animalRegisterTab: 'جانورن جو رجسٽر',
+  animalOriginLabel: 'جانور ڪيئن آيو (ذريعو)',
+  originBoughtLabel: 'پئيسن سان ورتل (خريد)',
+  originBornLabel: 'ڄمڻ سان وڌيل (پيدا ٿيل)',
+  originOpeningLabel: 'شروعاتي ڌڻ',
+  animalSexLabel: 'جنس (نر / مادي)',
+  sexMaleLabel: 'نر (گھيٽو / نر ٻچو)',
+  sexFemaleLabel: 'مادي (رڍ / مادي ٻچو)',
+  animalStageLabel: 'عمر جو درجو',
+  stageAdultLabel: 'وڏو (گھيٽو / مادي)',
+  stageLambLabel: 'ننڍو ڦر / ٻچو',
+  adultRamsLabel: 'وڏا گھيٽا (نر)',
+  adultEwesLabel: 'وڏيون ماديون (رڍون)',
+  totalLambsLabel: 'کل ٻچا (ننڍا ڦر)',
+  maleLambsLabel: 'نر ٻچا',
+  femaleLambsLabel: 'مادي ٻچا',
+  bornTotalLabel: 'پيدا ٿيل (ڄمڻ سان وڌيا)',
+  bornMalesLabel: 'پيدا ٿيل نر',
+  bornFemalesLabel: 'پيدا ٿيل ماديون',
+  boughtAnimalsLabel: 'پئيسن سان ورتل',
+  soldAnimalsLabel: 'وڪڻي ڇڏيا',
+  diedAnimalsLabel: 'مري ويا (فوت)',
+  activeHerdLabel: 'موجود کل جانور',
+  activeMalesLabel: 'کل نر',
+  activeFemalesLabel: 'کل ماديون',
+  animalTagLabel: 'ٽيگ / نمبر (اختياري)',
+  animalTagHint: 'مثال: G-01 يا ٻچو-12',
+  animalNameLabel: 'جانور جو نالو / تفصيل',
+  animalNameHint: 'مثال: سفيد گھيٽو يا جڙواں ٻچو',
+  animalCountLabel: 'جانورن جو تعداد',
+  motherTagLabel: 'ماءُ رڍ جو نمبر / نالو (اختياري)',
+  motherTagHint: 'مثال: رڍ #5',
+  breedColorLabel: 'نسل / رنگ / نشان (اختياري)',
+  breedColorHint: 'مثال: ڪوڪو، سفيد منهن',
+  purchasePriceOptionalLabel: 'خريد قيمت PKR (اختياري)',
+  salePriceOptionalLabel: 'وڪرو قيمت PKR (اختياري)',
+  animalDateLabel: 'ڄمڻ / داخلا جي تاريخ',
+  animalPhotoHeading: 'جانور جي تصوير (ڪيميرا / گيلري)',
+  cameraButtonAction: 'ڪيميرا بٽن (فوٽو ڪڍو)',
+  promoteToAdultAction: 'وڏو ٿيو (ڌڻ ۾ شامل)',
+  markSoldAction: 'وڪڻي ڇڏيو',
+  markDeadAction: 'مري ويو (فوت)',
+  animalStatusActive: 'ڌڻ ۾ موجود',
+  animalStatusSold: 'وڪرو ٿيل',
+  animalStatusDead: 'مري ويل (فوت)',
+  animalFilterAll: 'سڀ',
+  animalSearchPlaceholder: 'ٽيگ نمبر، نالو، ماءُ يا رنگ سان ڳوليو...',
+  animalEmptyTitle: 'رجسٽر ۾ اڃا ڪو به جانور شامل ناهي',
+  animalEmptyBody: 'نئون ڄاول ٻچو، وڏو گھيٽو، مادي يا خريد ڪيل رڍ تصوير سميت شامل ڪريو.',
+  importFromTradeAction: 'واپار کاتي مان پراڻيون خريد/شروعاتي رڍون آڻيو',
+  importedAnimalsMsg: '%d جانورن جا رڪارڊ واپار کاتي مان رجسٽر ۾ شامل ڪيا ويا!',
+  animalSavedMsg: 'جانور جو رڪارڊ محفوظ ٿي ويو',
+  animalPromotedMsg: 'ننڍو ڦر وڏو ٿي مکيه ڌڻ ۾ شامل ٿي ويو!',
+  animalOutcomeSavedMsg: 'جانور جو اسٽيٽس اپڊيٽ ٿي ويو',
+  animalDeletedMsg: 'جانور جو رڪارڊ ڊليٽ ڪيو ويو',
+  outcomeCountLabel: 'ڪيترا جانور',
+  confirmOutcomeAction: 'محفوظ ڪريو',
+  tradeSummaryCompareHint: 'واپار کاتي مطابق موجود مال',
 };
 
 export const englishStrings: AppStrings = {
@@ -1329,6 +1458,70 @@ export const englishStrings: AppStrings = {
   clientApprovedBannerTitle: 'Your Entry Has Been Accepted by Admin',
   userOnlineLabel: 'User Active in App',
   userOfflineLabel: 'User Inactive / Logged Out',
+  navAnimals: 'Animal Register',
+  animalRegisterTitle: 'Complete Animal Register',
+  animalRegisterSubtitle: 'Track bought sheep, farm births, adult rams & ewes, young lambs, growth, sales, deaths, and animal photos',
+  addAnimalAction: 'Add Animal / Birth',
+  editAnimalTitle: 'Edit Animal Record',
+  tradeLedgerTab: 'Trade Ledger',
+  animalRegisterTab: 'Animal Register',
+  animalOriginLabel: 'Origin (How Added)',
+  originBoughtLabel: 'Bought with Money',
+  originBornLabel: 'Born on Farm',
+  originOpeningLabel: 'Opening Flock',
+  animalSexLabel: 'Gender',
+  sexMaleLabel: 'Male (Ram / Buck Lamb)',
+  sexFemaleLabel: 'Female (Ewe / Ewe Lamb)',
+  animalStageLabel: 'Age Stage',
+  stageAdultLabel: 'Adult (Ram / Ewe)',
+  stageLambLabel: 'Young Lamb (Phar)',
+  adultRamsLabel: 'Adult Rams (Male)',
+  adultEwesLabel: 'Adult Ewes (Female)',
+  totalLambsLabel: 'Total Lambs',
+  maleLambsLabel: 'Male Lambs',
+  femaleLambsLabel: 'Female Lambs',
+  bornTotalLabel: 'Born on Farm',
+  bornMalesLabel: 'Born Male',
+  bornFemalesLabel: 'Born Female',
+  boughtAnimalsLabel: 'Bought (Paid)',
+  soldAnimalsLabel: 'Total Sold',
+  diedAnimalsLabel: 'Total Died',
+  activeHerdLabel: 'Active Animals',
+  activeMalesLabel: 'Total Males',
+  activeFemalesLabel: 'Total Females',
+  animalTagLabel: 'Tag / ID Number (optional)',
+  animalTagHint: 'e.g. G-01 or Lamb-12',
+  animalNameLabel: 'Animal Name / Description',
+  animalNameHint: 'e.g. White Ram or Twin Lamb',
+  animalCountLabel: 'Headcount',
+  motherTagLabel: 'Mother Tag / Name (optional)',
+  motherTagHint: 'e.g. Ewe #5',
+  breedColorLabel: 'Breed / Color / Markings (optional)',
+  breedColorHint: 'e.g. White, Brown face',
+  purchasePriceOptionalLabel: 'Purchase Price PKR (optional)',
+  salePriceOptionalLabel: 'Sale Price PKR (optional)',
+  animalDateLabel: 'Birth / Entry Date',
+  animalPhotoHeading: 'Animal Photo (Camera / Gallery)',
+  cameraButtonAction: 'Camera (Take Photo)',
+  promoteToAdultAction: 'Grow to Adult Flock',
+  markSoldAction: 'Mark Sold',
+  markDeadAction: 'Mark Died',
+  animalStatusActive: 'In Flock',
+  animalStatusSold: 'Sold',
+  animalStatusDead: 'Died',
+  animalFilterAll: 'All',
+  animalSearchPlaceholder: 'Search by tag, name, mother, or color...',
+  animalEmptyTitle: 'No animals registered yet',
+  animalEmptyBody: 'Add newborn lambs, adult rams, ewes, or purchased sheep with camera photos.',
+  importFromTradeAction: 'Import Existing Bought / Opening Flock from Trade',
+  importedAnimalsMsg: 'Imported %d livestock records into Animal Register!',
+  animalSavedMsg: 'Animal record saved',
+  animalPromotedMsg: 'Lamb promoted to adult flock!',
+  animalOutcomeSavedMsg: 'Animal status updated',
+  animalDeletedMsg: 'Animal record removed',
+  outcomeCountLabel: 'Number of animals',
+  confirmOutcomeAction: 'Confirm Update',
+  tradeSummaryCompareHint: 'Trade Ledger Flock Count',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

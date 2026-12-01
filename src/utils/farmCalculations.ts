@@ -1,4 +1,6 @@
 import {
+  AnimalRecord,
+  AnimalRegisterSummary,
   ApprovalStatus,
   BudgetAlertLevel,
   CategoryBudgetStatus,
@@ -723,3 +725,88 @@ export function makeCleanId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 10);
   return `${prefix}_${Date.now()}_${rand}`;
 }
+
+export function getAnimalActiveCount(animal: AnimalRecord): number {
+  const total = Math.max(1, Math.round(animal.count || 1));
+  const sold = Math.max(0, Math.round(animal.soldCount || 0));
+  const dead = Math.max(0, Math.round(animal.deadCount || 0));
+  return Math.max(0, total - sold - dead);
+}
+
+export function computeAnimalRegisterSummary(animals: AnimalRecord[]): AnimalRegisterSummary {
+  let totalActiveCount = 0;
+  let activeAdultRams = 0;
+  let activeAdultEwes = 0;
+  let activeTotalLambs = 0;
+  let activeMaleLambs = 0;
+  let activeFemaleLambs = 0;
+  let activeTotalMales = 0;
+  let activeTotalFemales = 0;
+  let totalBoughtRegistered = 0;
+  let totalBoughtPurchaseValue = 0;
+  let totalOpeningRegistered = 0;
+  let totalBornCount = 0;
+  let totalBornMales = 0;
+  let totalBornFemales = 0;
+  let totalSoldCount = 0;
+  let totalSoldRevenue = 0;
+  let totalDeadCount = 0;
+
+  for (const animal of animals) {
+    const count = Math.max(1, Math.round(animal.count || 1));
+    const sold = Math.min(count, Math.max(0, Math.round(animal.soldCount || 0)));
+    const dead = Math.min(count - sold, Math.max(0, Math.round(animal.deadCount || 0)));
+    const active = Math.max(0, count - sold - dead);
+
+    totalSoldCount += sold;
+    totalSoldRevenue += Math.max(0, animal.salePrice || 0);
+    totalDeadCount += dead;
+
+    if (animal.origin === 'BOUGHT') {
+      totalBoughtRegistered += count;
+      totalBoughtPurchaseValue += Math.max(0, animal.purchasePrice || 0);
+    } else if (animal.origin === 'BORN') {
+      totalBornCount += count;
+      if (animal.sex === 'MALE') totalBornMales += count;
+      else totalBornFemales += count;
+    } else {
+      totalOpeningRegistered += count;
+    }
+
+    if (active > 0) {
+      totalActiveCount += active;
+      if (animal.sex === 'MALE') activeTotalMales += active;
+      else activeTotalFemales += active;
+
+      if (animal.stage === 'ADULT') {
+        if (animal.sex === 'MALE') activeAdultRams += active;
+        else activeAdultEwes += active;
+      } else {
+        activeTotalLambs += active;
+        if (animal.sex === 'MALE') activeMaleLambs += active;
+        else activeFemaleLambs += active;
+      }
+    }
+  }
+
+  return {
+    totalActiveCount,
+    activeAdultRams,
+    activeAdultEwes,
+    activeTotalLambs,
+    activeMaleLambs,
+    activeFemaleLambs,
+    activeTotalMales,
+    activeTotalFemales,
+    totalBoughtRegistered,
+    totalBoughtPurchaseValue,
+    totalOpeningRegistered,
+    totalBornCount,
+    totalBornMales,
+    totalBornFemales,
+    totalSoldCount,
+    totalSoldRevenue,
+    totalDeadCount,
+  };
+}
+

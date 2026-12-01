@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Calculator,
+  ClipboardList,
   Plus,
   Search,
   SlidersHorizontal,
@@ -14,6 +15,7 @@ import { useFlock } from '../context/FlockContext';
 import { getCategoryLabel, getSubCategoryLabel } from '../i18n/strings';
 import { EntryCategory, ExpenseSubCategory, LedgerEntry } from '../types/farm';
 import { formatPKR, parseExpenseSubCategory } from '../utils/farmCalculations';
+import { AnimalRegisterScreen } from './AnimalRegisterScreen';
 
 interface SectionCommonProps {
   onOpenEntryModal: (seed: EntryModalSeed) => void;
@@ -177,8 +179,18 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
   onReviewEntry,
   onReplyQuestion,
 }) => {
-  const { s, isAdmin, entries, summary, setActiveRoute, approveEntry, rejectEntry } =
-    useFlock();
+  const {
+    s,
+    isAdmin,
+    entries,
+    summary,
+    animalSummary,
+    setActiveRoute,
+    approveEntry,
+    rejectEntry,
+  } = useFlock();
+
+  const [activeTab, setActiveTab] = useState<'LEDGER' | 'REGISTER'>('LEDGER');
 
   const tradeEntries = useMemo(
     () =>
@@ -205,87 +217,130 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
-          <p className="text-xs text-[var(--muted)] truncate">{s.currentFlock}</p>
-          <p className="text-base sm:text-xl font-bold tabular-nums break-words">
-            {summary.currentFlockCount} {s.sheepUnit}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
-          <p className="text-xs text-[var(--muted)] truncate">{s.livestockBought}</p>
-          <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
-            {summary.livestockBoughtCount} ({formatPKR(summary.livestockBuyCost, s.currencyPrefix)})
-          </p>
-        </div>
-        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
-          <p className="text-xs text-[var(--muted)] truncate">{s.livestockSales}</p>
-          <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
-            {summary.livestockSoldCount} ({formatPKR(summary.livestockSalesRevenue, s.currencyPrefix)})
-          </p>
-        </div>
-        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
-          <p className="text-xs text-[var(--muted)] truncate">{s.deathsCountLabel}</p>
-          <p className="text-base sm:text-xl font-bold tabular-nums break-words">
-            {summary.livestockDeathCount} {s.sheepUnit}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
-          <p className="text-xs text-[var(--muted)] truncate">{s.kpiInventoryValue}</p>
-          <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
-            {formatPKR(summary.livestockInventoryValue, s.currencyPrefix)}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
-          <p className="text-xs text-[var(--muted)] truncate">{s.avgCostPerSheepLabel}</p>
-          <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
-            {formatPKR(summary.avgPurchaseCostPerSheep, s.currencyPrefix)}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
+      {/* Segmented Switch: Trade Ledger vs Animal Register */}
+      <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl border border-[var(--outline)] bg-[var(--surface)]">
         <button
           type="button"
-          onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_BUY })}
-          className="px-4 py-2.5 rounded-xl bg-[#0E7466] text-white text-xs font-semibold cursor-pointer"
+          onClick={() => setActiveTab('LEDGER')}
+          className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            activeTab === 'LEDGER'
+              ? 'bg-[var(--emerald)] text-[var(--on-emerald)] shadow-xs'
+              : 'text-[var(--ink)] hover:bg-[var(--card)]'
+          }`}
         >
-          + {s.catLivestockBuy}
+          {s.tradeLedgerTab}
         </button>
         <button
           type="button"
-          onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_SELL })}
-          className="px-4 py-2.5 rounded-xl bg-[#237A3F] text-white text-xs font-semibold cursor-pointer"
+          onClick={() => setActiveTab('REGISTER')}
+          className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+            activeTab === 'REGISTER'
+              ? 'bg-[var(--emerald)] text-[var(--on-emerald)] shadow-xs'
+              : 'text-[var(--ink)] hover:bg-[var(--card)]'
+          }`}
         >
-          + {s.catLivestockSell}
+          <ClipboardList className="w-3.5 h-3.5" />
+          <span>
+            {s.animalRegisterTab} ({animalSummary.totalActiveCount})
+          </span>
         </button>
-        {isAdmin && (
-          <button
-            type="button"
-            onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_DEATH })}
-            className="px-4 py-2.5 rounded-xl bg-[#C04235] text-white text-xs font-semibold cursor-pointer"
-          >
-            + {s.recordDeathAction}
-          </button>
-        )}
       </div>
 
-      <div className="space-y-2.5">
-        {tradeEntries.map((entry) => (
-          <LedgerEntryCard
-            key={entry.id}
-            entry={entry}
-            s={s}
-            isAdmin={isAdmin}
-            onEdit={(item) => onOpenEntryModal({ editingEntry: item })}
-            onViewReceipt={onViewReceipt}
-            onApprove={approveEntry}
-            onReject={rejectEntry}
-            onReviewEntry={onReviewEntry}
-            onReplyQuestion={onReplyQuestion}
-          />
-        ))}
-      </div>
+      {activeTab === 'REGISTER' ? (
+        <AnimalRegisterScreen onViewPhoto={onViewReceipt} embedded />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+              <p className="text-xs text-[var(--muted)] truncate">{s.currentFlock}</p>
+              <p className="text-base sm:text-xl font-bold tabular-nums break-words">
+                {summary.currentFlockCount} {s.sheepUnit}
+              </p>
+            </div>
+            <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+              <p className="text-xs text-[var(--muted)] truncate">{s.livestockBought}</p>
+              <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
+                {summary.livestockBoughtCount} ({formatPKR(summary.livestockBuyCost, s.currencyPrefix)})
+              </p>
+            </div>
+            <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+              <p className="text-xs text-[var(--muted)] truncate">{s.livestockSales}</p>
+              <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
+                {summary.livestockSoldCount} ({formatPKR(summary.livestockSalesRevenue, s.currencyPrefix)})
+              </p>
+            </div>
+            <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+              <p className="text-xs text-[var(--muted)] truncate">{s.deathsCountLabel}</p>
+              <p className="text-base sm:text-xl font-bold tabular-nums break-words">
+                {summary.livestockDeathCount} {s.sheepUnit}
+              </p>
+            </div>
+            <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+              <p className="text-xs text-[var(--muted)] truncate">{s.kpiInventoryValue}</p>
+              <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
+                {formatPKR(summary.livestockInventoryValue, s.currencyPrefix)}
+              </p>
+            </div>
+            <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+              <p className="text-xs text-[var(--muted)] truncate">{s.avgCostPerSheepLabel}</p>
+              <p className="text-sm sm:text-xl font-bold tabular-nums break-words">
+                {formatPKR(summary.avgPurchaseCostPerSheep, s.currencyPrefix)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_BUY })}
+              className="px-4 py-2.5 rounded-xl bg-[#0E7466] text-white text-xs font-semibold cursor-pointer"
+            >
+              + {s.catLivestockBuy}
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_SELL })}
+              className="px-4 py-2.5 rounded-xl bg-[#237A3F] text-white text-xs font-semibold cursor-pointer"
+            >
+              + {s.catLivestockSell}
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_DEATH })}
+                className="px-4 py-2.5 rounded-xl bg-[#C04235] text-white text-xs font-semibold cursor-pointer"
+              >
+                + {s.recordDeathAction}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveTab('REGISTER')}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer"
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              {s.animalRegisterTab}
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            {tradeEntries.map((entry) => (
+              <LedgerEntryCard
+                key={entry.id}
+                entry={entry}
+                s={s}
+                isAdmin={isAdmin}
+                onEdit={(item) => onOpenEntryModal({ editingEntry: item })}
+                onViewReceipt={onViewReceipt}
+                onApprove={approveEntry}
+                onReject={rejectEntry}
+                onReviewEntry={onReviewEntry}
+                onReplyQuestion={onReplyQuestion}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 };
