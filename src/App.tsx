@@ -379,6 +379,7 @@ const AppContent: React.FC = () => {
             </button>
           </div>
         </div>
+        <div className="ajrak-band absolute inset-x-0 bottom-0 translate-y-full" aria-hidden="true" />
       </header>
 
       {/* Main Content + Desktop Sidebar */}

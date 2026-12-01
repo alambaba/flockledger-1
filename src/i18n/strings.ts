@@ -51,6 +51,9 @@ export interface AppStrings {
   rejectAction: string;
   entryPendingMsg: string;
   entryApprovedMsg: string;
+  entriesApprovedBulkMsg: string;
+  approveAllPendingAction: string;
+  approveAllPendingConfirm: string;
   entryRejectedMsg: string;
   ownerFundsReceived: string;
   totalSpent: string;
@@ -460,6 +463,9 @@ export const sindhiStrings: AppStrings = {
   rejectAction: 'رد ڪريو',
   entryPendingMsg: 'داخلا ايڊمن جي منظوري لاءِ موڪلي وئي',
   entryApprovedMsg: 'داخلا منظور ٿي کاتي ۾ شامل ٿي وئي',
+  entriesApprovedBulkMsg: '%d داخلائون منظور ٿيون ۽ کاتي ۾ شامل ٿيون',
+  approveAllPendingAction: 'سڀ منظور ڪريو',
+  approveAllPendingConfirm: 'سڀ انتظار وارين داخلائن کي منظور ڪري کاتي ۾ شامل ڪجي؟',
   entryRejectedMsg: 'داخلا رد ڪئي وئي',
   ownerFundsReceived: 'مالڪ کان مليل',
   totalSpent: 'ڪل خرچ',
@@ -883,6 +889,9 @@ export const englishStrings: AppStrings = {
   rejectAction: 'Reject',
   entryPendingMsg: 'Submitted for Admin approval',
   entryApprovedMsg: 'Entry approved and added to records',
+  entriesApprovedBulkMsg: '%d entries approved and added to records',
+  approveAllPendingAction: 'Approve all',
+  approveAllPendingConfirm: 'Approve all waiting entries and add them to the accounts?',
   entryRejectedMsg: 'Entry rejected',
   ownerFundsReceived: 'From Owner',
   totalSpent: 'Total Spent',

@@ -74,6 +74,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
     setActiveRoute,
     selectFarm,
     syncNow,
+    approveAllPending,
     markNotificationRead,
     markAllNotificationsRead,
     restoreSafetyJson,
@@ -359,26 +360,27 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
       {!isAdmin && renderFlockPhotosCard(true)}
 
       {/* Pastoral Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-[var(--outline)] bg-[#113F26] text-white shadow-sm min-w-0">
+      <div className="relative overflow-hidden rounded-3xl border border-[var(--outline)] bg-[#141f55] text-white shadow-sm min-w-0">
+        <div className="ajrak-band relative z-20" aria-hidden="true" />
         <img
           src={customHeroBg ?? '/img_flock_hero.jpg'}
           alt={activeFarm.name}
           className="absolute inset-0 w-full h-full object-cover opacity-40"
         />
-        <div className="relative z-10 p-4 sm:p-6 bg-gradient-to-br from-[#0F3822]/85 via-[#165634]/75 to-[#0C2B1A]/90 space-y-4 sm:space-y-5">
+        <div className="relative z-10 p-4 sm:p-6 bg-gradient-to-br from-[#0f1844]/88 via-[#1f2b6b]/78 to-[#0b1238]/92 space-y-4 sm:space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1 min-w-0 flex-1">
-              <p className="text-xs uppercase tracking-wider text-emerald-100/80 font-semibold truncate">
+              <p className="text-sm text-indigo-100/90 font-semibold truncate">
                 {activeFarm.name}
               </p>
-              <p className="text-xs text-emerald-100/80">{s.kpiCashInHand}</p>
+              <p className="text-xs text-indigo-100/85">{s.kpiCashInHand}</p>
               <h2 className="text-2xl sm:text-4xl font-extrabold tabular-nums tracking-tight break-words">
                 {formatPKR(summary.remainingCashBalance, s.currencyPrefix)}
               </h2>
             </div>
 
             <div className="rounded-2xl bg-white/12 backdrop-blur-xs border border-white/15 px-3.5 py-2.5 sm:px-4 sm:py-3 text-end shrink-0">
-              <p className="text-xs text-emerald-100/80">{s.currentFlock}</p>
+              <p className="text-xs text-indigo-100/85">{s.currentFlock}</p>
               <p className="text-xl sm:text-2xl font-extrabold tabular-nums">
                 {summary.currentFlockCount}{' '}
                 <span className="text-sm font-semibold">{s.sheepUnit}</span>
@@ -388,25 +390,25 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/15">
             <div className="min-w-0">
-              <p className="text-[11px] text-emerald-100/75 truncate">{s.ownerFundsReceived}</p>
+              <p className="text-[11px] text-indigo-100/80 truncate">{s.ownerFundsReceived}</p>
               <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.ownerFundsReceived, s.currencyPrefix)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] text-emerald-100/75 truncate">{s.totalSpent}</p>
+              <p className="text-[11px] text-indigo-100/80 truncate">{s.totalSpent}</p>
               <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.totalOutflows, s.currencyPrefix)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] text-emerald-100/75 truncate">{s.livestockSales}</p>
+              <p className="text-[11px] text-indigo-100/80 truncate">{s.livestockSales}</p>
               <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.livestockSalesRevenue, s.currencyPrefix)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] text-emerald-100/75 truncate">{s.kpiNetAssets}</p>
+              <p className="text-[11px] text-indigo-100/80 truncate">{s.kpiNetAssets}</p>
               <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.netAssets, s.currencyPrefix)}
               </p>
@@ -664,6 +666,17 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
             <p className="text-xs text-[var(--muted)]">
               {isAdmin ? s.adminPendingSectionHint : s.userDashboardReadOnlyHint}
             </p>
+            {isAdmin && summary.pendingApprovalCount > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm(s.approveAllPendingConfirm)) void approveAllPending();
+                }}
+                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+              >
+                {s.approveAllPendingAction} ({summary.pendingApprovalCount})
+              </button>
+            )}
           </div>
           <div className="space-y-2.5">
             {reviewQueueEntries.map((entry: LedgerEntry) => (
