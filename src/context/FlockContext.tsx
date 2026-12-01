@@ -184,6 +184,7 @@ interface FlockContextValue {
   saveEntry: (draft: EntryDraft) => Promise<boolean>;
   deleteEntry: (entryId: string) => Promise<void>;
   approveEntry: (entryId: string, adminNote?: string) => Promise<void>;
+  approveAllPending: () => Promise<number>;
   rejectEntry: (entryId: string, reason?: string) => Promise<void>;
   askQuestionOnEntry: (entryId: string, questionText: string) => Promise<boolean>;
   replyToQuestionEntry: (
@@ -253,6 +254,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const dirtyEntryIdsRef = useRef<Set<string>>(new Set());
   const prefsRef = useRef<UserPreferences>(prefs);
   prefsRef.current = prefs;
+  const silentSyncRef = useRef(false);
+  const lastAutoSyncAtRef = useRef(0);
 
   const extractReadableError = useCallback((err: unknown): string => {
     const raw = err instanceof Error ? err.message : String(err);
@@ -1140,17 +1143,50 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         };
       });
       saveLocalStore(merged);
-      showToast(
-        s.cloudSyncDoneMsg
-          .replace('%d', String(uploadedCount))
-          .replace('%d', String(downloadedCount)),
-      );
+      if (!silentSyncRef.current || uploadedCount > 0) {
+        showToast(
+          s.cloudSyncDoneMsg
+            .replace('%d', String(uploadedCount))
+            .replace('%d', String(downloadedCount)),
+        );
+      }
     } catch (err) {
-      showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+      if (!silentSyncRef.current) {
+        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+      }
     } finally {
+      silentSyncRef.current = false;
       setIsSyncing(false);
     }
   }, [extractReadableError, firebaseUser, s, showToast, store, updatePrefs]);
+
+  // Auto-sync: when the device comes back online or the app becomes visible again, push any
+  // entries that were saved offline and pull anything new (throttled, silent unless data moved).
+  const syncNowRef = useRef(syncNow);
+  syncNowRef.current = syncNow;
+  const isSyncingRef = useRef(isSyncing);
+  isSyncingRef.current = isSyncing;
+  useEffect(() => {
+    if (!firebaseUser || !firebaseUser.emailVerified || syncedAuthUid !== firebaseUser.uid) return;
+    const trigger = () => {
+      if (isSyncingRef.current) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const nowMs = Date.now();
+      if (nowMs - lastAutoSyncAtRef.current < 30000) return;
+      lastAutoSyncAtRef.current = nowMs;
+      silentSyncRef.current = true;
+      void syncNowRef.current();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') trigger();
+    };
+    window.addEventListener('online', trigger);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('online', trigger);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [firebaseUser, syncedAuthUid]);
 
   const toggleLanguage = useCallback(() => {
     updatePrefs((p) => ({
@@ -2143,6 +2179,69 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     ],
   );
 
+  const approveAllPending = useCallback(async (): Promise<number> => {
+    if (!isAdmin) return 0;
+    const pending = store.entries.filter(
+      (e) => e.farmId === activeFarm.id && e.approvalStatus === ApprovalStatus.PENDING,
+    );
+    if (pending.length === 0) return 0;
+    const now = Date.now();
+    const allowed = activeFarm.caretakerEmails ?? [];
+    const approvedMap = new Map<string, LedgerEntry>(
+      pending.map((e) => [
+        e.id,
+        {
+          ...e,
+          approvalStatus: ApprovalStatus.APPROVED,
+          allowedEmails: allowed.length ? allowed : e.allowedEmails ?? [],
+          updatedAtMillis: now,
+        },
+      ]),
+    );
+    const nextAll = store.entries.map((e) => approvedMap.get(e.id) ?? e);
+    updateStore((prev) => ({
+      ...prev,
+      entries: prev.entries.map((e) => approvedMap.get(e.id) ?? e),
+    }));
+    if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      for (const updated of approvedMap.values()) {
+        try {
+          await saveEntryRemote(activeFarmOwnerId, updated);
+        } catch (err) {
+          console.warn('Cloud bulk approve warning:', err);
+        }
+        await createNotification({
+          entry: updated,
+          type: NotificationType.APPROVED,
+          message: '',
+          recipientRole: 'USER',
+          actorRole: 'ADMIN',
+        });
+      }
+    }
+    const nextFarmEntries = nextAll.filter((e) => e.farmId === activeFarm.id);
+    void syncWebhookOnChange(nextFarmEntries, { action: 'SYNC' });
+    updatePrefs((p) => ({
+      ...p,
+      approvedEntriesSinceBackup: p.approvedEntriesSinceBackup + pending.length,
+    }));
+    showToast(s.entriesApprovedBulkMsg.replace('%d', String(pending.length)));
+    return pending.length;
+  }, [
+    activeFarm.caretakerEmails,
+    activeFarm.id,
+    activeFarmOwnerId,
+    createNotification,
+    firebaseUser,
+    isAdmin,
+    s.entriesApprovedBulkMsg,
+    showToast,
+    store.entries,
+    syncWebhookOnChange,
+    updatePrefs,
+    updateStore,
+  ]);
+
   const rejectEntry = useCallback(
     async (entryId: string, reason = '') => {
       if (!isAdmin) return;
@@ -2909,6 +3008,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     saveEntry,
     deleteEntry,
     approveEntry,
+    approveAllPending,
     rejectEntry,
     askQuestionOnEntry,
     replyToQuestionEntry,

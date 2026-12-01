@@ -69,7 +69,8 @@ export const GoogleSignInScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--bg)] text-[var(--ink)]">
-      <div className="w-full max-w-md rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-6 sm:p-7 shadow-sm space-y-5">
+      <div className="w-full max-w-md rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-6 sm:p-7 shadow-sm space-y-5 overflow-hidden relative">
+        <div className="ajrak-band absolute inset-x-0 top-0" aria-hidden="true" />
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -307,8 +308,9 @@ export const PinSetupScreen: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--bg)] text-[var(--ink)]">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-7 shadow-sm space-y-5"
+        className="w-full max-w-md rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-7 shadow-sm space-y-5 overflow-hidden relative"
       >
+        <div className="ajrak-band absolute inset-x-0 top-0" aria-hidden="true" />
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -436,8 +438,9 @@ export const PinUnlockScreen: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--bg)] text-[var(--ink)]">
       <form
         onSubmit={handleUnlock}
-        className="w-full max-w-md rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-7 shadow-sm space-y-5"
+        className="w-full max-w-md rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-7 shadow-sm space-y-5 overflow-hidden relative"
       >
+        <div className="ajrak-band absolute inset-x-0 top-0" aria-hidden="true" />
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -543,8 +546,9 @@ export const UserChangePinScreen: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center p-4 bg-[var(--bg)] text-[var(--ink)]">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-7 shadow-sm space-y-5"
+        className="w-full max-w-md rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-7 shadow-sm space-y-5 overflow-hidden relative"
       >
+        <div className="ajrak-band absolute inset-x-0 top-0" aria-hidden="true" />
         <div className="flex items-center justify-between">
           <button
             type="button"

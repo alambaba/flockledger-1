@@ -23,8 +23,8 @@ export default defineConfig({
         short_name: 'FlockLedger',
         description:
           'Sindhi & English sheep herding expense, livestock trade, shepherd advance/salary, medical ledger, and owner balance tracker with PDF reports and auto-backup.',
-        theme_color: '#155634',
-        background_color: '#155634',
+        theme_color: '#22338a',
+        background_color: '#22338a',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

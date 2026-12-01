@@ -1,12 +1,16 @@
+@import "@fontsource-variable/schibsted-grotesk";
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  src: url("/fonts/plus_jakarta_sans.ttf") format("truetype");
-  font-weight: 400 800;
-  font-style: normal;
-  font-display: swap;
+@theme {
+  --font-sans: "Schibsted Grotesk Variable", "Noto Sans Arabic", system-ui, sans-serif;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+  --shadow-sm: 0 1px 0 rgb(20 24 58 / 0.06);
+  --shadow-lg: 0 8px 24px -8px rgb(11 15 36 / 0.35);
+  --shadow-xl: 0 24px 56px -16px rgb(11 15 36 / 0.5);
 }
 
 @font-face {
@@ -18,48 +22,51 @@
 }
 
 :root {
-  --bg: #faf8f3;
-  --surface: #faf8f3;
-  --card: #f3efe6;
-  --card-hi: #eae4d7;
-  --ink: #1a1d19;
-  --muted: #535b52;
-  --outline: #d5cfc2;
-  --emerald: #165634;
+  --bg: #f2f2ee;
+  --surface: #f8f8f5;
+  --card: #fdfdfb;
+  --card-hi: #e6e8f3;
+  --ink: #14183a;
+  --muted: #555a78;
+  --outline: #d0d3e3;
+  --emerald: #22338a;
   --on-emerald: #ffffff;
-  --emerald-container: #cdefd9;
-  --on-emerald-container: #062915;
-  --amber: #9b5a12;
-  --amber-container: #ffdfc2;
+  --emerald-container: #dce2f8;
+  --on-emerald-container: #0e1a55;
+  --amber: #8f5a0c;
+  --amber-container: #ffe3c4;
   --on-amber-container: #341a00;
-  --clay: #7b4e3c;
-  --clay-container: #ffdbd0;
+  --clay: #a8302c;
+  --clay-container: #f9dad6;
+  --ajrak-indigo: #1f2b6b;
+  --ajrak-madder: #b23a35;
+  --ajrak-white: #f4f2ec;
 }
 
 .dark {
-  --bg: #0e1511;
-  --surface: #131c16;
-  --card: #1b2720;
-  --card-hi: #26352c;
-  --ink: #eaf0ea;
-  --muted: #a7b5aa;
-  --outline: #334338;
-  --emerald: #7ad89e;
-  --on-emerald: #00391d;
-  --emerald-container: #0d4428;
-  --on-emerald-container: #cdefd9;
+  --bg: #0b0f24;
+  --surface: #10162f;
+  --card: #161d3b;
+  --card-hi: #212a52;
+  --ink: #edeffa;
+  --muted: #a9afcf;
+  --outline: #2c3560;
+  --emerald: #a9b9ff;
+  --on-emerald: #0b1442;
+  --emerald-container: #28367f;
+  --on-emerald-container: #dce2f8;
   --amber: #ffb870;
   --amber-container: #6f3c04;
   --on-amber-container: #ffdfc2;
-  --clay: #eeb7a3;
-  --clay-container: #5d3628;
+  --clay: #f4a8a2;
+  --clay-container: #5e1f1c;
 }
 
 html,
 body {
   background-color: var(--bg);
   color: var(--ink);
-  font-family: "Plus Jakarta Sans", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   max-width: 100%;
   overflow-x: clip;
@@ -68,6 +75,32 @@ body {
 #root {
   max-width: 100%;
   overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+}
+
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3 {
+  letter-spacing: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+
+/* Ajrak band: the block-printed diamond border of Sindhi ajrak cloth */
+.ajrak-band {
+  height: 10px;
+  background-color: var(--ajrak-indigo);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 28 14'%3E%3Crect width='28' height='14' fill='%231f2b6b'/%3E%3Cpath d='M14 1L22 7L14 13L6 7Z' fill='none' stroke='%23f4f2ec' stroke-width='1.2'/%3E%3Cpath d='M14 4L18 7L14 10L10 7Z' fill='%23b23a35'/%3E%3Ccircle cx='0' cy='7' r='1.4' fill='%23f4f2ec'/%3E%3Ccircle cx='28' cy='7' r='1.4' fill='%23f4f2ec'/%3E%3C/svg%3E");
+  background-size: 20px 10px;
+  background-repeat: repeat-x;
 }
 
 .tabular-nums {
