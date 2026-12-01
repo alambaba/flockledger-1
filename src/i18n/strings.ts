@@ -116,6 +116,7 @@ export interface AppStrings {
   fieldSubCategory: string;
   subTreatment: string;
   subFeed: string;
+  subFood: string;
   subMaintenance: string;
   subMachinery: string;
   subOther: string;
@@ -616,6 +617,7 @@ export const sindhiStrings: AppStrings = {
   fieldSubCategory: 'فارم خرچ جو ذيلي قسم',
   subTreatment: 'علاج (Treatment)',
   subFeed: 'چارو ۽ داڻو (Feed)',
+  subFood: 'ماني خرچ (Food)',
   subMaintenance: 'فارم مرمت',
   subMachinery: 'مشينري',
   subOther: 'ٻيو خرچ',
@@ -1129,6 +1131,7 @@ export const englishStrings: AppStrings = {
   fieldSubCategory: 'Expense Sub-Category',
   subTreatment: 'Treatment',
   subFeed: 'Feed',
+  subFood: 'Food / Meals',
   subMaintenance: 'Farm Maintenance',
   subMachinery: 'Machinery',
   subOther: 'Other',
@@ -1571,6 +1574,8 @@ export function getSubCategoryLabel(sub: ExpenseSubCategory, s: AppStrings): str
       return s.subTreatment;
     case ExpenseSubCategory.FEED:
       return s.subFeed;
+    case ExpenseSubCategory.FOOD:
+      return s.subFood;
     case ExpenseSubCategory.FARM_MAINTENANCE:
       return s.subMaintenance;
     case ExpenseSubCategory.MACHINERY:

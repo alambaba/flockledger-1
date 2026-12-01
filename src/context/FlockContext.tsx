@@ -296,6 +296,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const sheetSyncPromiseRef = useRef<Promise<void>>(Promise.resolve());
   const dirtyEntryIdsRef = useRef<Set<string>>(new Set());
   const dirtyAnimalIdsRef = useRef<Set<string>>(new Set());
+  const cleanedStaleAdminNotifIdsRef = useRef<Set<string>>(new Set());
   const prefsRef = useRef<UserPreferences>(prefs);
   prefsRef.current = prefs;
   const silentSyncRef = useRef(false);
@@ -859,7 +860,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const activeAdminNotifs = farmNotifs.filter((n) => {
       const status = entryStatusById.get(n.entryId);
       return (
-        status !== ApprovalStatus.APPROVED && status !== ApprovalStatus.REJECTED
+        status === ApprovalStatus.PENDING || status === ApprovalStatus.QUESTION
       );
     });
     const existingAdminNotifEntryIds = new Set(
@@ -893,6 +894,49 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       (a, b) => b.createdAtMillis - a.createdAtMillis,
     );
   }, [store.notifications, activeFarm.id, isAdmin, farmEntries, s.currencyPrefix]);
+
+  // Automatically purge stale Admin notifications (from already-approved, rejected, or deleted entries)
+  useEffect(() => {
+    if (!isAdmin || !authReady) return;
+    if (firebaseUser && (isSyncing || syncedAuthUid !== firebaseUser.uid)) return;
+
+    const entryStatusById = new Map(farmEntries.map((e) => [e.id, e.approvalStatus]));
+    const staleAdminNotifs = (store.notifications ?? []).filter((n) => {
+      if (n.farmId !== activeFarm.id || n.recipientRole !== 'ADMIN') return false;
+      const status = entryStatusById.get(n.entryId);
+      return status !== ApprovalStatus.PENDING && status !== ApprovalStatus.QUESTION;
+    });
+    if (staleAdminNotifs.length === 0) return;
+
+    const staleIdSet = new Set(staleAdminNotifs.map((n) => n.id));
+    updateStore((prev) => ({
+      ...prev,
+      notifications: (prev.notifications ?? []).filter((n) => !staleIdSet.has(n.id)),
+    }));
+
+    if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      for (const n of staleAdminNotifs) {
+        if (n.id.startsWith('local_pending_') || cleanedStaleAdminNotifIdsRef.current.has(n.id)) {
+          continue;
+        }
+        cleanedStaleAdminNotifIdsRef.current.add(n.id);
+        void deleteNotificationRemote(activeFarmOwnerId, activeFarm.id, n.id).catch((err) => {
+          console.warn('Stale admin notification cleanup warning:', err);
+        });
+      }
+    }
+  }, [
+    activeFarm.id,
+    activeFarmOwnerId,
+    authReady,
+    farmEntries,
+    firebaseUser,
+    isAdmin,
+    isSyncing,
+    store.notifications,
+    syncedAuthUid,
+    updateStore,
+  ]);
 
   const unreadNotificationCount = useMemo(
     () => roleNotifications.filter((n) => !n.isRead).length,

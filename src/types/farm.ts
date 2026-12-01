@@ -20,6 +20,7 @@ export enum EntryCategory {
 export enum ExpenseSubCategory {
   TREATMENT = 'TREATMENT',
   FEED = 'FEED',
+  FOOD = 'FOOD',
   FARM_MAINTENANCE = 'FARM_MAINTENANCE',
   MACHINERY = 'MACHINERY',
   OTHER = 'OTHER',
