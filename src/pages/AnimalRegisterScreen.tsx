@@ -133,10 +133,12 @@ export const AnimalRegisterScreen: React.FC<{
       />
 
       {/* Header + Primary Actions including Dedicated Camera Button */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div className="min-w-0">
           {!embedded && <h2 className="text-xl font-bold">{s.animalRegisterTitle}</h2>}
-          <p className="text-xs text-[var(--muted)]">{s.animalRegisterSubtitle}</p>
+          <p className="text-xs text-[var(--muted)] leading-relaxed">
+            {s.animalRegisterSubtitle}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
