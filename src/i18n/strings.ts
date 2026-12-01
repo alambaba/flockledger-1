@@ -408,6 +408,20 @@ export interface AppStrings {
   installAppAndroidSteps: string;
   installAppIOSSteps: string;
   offlineBannerMsg: string;
+  bsAssetsHeading: string;
+  bsLiabilitiesHeading: string;
+  bsOwnerEquityHeading: string;
+  bsLivestockInventory: string;
+  bsCashInHand: string;
+  bsLoansReceivable: string;
+  bsMachineryEquipment: string;
+  bsOtherReceivables: string;
+  bsLoansTaken: string;
+  bsOutstandingPayables: string;
+  bsOwnerCapital: string;
+  bsCurrentYearProfitLoss: string;
+  bsRetainedEarnings: string;
+  bsEquationLabel: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -834,6 +848,20 @@ export const sindhiStrings: AppStrings = {
   installAppIOSSteps:
     '1. Safari برائوزر ۾ هيٺ Share بٽڻ تي ڪلڪ ڪريو.\n2. هيٺ اسڪرول ڪري "Add to Home Screen" دٻايو.',
   offlineBannerMsg: 'آف لائن موڊ — محفوظ ٿيل ڊيٽا هلي رهي آهي',
+  bsAssetsHeading: 'اثاثا (Assets)',
+  bsLiabilitiesHeading: 'ذميواريون (Liabilities)',
+  bsOwnerEquityHeading: 'مالڪ جو حصو (Owner\'s Equity)',
+  bsLivestockInventory: 'مال جي ماليت (Livestock Inventory)',
+  bsCashInHand: 'ھٿ ۾ نقد (Cash in Hand)',
+  bsLoansReceivable: 'وٺڻو قرض (Loans Receivable)',
+  bsMachineryEquipment: 'مشينري ۽ اوزار (Machinery & Equipment)',
+  bsOtherReceivables: 'اوڌر وڪرو ۽ ڌراڙ ايڊوانس',
+  bsLoansTaken: 'ورتل قرض (Loans Taken)',
+  bsOutstandingPayables: 'باقي واجب الادا رقم (Outstanding Payables)',
+  bsOwnerCapital: 'مالڪ جي موڙي (Owner Capital)',
+  bsCurrentYearProfitLoss: 'ھلندڙ سال جو منافعو / نقصان',
+  bsRetainedEarnings: 'گذريل سالن جي بچت (Retained Earnings)',
+  bsEquationLabel: 'اثاثا = ذميواريون + مالڪ جو حصو',
 };
 
 export const englishStrings: AppStrings = {
@@ -1260,6 +1288,20 @@ export const englishStrings: AppStrings = {
   installAppIOSSteps:
     '1. Tap the Share button in Safari.\n2. Scroll down and tap "Add to Home Screen".',
   offlineBannerMsg: 'Offline Mode — Using cached data.',
+  bsAssetsHeading: 'ASSETS',
+  bsLiabilitiesHeading: 'LIABILITIES',
+  bsOwnerEquityHeading: "OWNER'S EQUITY",
+  bsLivestockInventory: 'Livestock Inventory',
+  bsCashInHand: 'Cash in Hand',
+  bsLoansReceivable: 'Loans Receivable',
+  bsMachineryEquipment: 'Machinery and Equipment',
+  bsOtherReceivables: 'Credit Sales & Shepherd Advances',
+  bsLoansTaken: 'Loans Taken',
+  bsOutstandingPayables: 'Outstanding Payables',
+  bsOwnerCapital: 'Owner Capital',
+  bsCurrentYearProfitLoss: 'Current Year Profit/Loss',
+  bsRetainedEarnings: 'Retained Earnings',
+  bsEquationLabel: "Assets = Liabilities + Owner's Equity",
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

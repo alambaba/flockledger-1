@@ -46,6 +46,7 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
 
   let ownerFunds = 0;
   let ownerFundsCash = 0;
+  let ownerFundsCredit = 0;
   let livestockSellRev = 0;
   let livestockSellCash = 0;
   let livestockSellCredit = 0;
@@ -65,24 +66,42 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
 
   let advances = 0;
   let advancesCash = 0;
+  let advancesCredit = 0;
   let advanceRecovery = 0;
   let advanceRecoveryCash = 0;
+  let advanceRecoveryCredit = 0;
   let salaries = 0;
   let salariesPaidCash = 0;
   let salariesPayableCredit = 0;
 
   let loansTaken = 0;
   let loansTakenCash = 0;
+  let loansTakenCredit = 0;
   let loansRepaid = 0;
   let loansRepaidCash = 0;
+  let loansRepaidCredit = 0;
   let loansGiven = 0;
   let loansGivenCash = 0;
+  let loansGivenCredit = 0;
   let loansRecovered = 0;
   let loansRecoveredCash = 0;
+  let loansRecoveredCredit = 0;
 
   let boughtCount = 0;
   let soldCount = 0;
   let deathCount = 0;
+
+  const currentCalendarYear = new Date().getFullYear();
+  let priorBoughtCount = 0;
+  let priorSoldCount = 0;
+  let priorDeathCount = 0;
+  let priorLivestockBuyCost = 0;
+  let priorLivestockSellRev = 0;
+  let priorOtherIncome = 0;
+  let priorGeneralExpenses = 0;
+  let priorMachineryExpenses = 0;
+  let priorMedicineVet = 0;
+  let priorSalaries = 0;
 
   const subTotals: Partial<Record<ExpenseSubCategory, number>> = {};
   const shepherdMap = new Map<string, LedgerEntry[]>();
@@ -96,53 +115,68 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
 
   for (const entry of approvedEntries) {
     const isCash = entry.paymentMethod === PaymentMethod.CASH;
+    const isPriorYear = new Date(entry.entryDateMillis).getFullYear() < currentCalendarYear;
     switch (entry.category) {
       case EntryCategory.OWNER_FUNDS:
         ownerFunds += entry.amount;
         if (isCash) ownerFundsCash += entry.amount;
+        else ownerFundsCredit += entry.amount;
         break;
       case EntryCategory.OTHER_INCOME:
       case EntryCategory.LAND_INCOME:
         otherIncome += entry.amount;
+        if (isPriorYear) priorOtherIncome += entry.amount;
         if (isCash) otherIncomeCash += entry.amount;
         else otherIncomeCredit += entry.amount;
         break;
       case EntryCategory.EXPENSE: {
         generalExpenses += entry.amount;
+        if (isPriorYear) priorGeneralExpenses += entry.amount;
         if (isCash) generalExpensesCash += entry.amount;
         else generalExpensesCredit += entry.amount;
         const sub = parseExpenseSubCategory(entry.subCategory) ?? ExpenseSubCategory.OTHER;
         subTotals[sub] = (subTotals[sub] ?? 0) + entry.amount;
+        if (isPriorYear && sub === ExpenseSubCategory.MACHINERY) {
+          priorMachineryExpenses += entry.amount;
+        }
         break;
       }
       case EntryCategory.LAND_EXPENSE:
         generalExpenses += entry.amount;
+        if (isPriorYear) priorGeneralExpenses += entry.amount;
         if (isCash) generalExpensesCash += entry.amount;
         else generalExpensesCredit += entry.amount;
         break;
       case EntryCategory.MEDICINE_VET:
         medicineVet += entry.amount;
+        if (isPriorYear) priorMedicineVet += entry.amount;
         if (isCash) medicineVetCash += entry.amount;
         else medicineVetCredit += entry.amount;
         break;
       case EntryCategory.LIVESTOCK_BUY:
         livestockBuyCost += entry.amount;
+        if (isPriorYear) priorLivestockBuyCost += entry.amount;
         if (isCash) livestockBuyCash += entry.amount;
         else livestockBuyCredit += entry.amount;
         boughtCount += Math.round(entry.livestockCount);
+        if (isPriorYear) priorBoughtCount += Math.round(entry.livestockCount);
         break;
       case EntryCategory.LIVESTOCK_SELL:
         livestockSellRev += entry.amount;
+        if (isPriorYear) priorLivestockSellRev += entry.amount;
         if (isCash) livestockSellCash += entry.amount;
         else livestockSellCredit += entry.amount;
         soldCount += Math.round(entry.livestockCount);
+        if (isPriorYear) priorSoldCount += Math.round(entry.livestockCount);
         break;
       case EntryCategory.LIVESTOCK_DEATH:
         deathCount += Math.round(entry.livestockCount);
+        if (isPriorYear) priorDeathCount += Math.round(entry.livestockCount);
         break;
       case EntryCategory.SHEPHERD_ADVANCE: {
         advances += entry.amount;
         if (isCash) advancesCash += entry.amount;
+        else advancesCredit += entry.amount;
         const name = entry.shepherdName.trim() || 'Unknown';
         pushMap(shepherdMap, name, entry);
         break;
@@ -150,12 +184,14 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
       case EntryCategory.SHEPHERD_ADVANCE_RECOVERY: {
         advanceRecovery += entry.amount;
         if (isCash) advanceRecoveryCash += entry.amount;
+        else advanceRecoveryCredit += entry.amount;
         const name = entry.shepherdName.trim() || 'Unknown';
         pushMap(shepherdMap, name, entry);
         break;
       }
       case EntryCategory.SHEPHERD_SALARY: {
         salaries += entry.amount;
+        if (isPriorYear) priorSalaries += entry.amount;
         if (isCash) salariesPaidCash += entry.amount;
         else salariesPayableCredit += entry.amount;
         const name = entry.shepherdName.trim() || 'Unknown';
@@ -165,6 +201,7 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
       case EntryCategory.LOAN_TAKEN: {
         loansTaken += entry.amount;
         if (isCash) loansTakenCash += entry.amount;
+        else loansTakenCredit += entry.amount;
         const party = entry.shepherdName.trim() || entry.title.trim() || 'Unknown';
         pushMap(loanMap, party, entry);
         break;
@@ -172,6 +209,7 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
       case EntryCategory.LOAN_REPAY: {
         loansRepaid += entry.amount;
         if (isCash) loansRepaidCash += entry.amount;
+        else loansRepaidCredit += entry.amount;
         const party = entry.shepherdName.trim() || entry.title.trim() || 'Unknown';
         pushMap(loanMap, party, entry);
         break;
@@ -179,6 +217,7 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
       case EntryCategory.LOAN_GIVEN: {
         loansGiven += entry.amount;
         if (isCash) loansGivenCash += entry.amount;
+        else loansGivenCredit += entry.amount;
         const party = entry.shepherdName.trim() || entry.title.trim() || 'Unknown';
         pushMap(loanMap, party, entry);
         break;
@@ -186,6 +225,7 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
       case EntryCategory.LOAN_RECOVER: {
         loansRecovered += entry.amount;
         if (isCash) loansRecoveredCash += entry.amount;
+        else loansRecoveredCredit += entry.amount;
         const party = entry.shepherdName.trim() || entry.title.trim() || 'Unknown';
         pushMap(loanMap, party, entry);
         break;
@@ -273,32 +313,68 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
   const avgPurchaseCostPerSheep = boughtCount > 0 ? livestockBuyCost / boughtCount : 0;
   const livestockInventoryValue = currentFlockCount * avgPurchaseCostPerSheep;
   const openingFlockEquity = openingFlockCount * avgPurchaseCostPerSheep;
+  const ownerCapitalTotal = ownerFunds + openingFlockEquity;
 
   const feedExpenses = subTotals[ExpenseSubCategory.FEED] ?? 0;
   const machineryEquipmentValue = subTotals[ExpenseSubCategory.MACHINERY] ?? 0;
   const operatingFarmExpenses = Math.max(0, generalExpenses - machineryEquipmentValue);
   const totalOperatingExpenses = operatingFarmExpenses + medicineVet + salaries;
 
-  const loansPayableBalance = Math.max(0, loansTaken - loansRepaid);
-  const loansReceivableBalance = Math.max(0, loansGiven - loansRecovered);
-  const accountsReceivableBalance = livestockSellCredit + otherIncomeCredit;
-  const shepherdAdvancesOutstanding = Math.max(0, advances - advanceRecovery);
+  // Balance Sheet Liabilities & Receivables (keep Cash vs Non-Cash & overpayments strictly balanced)
+  const netLoansTakenCash = loansTakenCash - loansRepaidCash;
+  const netLoansGivenCash = loansGivenCash - loansRecoveredCash;
+  const netAdvancesCash = advancesCash - advanceRecoveryCash;
+
+  const loansPayableBalance = Math.max(0, netLoansTakenCash);
+  const excessLoansRepaidReceivable = Math.max(0, -netLoansTakenCash);
+
+  const loansReceivableBalance = Math.max(0, netLoansGivenCash) + excessLoansRepaidReceivable;
+  const excessLoansRecoveredPayable = Math.max(0, -netLoansGivenCash);
+
+  const shepherdAdvancesOutstanding = Math.max(0, netAdvancesCash);
+  const excessAdvanceRecoveryPayable = Math.max(0, -netAdvancesCash);
+
+  const accountsReceivableBalance = livestockSellCredit + otherIncomeCredit + ownerFundsCredit;
+  const otherReceivablesBalance = accountsReceivableBalance + shepherdAdvancesOutstanding;
   const otherPayablesBalance =
-    generalExpensesCredit + medicineVetCredit + livestockBuyCredit + salariesPayableCredit;
+    generalExpensesCredit +
+    medicineVetCredit +
+    livestockBuyCredit +
+    salariesPayableCredit +
+    excessLoansRecoveredPayable +
+    excessAdvanceRecoveryPayable;
+
+  // Note: Any non-cash loan/advance entries (rare CREDIT tag) cancel if also counted; cash-based financing keeps Cash & Balance Sheet 100% synced
+  void loansTakenCredit;
+  void loansRepaidCredit;
+  void loansGivenCredit;
+  void loansRecoveredCredit;
+  void advancesCredit;
+  void advanceRecoveryCredit;
 
   const totalAssets =
     remainingCashBalance +
     livestockInventoryValue +
     loansReceivableBalance +
-    accountsReceivableBalance +
-    machineryEquipmentValue +
-    shepherdAdvancesOutstanding;
+    otherReceivablesBalance +
+    machineryEquipmentValue;
   const totalLiabilities = loansPayableBalance + otherPayablesBalance;
   const netAssets = totalAssets - totalLiabilities;
 
   const costOfLivestockSold = openingFlockEquity + livestockBuyCost - livestockInventoryValue;
   const retainedProfitLoss = livestockSellRev + otherIncome - costOfLivestockSold - totalOperatingExpenses;
-  const totalOwnerEquity = ownerFunds + openingFlockEquity + retainedProfitLoss;
+
+  // Split Retained Profit/Loss cleanly into Prior Years Retained Earnings + Current Year Profit/Loss
+  const priorEndingFlockCount = Math.max(0, openingFlockCount + priorBoughtCount - priorSoldCount - priorDeathCount);
+  const priorEndingInventoryValue = priorEndingFlockCount * avgPurchaseCostPerSheep;
+  const priorOperatingExpenses =
+    Math.max(0, priorGeneralExpenses - priorMachineryExpenses) + priorMedicineVet + priorSalaries;
+  const priorCostOfLivestockSold = openingFlockEquity + priorLivestockBuyCost - priorEndingInventoryValue;
+  const priorRetainedEarnings =
+    priorLivestockSellRev + priorOtherIncome - priorCostOfLivestockSold - priorOperatingExpenses;
+  const currentYearProfitLoss = retainedProfitLoss - priorRetainedEarnings;
+
+  const totalOwnerEquity = ownerCapitalTotal + priorRetainedEarnings + currentYearProfitLoss;
 
   return {
     ownerFundsReceived: ownerFunds,
@@ -327,6 +403,7 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
     totalOutflows,
     remainingCashBalance,
     accountsReceivableBalance,
+    otherReceivablesBalance,
     otherPayablesBalance,
     machineryEquipmentValue,
     livestockInventoryValue,
@@ -334,7 +411,10 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
     totalLiabilities,
     netAssets,
     openingFlockEquity,
+    ownerCapitalTotal,
     costOfLivestockSold,
+    currentYearProfitLoss,
+    priorRetainedEarnings,
     retainedProfitLoss,
     totalOwnerEquity,
     openingFlockCount,

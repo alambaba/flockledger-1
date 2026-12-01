@@ -213,6 +213,7 @@ export interface FarmSummary {
   totalOutflows: number;
   remainingCashBalance: number;
   accountsReceivableBalance: number;
+  otherReceivablesBalance: number;
   otherPayablesBalance: number;
   machineryEquipmentValue: number;
   livestockInventoryValue: number;
@@ -220,7 +221,10 @@ export interface FarmSummary {
   totalLiabilities: number;
   netAssets: number;
   openingFlockEquity: number;
+  ownerCapitalTotal: number;
   costOfLivestockSold: number;
+  currentYearProfitLoss: number;
+  priorRetainedEarnings: number;
   retainedProfitLoss: number;
   totalOwnerEquity: number;
   openingFlockCount: number;

@@ -732,53 +732,140 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
 
       {/* Balance Sheet & Category Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <Landmark className="w-4 h-4 text-[var(--emerald)]" />
-            <h3 className="text-sm font-bold">{s.balanceSheetHeading}</h3>
+        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Landmark className="w-4 h-4 text-[var(--emerald)]" />
+              <h3 className="text-sm font-bold">{s.balanceSheetHeading}</h3>
+            </div>
+            <span className="text-[10px] font-semibold text-[var(--emerald)] bg-[var(--emerald-container)]/60 px-2 py-0.5 rounded-lg tabular-nums">
+              {s.bsEquationLabel}
+            </span>
           </div>
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between py-1.5 border-b border-[var(--outline)]">
-              <span className="text-[var(--muted)]">{s.totalAssetsLabel}</span>
-              <span className="font-bold tabular-nums">
+
+          {/* ASSETS */}
+          <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)]/70 p-3 space-y-1.5 text-xs">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--emerald)]">
+              {s.bsAssetsHeading}
+            </p>
+            <div className="flex justify-between py-1 border-b border-[var(--outline)]/60">
+              <span className="text-[var(--muted)]">{s.bsLivestockInventory}</span>
+              <span className="font-semibold tabular-nums">
+                {formatPKR(summary.livestockInventoryValue, s.currencyPrefix)}
+              </span>
+            </div>
+            <div className="flex justify-between py-1 border-b border-[var(--outline)]/60">
+              <span className="text-[var(--muted)]">{s.bsCashInHand}</span>
+              <span className="font-semibold tabular-nums">
+                {formatPKR(summary.remainingCashBalance, s.currencyPrefix)}
+              </span>
+            </div>
+            <div className="flex justify-between py-1 border-b border-[var(--outline)]/60">
+              <span className="text-[var(--muted)]">{s.bsLoansReceivable}</span>
+              <span className="font-semibold tabular-nums">
+                {formatPKR(summary.loansReceivableBalance, s.currencyPrefix)}
+              </span>
+            </div>
+            <div className="flex justify-between py-1 border-b border-[var(--outline)]/60">
+              <span className="text-[var(--muted)]">{s.bsMachineryEquipment}</span>
+              <span className="font-semibold tabular-nums">
+                {formatPKR(summary.machineryEquipmentValue, s.currencyPrefix)}
+              </span>
+            </div>
+            {summary.otherReceivablesBalance > 0 && (
+              <div className="flex justify-between py-1 border-b border-[var(--outline)]/60">
+                <span className="text-[var(--muted)]">{s.bsOtherReceivables}</span>
+                <span className="font-semibold tabular-nums">
+                  {formatPKR(summary.otherReceivablesBalance, s.currencyPrefix)}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between pt-1 font-bold">
+              <span>{s.totalAssetsLabel}</span>
+              <span className="tabular-nums text-[var(--emerald)]">
                 {formatPKR(summary.totalAssets, s.currencyPrefix)}
               </span>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-[var(--outline)]">
-              <span className="text-[var(--muted)]">{s.totalLiabilitiesLabel}</span>
-              <span className="font-bold tabular-nums">
+          </div>
+
+          {/* LIABILITIES */}
+          <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)]/70 p-3 space-y-1.5 text-xs">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+              {s.bsLiabilitiesHeading}
+            </p>
+            <div className="flex justify-between py-1 border-b border-[var(--outline)]/60">
+              <span className="text-[var(--muted)]">{s.bsLoansTaken}</span>
+              <span className="font-semibold tabular-nums">
+                {formatPKR(summary.loansPayableBalance, s.currencyPrefix)}
+              </span>
+            </div>
+            <div className="flex justify-between py-1 border-b border-[var(--outline)]/60">
+              <span className="text-[var(--muted)]">{s.bsOutstandingPayables}</span>
+              <span className="font-semibold tabular-nums">
+                {formatPKR(summary.otherPayablesBalance, s.currencyPrefix)}
+              </span>
+            </div>
+            <div className="flex justify-between pt-1 font-bold">
+              <span>{s.totalLiabilitiesLabel}</span>
+              <span className="tabular-nums">
                 {formatPKR(summary.totalLiabilities, s.currencyPrefix)}
               </span>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-[var(--outline)]">
-              <span className="text-[var(--muted)]">{s.totalOwnerEquityLabel}</span>
-              <span className="font-bold tabular-nums">
-                {formatPKR(summary.totalOwnerEquity, s.currencyPrefix)}
+          </div>
+
+          {/* OWNER'S EQUITY */}
+          <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)]/70 p-3 space-y-1.5 text-xs">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ink)]">
+              {s.bsOwnerEquityHeading}
+            </p>
+            <div className="flex justify-between py-1 border-b border-[var(--outline)]/60">
+              <span className="text-[var(--muted)]">{s.bsOwnerCapital}</span>
+              <span className="font-semibold tabular-nums">
+                {formatPKR(summary.ownerCapitalTotal, s.currencyPrefix)}
               </span>
             </div>
-            <div className="flex justify-between py-1.5 border-b border-[var(--outline)]">
-              <span className="text-[var(--muted)]">{s.retainedProfitLossLabel}</span>
+            <div className="flex justify-between py-1 border-b border-[var(--outline)]/60">
+              <span className="text-[var(--muted)]">{s.bsCurrentYearProfitLoss}</span>
               <span
-                className={`font-bold tabular-nums ${
-                  summary.retainedProfitLoss >= 0
+                className={`font-semibold tabular-nums ${
+                  summary.currentYearProfitLoss >= 0
                     ? 'text-emerald-700 dark:text-emerald-400'
                     : 'text-red-600 dark:text-red-400'
                 }`}
               >
-                {formatPKR(summary.retainedProfitLoss, s.currencyPrefix)}
+                {formatPKR(summary.currentYearProfitLoss, s.currencyPrefix)}
               </span>
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-[11px] text-[var(--muted)] tabular-nums">
-              <span>
-                {s.openingFlockLabel}: {summary.openingFlockCount}
-              </span>
-              <span>
-                {s.deathsCountLabel}: {summary.livestockDeathCount}
-              </span>
-              <span>
-                {s.avgCostPerSheepLabel}: {formatPKR(summary.avgPurchaseCostPerSheep, s.currencyPrefix)}
+            <div className="flex justify-between py-1 border-b border-[var(--outline)]/60">
+              <span className="text-[var(--muted)]">{s.bsRetainedEarnings}</span>
+              <span
+                className={`font-semibold tabular-nums ${
+                  summary.priorRetainedEarnings >= 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-red-600 dark:text-red-400'
+                }`}
+              >
+                {formatPKR(summary.priorRetainedEarnings, s.currencyPrefix)}
               </span>
             </div>
+            <div className="flex justify-between pt-1 font-bold">
+              <span>{s.totalOwnerEquityLabel}</span>
+              <span className="tabular-nums">
+                {formatPKR(summary.totalOwnerEquity, s.currencyPrefix)}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 text-[11px] text-[var(--muted)] tabular-nums">
+            <span>
+              {s.openingFlockLabel}: {summary.openingFlockCount}
+            </span>
+            <span>
+              {s.deathsCountLabel}: {summary.livestockDeathCount}
+            </span>
+            <span>
+              {s.avgCostPerSheepLabel}: {formatPKR(summary.avgPurchaseCostPerSheep, s.currencyPrefix)}
+            </span>
           </div>
         </div>
 
