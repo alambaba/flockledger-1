@@ -31,6 +31,7 @@ import {
   deleteCommentRemote,
   deleteEntryRemote,
   deleteFlockPhotoRemote,
+  deleteNotificationRemote,
   getCaretakerAllowedCategories,
   loadFlockPhotos,
   loadLocalStore,
@@ -40,6 +41,7 @@ import {
   resetFarmUserPinRemote,
   saveCommentRemote,
   saveEntryRemote,
+  saveFarmPresenceRemote,
   saveFarmRemote,
   saveFarmUserPinRemote,
   saveFlockPhotoRemote,
@@ -128,6 +130,7 @@ interface FlockContextValue {
   canSwitchBothSides: boolean;
   isInvitedUserOnly: boolean;
   canUnlockAdmin: boolean;
+  isUserActive: boolean;
   activeRoute: AppRoute;
   setActiveRoute: (route: AppRoute) => void;
   farms: Farm[];
@@ -256,6 +259,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   prefsRef.current = prefs;
   const silentSyncRef = useRef(false);
   const lastAutoSyncAtRef = useRef(0);
+  const [presenceNowTick, setPresenceNowTick] = useState(() => Date.now());
 
   const extractReadableError = useCallback((err: unknown): string => {
     const raw = err instanceof Error ? err.message : String(err);
@@ -337,6 +341,77 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const isAdmin = unlockedRole === AppRole.ADMIN && canUnlockAdmin;
   const canSwitchBothSides = authenticatedAsAdmin && canUnlockAdmin;
   const hasPinsConfigured = Boolean(prefs.adminPinHash && prefs.pinSalt);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    setPresenceNowTick(Date.now());
+    const id = window.setInterval(() => setPresenceNowTick(Date.now()), 15_000);
+    return () => window.clearInterval(id);
+  }, [isAdmin]);
+
+  const isUserActive = useMemo(() => {
+    if (!activeFarm.caretakerActive) return false;
+    const lastSeen = activeFarm.caretakerLastSeenMillis ?? 0;
+    if (!lastSeen) return false;
+    return presenceNowTick - lastSeen < 90_000;
+  }, [activeFarm.caretakerActive, activeFarm.caretakerLastSeenMillis, presenceNowTick]);
+
+  // Real-time User/Caretaker presence heartbeat when using the app
+  useEffect(() => {
+    const isCaretakerClientSession =
+      authReady &&
+      Boolean(firebaseUser) &&
+      Boolean(firebaseUser?.emailVerified) &&
+      syncedAuthUid === firebaseUser?.uid &&
+      activeFarmOwnerId !== 'local_admin' &&
+      Boolean(activeFarm.id) &&
+      (isInvitedUserOnly || unlockedRole === AppRole.CARETAKER);
+
+    if (!isCaretakerClientSession || !currentUserEmail) return;
+
+    const sendPresence = (active: boolean) => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      void saveFarmPresenceRemote(activeFarmOwnerId, activeFarm.id, {
+        caretakerActive: active,
+        caretakerLastSeenMillis: Date.now(),
+        caretakerActiveEmail: currentUserEmail,
+      });
+    };
+
+    const isVisible =
+      typeof document === 'undefined' || document.visibilityState !== 'hidden';
+    sendPresence(isVisible);
+
+    const intervalId = window.setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+        sendPresence(true);
+      }
+    }, 30_000);
+
+    const onVisibility = () => {
+      sendPresence(document.visibilityState !== 'hidden');
+    };
+    const onPageHide = () => {
+      sendPresence(false);
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [
+    authReady,
+    firebaseUser,
+    syncedAuthUid,
+    activeFarmOwnerId,
+    activeFarm.id,
+    isInvitedUserOnly,
+    unlockedRole,
+    currentUserEmail,
+  ]);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -707,10 +782,15 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!isAdmin) {
       return farmNotifs.sort((a, b) => b.createdAtMillis - a.createdAtMillis);
     }
+    const entryStatusById = new Map(farmEntries.map((e) => [e.id, e.approvalStatus]));
+    const activeAdminNotifs = farmNotifs.filter((n) => {
+      const status = entryStatusById.get(n.entryId);
+      return (
+        status !== ApprovalStatus.APPROVED && status !== ApprovalStatus.REJECTED
+      );
+    });
     const existingAdminNotifEntryIds = new Set(
-      (store.notifications ?? [])
-        .filter((n) => n.farmId === activeFarm.id && n.recipientRole === 'ADMIN')
-        .map((n) => n.entryId),
+      activeAdminNotifs.map((n) => n.entryId),
     );
     const missingPendingFallbacks: FarmNotification[] = farmEntries
       .filter(
@@ -736,7 +816,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         createdAtMillis: e.createdAtMillis,
         updatedAtMillis: e.updatedAtMillis,
       }));
-    return [...farmNotifs, ...missingPendingFallbacks].sort(
+    return [...activeAdminNotifs, ...missingPendingFallbacks].sort(
       (a, b) => b.createdAtMillis - a.createdAtMillis,
     );
   }, [store.notifications, activeFarm.id, isAdmin, farmEntries, s.currencyPrefix]);
@@ -835,6 +915,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const mergedAllowedEmails = Array.from(
         new Set([
           ...(activeFarm.caretakerEmails ?? []),
+          ...(params.entry.allowedEmails ?? []),
           ...(!isAdmin && currentUserEmail ? [currentUserEmail] : []),
         ]),
       ).slice(0, 10);
@@ -883,6 +964,45 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isAdmin,
       updateStore,
     ],
+  );
+
+  const clearAdminNotificationsForEntries = useCallback(
+    async (entryIds: string[]) => {
+      if (entryIds.length === 0) return;
+      const targetEntrySet = new Set(entryIds);
+      const toDelete = (store.notifications ?? []).filter(
+        (n) =>
+          n.farmId === activeFarm.id &&
+          n.recipientRole === 'ADMIN' &&
+          targetEntrySet.has(n.entryId),
+      );
+      if (toDelete.length > 0) {
+        const deleteIds = new Set(toDelete.map((n) => n.id));
+        updateStore((prev) => ({
+          ...prev,
+          notifications: (prev.notifications ?? []).filter(
+            (n) =>
+              !deleteIds.has(n.id) &&
+              !(
+                n.farmId === activeFarm.id &&
+                n.recipientRole === 'ADMIN' &&
+                targetEntrySet.has(n.entryId)
+              ),
+          ),
+        }));
+        if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+          for (const n of toDelete) {
+            if (n.id.startsWith('local_pending_')) continue;
+            try {
+              await deleteNotificationRemote(activeFarmOwnerId, activeFarm.id, n.id);
+            } catch (err) {
+              console.warn('Cloud notification delete warning:', err);
+            }
+          }
+        }
+      }
+    },
+    [activeFarm.id, activeFarmOwnerId, firebaseUser, store.notifications, updateStore],
   );
 
   const markNotificationRead = useCallback(
@@ -1093,6 +1213,19 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [updatePrefs]);
 
   const signOutGoogle = useCallback(async () => {
+    if (
+      firebaseUser &&
+      firebaseUser.emailVerified &&
+      activeFarmOwnerId !== 'local_admin' &&
+      activeFarm.id &&
+      (isInvitedUserOnly || unlockedRole === AppRole.CARETAKER)
+    ) {
+      await saveFarmPresenceRemote(activeFarmOwnerId, activeFarm.id, {
+        caretakerActive: false,
+        caretakerLastSeenMillis: Date.now(),
+        caretakerActiveEmail: currentUserEmail,
+      });
+    }
     await signOut(auth);
     updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
     setInvitedFarmOwnerId(null);
@@ -1103,7 +1236,15 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAuthError(null);
     seenNotifIdsRef.current.clear();
     initializedNotifScopeRef.current = '';
-  }, [updatePrefs]);
+  }, [
+    activeFarm.id,
+    activeFarmOwnerId,
+    currentUserEmail,
+    firebaseUser,
+    isInvitedUserOnly,
+    unlockedRole,
+    updatePrefs,
+  ]);
 
   const syncNow = useCallback(async () => {
     if (!firebaseUser) {
@@ -1388,20 +1529,62 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const lockWorkspace = useCallback(() => {
+    if (
+      firebaseUser &&
+      firebaseUser.emailVerified &&
+      activeFarmOwnerId !== 'local_admin' &&
+      activeFarm.id &&
+      (isInvitedUserOnly || unlockedRole === AppRole.CARETAKER)
+    ) {
+      void saveFarmPresenceRemote(activeFarmOwnerId, activeFarm.id, {
+        caretakerActive: false,
+        caretakerLastSeenMillis: Date.now(),
+        caretakerActiveEmail: currentUserEmail,
+      });
+    }
     setAuthenticatedAsAdmin(false);
     setMustChangeUserPin(false);
     setUnlockedRole(null);
     seenNotifIdsRef.current.clear();
     initializedNotifScopeRef.current = '';
-  }, []);
+  }, [
+    activeFarm.id,
+    activeFarmOwnerId,
+    currentUserEmail,
+    firebaseUser,
+    isInvitedUserOnly,
+    unlockedRole,
+  ]);
 
   const switchViewSide = useCallback(
     (role: AppRole) => {
       if (!authenticatedAsAdmin || !canUnlockAdmin) return;
+      if (
+        role === AppRole.ADMIN &&
+        unlockedRole === AppRole.CARETAKER &&
+        firebaseUser &&
+        firebaseUser.emailVerified &&
+        activeFarmOwnerId !== 'local_admin' &&
+        activeFarm.id
+      ) {
+        void saveFarmPresenceRemote(activeFarmOwnerId, activeFarm.id, {
+          caretakerActive: false,
+          caretakerLastSeenMillis: Date.now(),
+          caretakerActiveEmail: currentUserEmail,
+        });
+      }
       setUnlockedRole(role);
       setActiveRouteState('fundflow');
     },
-    [authenticatedAsAdmin, canUnlockAdmin],
+    [
+      activeFarm.id,
+      activeFarmOwnerId,
+      authenticatedAsAdmin,
+      canUnlockAdmin,
+      currentUserEmail,
+      firebaseUser,
+      unlockedRole,
+    ],
   );
 
   const changePins = useCallback(
@@ -2097,6 +2280,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         };
       });
 
+      await clearAdminNotificationsForEntries([entryId]);
+
       const nextFarmEntries = nextAllEntries.filter((e) => e.farmId === activeFarm.id);
       void syncWebhookOnChange(nextFarmEntries, {
         action: 'DELETE',
@@ -2107,6 +2292,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [
       activeFarm.id,
       activeFarmOwnerId,
+      clearAdminNotificationsForEntries,
       firebaseUser,
       isAdmin,
       s.entryDeletedMessage,
@@ -2123,11 +2309,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const target = store.entries.find((e) => e.id === entryId);
       if (!target) return;
       const cleanNote = adminNote.trim().slice(0, 400);
+      const mergedAllowed = Array.from(
+        new Set([...(activeFarm.caretakerEmails ?? []), ...(target.allowedEmails ?? [])]),
+      ).slice(0, 10);
       const updated: LedgerEntry = {
         ...target,
         approvalStatus: ApprovalStatus.APPROVED,
         adminNote: cleanNote || target.adminNote,
-        allowedEmails: activeFarm.caretakerEmails ?? target.allowedEmails ?? [],
+        allowedEmails: mergedAllowed,
         updatedAtMillis: Date.now(),
       };
       const nextAll = store.entries.map((e) => (e.id === entryId ? updated : e));
@@ -2139,6 +2328,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           console.warn('Cloud approve entry warning:', err);
         }
       }
+      await clearAdminNotificationsForEntries([entryId]);
       await createNotification({
         entry: updated,
         type: NotificationType.APPROVED,
@@ -2164,6 +2354,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       activeFarm.caretakerEmails,
       activeFarm.id,
       activeFarmOwnerId,
+      clearAdminNotificationsForEntries,
       createNotification,
       firebaseUser,
       isAdmin,
@@ -2186,17 +2377,20 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     );
     if (pending.length === 0) return 0;
     const now = Date.now();
-    const allowed = activeFarm.caretakerEmails ?? [];
+    const farmAllowed = activeFarm.caretakerEmails ?? [];
     const approvedMap = new Map<string, LedgerEntry>(
-      pending.map((e) => [
-        e.id,
-        {
-          ...e,
-          approvalStatus: ApprovalStatus.APPROVED,
-          allowedEmails: allowed.length ? allowed : e.allowedEmails ?? [],
-          updatedAtMillis: now,
-        },
-      ]),
+      pending.map((e) => {
+        const merged = Array.from(new Set([...farmAllowed, ...(e.allowedEmails ?? [])])).slice(0, 10);
+        return [
+          e.id,
+          {
+            ...e,
+            approvalStatus: ApprovalStatus.APPROVED,
+            allowedEmails: merged,
+            updatedAtMillis: now,
+          },
+        ];
+      }),
     );
     const nextAll = store.entries.map((e) => approvedMap.get(e.id) ?? e);
     updateStore((prev) => ({
@@ -2210,14 +2404,17 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         } catch (err) {
           console.warn('Cloud bulk approve warning:', err);
         }
-        await createNotification({
-          entry: updated,
-          type: NotificationType.APPROVED,
-          message: '',
-          recipientRole: 'USER',
-          actorRole: 'ADMIN',
-        });
       }
+    }
+    await clearAdminNotificationsForEntries(pending.map((e) => e.id));
+    for (const updated of approvedMap.values()) {
+      await createNotification({
+        entry: updated,
+        type: NotificationType.APPROVED,
+        message: '',
+        recipientRole: 'USER',
+        actorRole: 'ADMIN',
+      });
     }
     const nextFarmEntries = nextAll.filter((e) => e.farmId === activeFarm.id);
     void syncWebhookOnChange(nextFarmEntries, { action: 'SYNC' });
@@ -2231,6 +2428,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     activeFarm.caretakerEmails,
     activeFarm.id,
     activeFarmOwnerId,
+    clearAdminNotificationsForEntries,
     createNotification,
     firebaseUser,
     isAdmin,
@@ -2248,11 +2446,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const target = store.entries.find((e) => e.id === entryId);
       if (!target) return;
       const cleanReason = reason.trim().slice(0, 400);
+      const mergedAllowed = Array.from(
+        new Set([...(activeFarm.caretakerEmails ?? []), ...(target.allowedEmails ?? [])]),
+      ).slice(0, 10);
       const updated: LedgerEntry = {
         ...target,
         approvalStatus: ApprovalStatus.REJECTED,
         adminNote: cleanReason,
-        allowedEmails: activeFarm.caretakerEmails ?? target.allowedEmails ?? [],
+        allowedEmails: mergedAllowed,
         updatedAtMillis: Date.now(),
       };
       const nextAll = store.entries.map((e) => (e.id === entryId ? updated : e));
@@ -2267,6 +2468,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           console.warn('Cloud reject entry warning:', err);
         }
       }
+      await clearAdminNotificationsForEntries([entryId]);
       await createNotification({
         entry: updated,
         type: NotificationType.REJECTED,
@@ -2284,6 +2486,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       activeFarm.caretakerEmails,
       activeFarm.id,
       activeFarmOwnerId,
+      clearAdminNotificationsForEntries,
       createNotification,
       firebaseUser,
       isAdmin,
@@ -2302,11 +2505,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!cleanQuestion) return false;
       const target = store.entries.find((e) => e.id === entryId);
       if (!target) return false;
+      const mergedAllowed = Array.from(
+        new Set([...(activeFarm.caretakerEmails ?? []), ...(target.allowedEmails ?? [])]),
+      ).slice(0, 10);
       const updated: LedgerEntry = {
         ...target,
         approvalStatus: ApprovalStatus.QUESTION,
         adminNote: cleanQuestion,
-        allowedEmails: activeFarm.caretakerEmails ?? target.allowedEmails ?? [],
+        allowedEmails: mergedAllowed,
         updatedAtMillis: Date.now(),
       };
       const nextAll = store.entries.map((e) => (e.id === entryId ? updated : e));
@@ -2321,6 +2527,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           console.warn('Cloud ask question warning:', err);
         }
       }
+      await clearAdminNotificationsForEntries([entryId]);
       await createNotification({
         entry: updated,
         type: NotificationType.QUESTION,
@@ -2339,6 +2546,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       activeFarm.caretakerEmails,
       activeFarm.id,
       activeFarmOwnerId,
+      clearAdminNotificationsForEntries,
       createNotification,
       firebaseUser,
       isAdmin,
@@ -2966,6 +3174,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     canSwitchBothSides,
     isInvitedUserOnly,
     canUnlockAdmin,
+    isUserActive,
     activeRoute,
     setActiveRoute,
     farms: store.farms,

@@ -2,6 +2,7 @@ import {
   ApprovalStatus,
   BudgetAlertLevel,
   CategoryBudgetStatus,
+  DashboardEntryFilterMode,
   EntryCategory,
   ExpenseSubCategory,
   Farm,
@@ -596,6 +597,75 @@ export function filterLedgerEntriesForReport(params: {
         return afterStart && beforeEnd;
       }
     }
+  });
+}
+
+export function getWeekBounds(anchorMillis: number): { startMillis: number; endMillis: number } {
+  const d = new Date(anchorMillis);
+  const day = d.getDay(); // 0 = Sun, 1 = Mon
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMonday, 0, 0, 0, 0);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999);
+  return { startMillis: start.getTime(), endMillis: end.getTime() };
+}
+
+export function formatWeekRange(anchorMillis: number): string {
+  const { startMillis, endMillis } = getWeekBounds(anchorMillis);
+  const fmt = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short' });
+  const endFmt = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  return `${fmt.format(new Date(startMillis))} – ${endFmt.format(new Date(endMillis))}`;
+}
+
+export function filterEntriesByPeriod(params: {
+  entries: LedgerEntry[];
+  mode: DashboardEntryFilterMode;
+  weekAnchorMillis: number;
+  year: number;
+  monthZeroBased: number;
+  customStartMillis?: number | null;
+  customEndMillis?: number | null;
+}): LedgerEntry[] {
+  const {
+    entries,
+    mode,
+    weekAnchorMillis,
+    year,
+    monthZeroBased,
+    customStartMillis = null,
+    customEndMillis = null,
+  } = params;
+
+  if (mode === 'ALL') return entries;
+
+  if (mode === 'WEEKLY') {
+    const { startMillis, endMillis } = getWeekBounds(weekAnchorMillis);
+    return entries.filter((e) => e.entryDateMillis >= startMillis && e.entryDateMillis <= endMillis);
+  }
+
+  if (mode === 'MONTHLY') {
+    return entries.filter((e) => {
+      const d = new Date(e.entryDateMillis);
+      return d.getFullYear() === year && d.getMonth() === monthZeroBased;
+    });
+  }
+
+  if (mode === 'YEARLY') {
+    return entries.filter((e) => new Date(e.entryDateMillis).getFullYear() === year);
+  }
+
+  const startBound =
+    customStartMillis != null ? new Date(customStartMillis).setHours(0, 0, 0, 0) : null;
+  const endBound =
+    customEndMillis != null ? new Date(customEndMillis).setHours(23, 59, 59, 999) : null;
+
+  return entries.filter((e) => {
+    const afterStart = startBound == null || e.entryDateMillis >= startBound;
+    const beforeEnd = endBound == null || e.entryDateMillis <= endBound;
+    return afterStart && beforeEnd;
   });
 }
 

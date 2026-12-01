@@ -82,6 +82,19 @@
           "description": "Optional Google Apps Script Web App URL for live Google Sheets backup sync",
           "maxLength": 500
         },
+        "caretakerActive": {
+          "type": "boolean",
+          "description": "Whether a caretaker/user is currently active in the app"
+        },
+        "caretakerLastSeenMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds of the last caretaker/user activity heartbeat"
+        },
+        "caretakerActiveEmail": {
+          "type": "string",
+          "description": "Email of the last active caretaker/user",
+          "maxLength": 200
+        },
         "createdAtMillis": {
           "type": "integer",
           "description": "Client creation epoch milliseconds"

@@ -102,6 +102,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
           'userPinHash', 'userPinSalt', 'userPinResetAtMillis', 'googleSheetWebhookUrl',
+          'caretakerActive', 'caretakerLastSeenMillis', 'caretakerActiveEmail',
           'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
         ])
         && isValidString(data.name, 1, 80)
@@ -115,6 +116,9 @@ service cloud.firestore {
         && (!('userPinSalt' in data) || isValidString(data.userPinSalt, 0, 128))
         && (!('userPinResetAtMillis' in data) || (data.userPinResetAtMillis is int && data.userPinResetAtMillis >= 0))
         && (!('googleSheetWebhookUrl' in data) || isValidString(data.googleSheetWebhookUrl, 0, 500))
+        && (!('caretakerActive' in data) || data.caretakerActive is bool)
+        && (!('caretakerLastSeenMillis' in data) || (data.caretakerLastSeenMillis is int && data.caretakerLastSeenMillis >= 0))
+        && (!('caretakerActiveEmail' in data) || isValidString(data.caretakerActiveEmail, 0, 200))
         && data.createdAtMillis is int
         && data.createdAtMillis >= 0
         && data.updatedAtMillis is int
@@ -317,6 +321,7 @@ service cloud.firestore {
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
                 'userPinHash', 'userPinSalt', 'userPinResetAtMillis', 'googleSheetWebhookUrl',
+                'caretakerActive', 'caretakerLastSeenMillis', 'caretakerActiveEmail',
                 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
               ])
             )
@@ -330,6 +335,20 @@ service cloud.firestore {
               && incoming().userPinHash.size() == 64
               && ('userPinSalt' in incoming())
               && incoming().userPinSalt.size() >= 16
+            )
+            || (
+              isFarmCaretaker(userId, farmId)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'caretakerActive', 'caretakerLastSeenMillis', 'caretakerActiveEmail',
+                'updatedAtMillis', 'updatedAt', 'createdAt'
+              ])
+              && ('caretakerActive' in incoming())
+              && incoming().caretakerActive is bool
+              && ('caretakerLastSeenMillis' in incoming())
+              && incoming().caretakerLastSeenMillis is int
+              && incoming().caretakerLastSeenMillis >= 0
+              && ('caretakerActiveEmail' in incoming())
+              && incoming().caretakerActiveEmail == authEmail()
             )
           );
         allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin()) && isValidId(farmId);

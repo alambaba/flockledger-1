@@ -422,6 +422,15 @@ export interface AppStrings {
   bsCurrentYearProfitLoss: string;
   bsRetainedEarnings: string;
   bsEquationLabel: string;
+  showEntriesAction: string;
+  hideEntriesAction: string;
+  filterWeekly: string;
+  filterAllDates: string;
+  previousWeekAction: string;
+  nextWeekAction: string;
+  clientApprovedBannerTitle: string;
+  userOnlineLabel: string;
+  userOfflineLabel: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -862,6 +871,15 @@ export const sindhiStrings: AppStrings = {
   bsCurrentYearProfitLoss: 'ھلندڙ سال جو منافعو / نقصان',
   bsRetainedEarnings: 'گذريل سالن جي بچت (Retained Earnings)',
   bsEquationLabel: 'اثاثا = ذميواريون + مالڪ جو حصو',
+  showEntriesAction: 'اينٽريون ڏيکاريو',
+  hideEntriesAction: 'اينٽريون لڪايو',
+  filterWeekly: 'ھفتيوار',
+  filterAllDates: 'سڀ تاريخون',
+  previousWeekAction: 'اڳيون ھفتو',
+  nextWeekAction: 'ايندڙ ھفتو',
+  clientApprovedBannerTitle: 'ايڊمن توھان جي داخلا ايڪسيپٽ / منظور ڪري ڇڏي آھي',
+  userOnlineLabel: 'يوزر آن لائن آھي (ايپ هلي پئي)',
+  userOfflineLabel: 'يوزر لاگ آئوٽ / آف لائن آھي',
 };
 
 export const englishStrings: AppStrings = {
@@ -1302,6 +1320,15 @@ export const englishStrings: AppStrings = {
   bsCurrentYearProfitLoss: 'Current Year Profit/Loss',
   bsRetainedEarnings: 'Retained Earnings',
   bsEquationLabel: "Assets = Liabilities + Owner's Equity",
+  showEntriesAction: 'Show Entries',
+  hideEntriesAction: 'Hide Entries',
+  filterWeekly: 'Weekly',
+  filterAllDates: 'All Dates',
+  previousWeekAction: 'Prev Week',
+  nextWeekAction: 'Next Week',
+  clientApprovedBannerTitle: 'Your Entry Has Been Accepted by Admin',
+  userOnlineLabel: 'User Active in App',
+  userOfflineLabel: 'User Inactive / Logged Out',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

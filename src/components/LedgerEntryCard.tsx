@@ -79,6 +79,11 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
             <h4 className="font-semibold text-sm text-[var(--ink)] break-words">
               {entry.title}
             </h4>
+            {!isAdmin && entry.approvalStatus === ApprovalStatus.APPROVED && (
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                · <Check className="w-3 h-3" /> {s.approvedBadge}
+              </span>
+            )}
             {entry.approvalStatus === ApprovalStatus.PENDING && (
               <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                 · {s.pendingApprovalBadge}

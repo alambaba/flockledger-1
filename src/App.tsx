@@ -83,6 +83,7 @@ const AppContent: React.FC = () => {
     isAdmin,
     canSwitchBothSides,
     isInvitedUserOnly,
+    isUserActive,
     unreadNotificationCount,
     activeRoute,
     setActiveRoute,
@@ -279,8 +280,21 @@ const AppContent: React.FC = () => {
               <h1 className="text-sm sm:text-base font-bold truncate leading-tight">
                 {s.appTitle}
               </h1>
-              <p className="text-[11px] text-[var(--muted)] truncate">
-                {activeFarm.name} · {isAdmin ? s.adminSideTitle : s.userSideTitle}
+              <p className="text-[11px] text-[var(--muted)] truncate flex items-center gap-1.5">
+                <span className="truncate">
+                  {activeFarm.name} · {isAdmin ? s.adminSideTitle : s.userSideTitle}
+                </span>
+                {isAdmin && (
+                  <span
+                    title={isUserActive ? s.userOnlineLabel : s.userOfflineLabel}
+                    aria-label={isUserActive ? s.userOnlineLabel : s.userOfflineLabel}
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 inline-block transition-colors ${
+                      isUserActive
+                        ? 'bg-emerald-500 ring-2 ring-emerald-500/25'
+                        : 'bg-yellow-200 border border-yellow-400/70'
+                    }`}
+                  />
+                )}
               </p>
             </div>
           </div>

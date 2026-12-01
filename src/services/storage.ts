@@ -69,6 +69,9 @@ export function createDefaultFarm(ownerId = 'local_admin', adminEmail = ''): Far
     userPinSalt: '',
     userPinResetAtMillis: 0,
     googleSheetWebhookUrl: '',
+    caretakerActive: false,
+    caretakerLastSeenMillis: 0,
+    caretakerActiveEmail: '',
     createdAtMillis: now,
     updatedAtMillis: now,
   };
@@ -213,6 +216,9 @@ function sanitizeFarm(farm: Farm): Farm {
     userPinSalt: (farm.userPinSalt ?? '').trim().slice(0, 128),
     userPinResetAtMillis: Math.max(0, Math.round(farm.userPinResetAtMillis ?? 0)),
     googleSheetWebhookUrl: (farm.googleSheetWebhookUrl ?? '').trim().slice(0, 500),
+    caretakerActive: Boolean(farm.caretakerActive),
+    caretakerLastSeenMillis: Math.max(0, Math.round(farm.caretakerLastSeenMillis ?? 0)),
+    caretakerActiveEmail: (farm.caretakerActiveEmail ?? '').trim().toLowerCase().slice(0, 200),
     createdAtMillis: Math.max(0, Math.round(farm.createdAtMillis)),
     updatedAtMillis: Math.max(0, Math.round(farm.updatedAtMillis)),
   };
@@ -523,6 +529,35 @@ export async function resetFarmUserPinRemote(
   return now;
 }
 
+export async function saveFarmPresenceRemote(
+  ownerId: string,
+  farmId: string,
+  presence: {
+    caretakerActive: boolean;
+    caretakerLastSeenMillis: number;
+    caretakerActiveEmail: string;
+  },
+): Promise<void> {
+  const path = `users/${ownerId}/farms/${farmId}`;
+  const ref = doc(db, 'users', ownerId, 'farms', farmId);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return;
+    const prevData = snap.data() ?? {};
+    const now = Math.max(0, Math.round(presence.caretakerLastSeenMillis || Date.now()));
+    await updateDoc(ref, {
+      caretakerActive: Boolean(presence.caretakerActive),
+      caretakerLastSeenMillis: now,
+      caretakerActiveEmail: (presence.caretakerActiveEmail ?? '').trim().toLowerCase().slice(0, 200),
+      ...(!('createdAt' in prevData) ? { createdAt: serverTimestamp() } : {}),
+      updatedAtMillis: now,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    console.warn('Presence update warning:', path, err);
+  }
+}
+
 export async function saveEntryRemote(
   ownerId: string,
   rawEntry: LedgerEntry,
@@ -728,6 +763,19 @@ export async function saveNotificationRemote(
   }
 }
 
+export async function deleteNotificationRemote(
+  ownerId: string,
+  farmId: string,
+  notificationId: string,
+): Promise<void> {
+  const path = `users/${ownerId}/farms/${farmId}/notifications/${notificationId}`;
+  try {
+    await deleteDoc(doc(db, 'users', ownerId, 'farms', farmId, 'notifications', notificationId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
 export async function saveFlockPhotoRemote(
   ownerId: string,
   rawPhoto: FlockPhoto,
@@ -800,6 +848,10 @@ function docToFarm(id: string, ownerId: string, data: Record<string, unknown>): 
     userPinResetAtMillis: Number(data.userPinResetAtMillis ?? 0),
     googleSheetWebhookUrl:
       typeof data.googleSheetWebhookUrl === 'string' ? data.googleSheetWebhookUrl : '',
+    caretakerActive: Boolean(data.caretakerActive),
+    caretakerLastSeenMillis: Number(data.caretakerLastSeenMillis ?? 0),
+    caretakerActiveEmail:
+      typeof data.caretakerActiveEmail === 'string' ? data.caretakerActiveEmail : '',
     createdAtMillis: Number(data.createdAtMillis ?? Date.now()),
     updatedAtMillis: Number(data.updatedAtMillis ?? Date.now()),
   };

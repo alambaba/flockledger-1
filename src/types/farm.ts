@@ -69,6 +69,8 @@ export enum ReportFilterMode {
   CUSTOM = 'CUSTOM',
 }
 
+export type DashboardEntryFilterMode = 'ALL' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' | 'CUSTOM';
+
 export enum BudgetAlertLevel {
   NONE = 'NONE',
   APPROACHING = 'APPROACHING',
@@ -98,6 +100,9 @@ export interface Farm {
   userPinSalt?: string;
   userPinResetAtMillis?: number;
   googleSheetWebhookUrl?: string;
+  caretakerActive?: boolean;
+  caretakerLastSeenMillis?: number;
+  caretakerActiveEmail?: string;
   createdAtMillis: number;
   updatedAtMillis: number;
 }

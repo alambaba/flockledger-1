@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Bell,
@@ -6,7 +6,11 @@ import {
   Camera,
   Check,
   CheckCheck,
+  ChevronLeft,
+  ChevronRight,
   CloudUpload,
+  Eye,
+  EyeOff,
   HelpCircle,
   ImagePlus,
   Landmark,
@@ -30,12 +34,21 @@ import { getCategoryColor, getCategoryLabel, getSubCategoryLabel } from '../i18n
 import { compressImageFileToBase64, toImageSrc } from '../services/imageHelper';
 import {
   ApprovalStatus,
+  DashboardEntryFilterMode,
   EntryCategory,
   ExpenseSubCategory,
   LedgerEntry,
   NotificationType,
 } from '../types/farm';
-import { formatDateTime, formatPKR } from '../utils/farmCalculations';
+import {
+  filterEntriesByPeriod,
+  formatDateTime,
+  formatMonthYear,
+  formatPKR,
+  formatWeekRange,
+  fromDateInputValue,
+  toDateInputValue,
+} from '../utils/farmCalculations';
 
 interface FundflowScreenProps {
   onOpenEntryModal: (seed: EntryModalSeed) => void;
@@ -90,6 +103,16 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
   const flockGalleryInputRef = useRef<HTMLInputElement>(null);
   const heroBgInputRef = useRef<HTMLInputElement>(null);
   const [statusFilter, setStatusFilter] = useState<ApprovalStatus | 'ALL'>('ALL');
+  const [showAdminEntries, setShowAdminEntries] = useState(false);
+  const [periodFilter, setPeriodFilter] = useState<DashboardEntryFilterMode>('ALL');
+  const nowInitial = useMemo(() => new Date(), []);
+  const [filterYear, setFilterYear] = useState(nowInitial.getFullYear());
+  const [filterMonth, setFilterMonth] = useState(nowInitial.getMonth());
+  const [weekAnchorMillis, setWeekAnchorMillis] = useState(() => Date.now());
+  const [customStartStr, setCustomStartStr] = useState(() =>
+    toDateInputValue(new Date(nowInitial.getFullYear(), nowInitial.getMonth(), 1).getTime()),
+  );
+  const [customEndStr, setCustomEndStr] = useState(() => toDateInputValue(Date.now()));
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
   const handleFlockPhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -163,16 +186,53 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
       e.approvalStatus === ApprovalStatus.QUESTION,
   );
   const questionEntries = entries.filter((e) => e.approvalStatus === ApprovalStatus.QUESTION);
-  const pendingCount = entries.filter((e) => e.approvalStatus === ApprovalStatus.PENDING).length;
-  const questionCount = questionEntries.length;
-  const approvedCount = entries.filter((e) => e.approvalStatus === ApprovalStatus.APPROVED).length;
-  const rejectedCount = entries.filter((e) => e.approvalStatus === ApprovalStatus.REJECTED).length;
+
+  const periodFilteredEntries = useMemo(
+    () =>
+      filterEntriesByPeriod({
+        entries,
+        mode: periodFilter,
+        weekAnchorMillis,
+        year: filterYear,
+        monthZeroBased: filterMonth,
+        customStartMillis: fromDateInputValue(customStartStr),
+        customEndMillis: fromDateInputValue(customEndStr),
+      }),
+    [entries, periodFilter, weekAnchorMillis, filterYear, filterMonth, customStartStr, customEndStr],
+  );
+
+  const pendingCount = periodFilteredEntries.filter(
+    (e) => e.approvalStatus === ApprovalStatus.PENDING,
+  ).length;
+  const questionCount = periodFilteredEntries.filter(
+    (e) => e.approvalStatus === ApprovalStatus.QUESTION,
+  ).length;
+  const approvedCount = periodFilteredEntries.filter(
+    (e) => e.approvalStatus === ApprovalStatus.APPROVED,
+  ).length;
+  const rejectedCount = periodFilteredEntries.filter(
+    (e) => e.approvalStatus === ApprovalStatus.REJECTED,
+  ).length;
 
   const filteredEntries =
     statusFilter === 'ALL'
-      ? entries
-      : entries.filter((e) => e.approvalStatus === statusFilter);
+      ? periodFilteredEntries
+      : periodFilteredEntries.filter((e) => e.approvalStatus === statusFilter);
   const unreadOrRecentNotifs = notifications.slice(0, 5);
+  const unreadApprovedNotifs = !isAdmin
+    ? notifications.filter((n) => n.type === NotificationType.APPROVED && !n.isRead)
+    : [];
+  const entriesExpanded = !isAdmin || showAdminEntries;
+
+  const stepFilterMonth = (delta: number) => {
+    const next = new Date(filterYear, filterMonth + delta, 1);
+    setFilterYear(next.getFullYear());
+    setFilterMonth(next.getMonth());
+  };
+
+  const stepFilterWeek = (deltaWeeks: number) => {
+    setWeekAnchorMillis((prev) => prev + deltaWeeks * 7 * 24 * 60 * 60 * 1000);
+  };
 
   const breakdownCategories = [
     { cat: EntryCategory.EXPENSE, amount: summary.generalExpenses },
@@ -356,10 +416,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
         </div>
       )}
 
-      {/* User Sheep Photos Card & Sync Icon (User Side Only) */}
-      {!isAdmin && renderFlockPhotosCard(true)}
-
-      {/* Pastoral Hero Banner */}
+      {/* Pastoral Hero Banner (Fund Flow Top Card) */}
       <div className="relative overflow-hidden rounded-3xl border border-[var(--outline)] bg-[#141f55] text-white shadow-sm min-w-0">
         <div className="ajrak-band relative z-20" aria-hidden="true" />
         <img
@@ -521,216 +578,51 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
         </div>
       )}
 
-      {/* Notifications Panel (Shared across Admin & User) */}
-      {(unreadOrRecentNotifs.length > 0 || (!isAdmin && questionEntries.length > 0)) && (
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3">
+      {/* Client Side Entry Accepted Alert Banner */}
+      {!isAdmin && unreadApprovedNotifs.length > 0 && (
+        <div className="rounded-2xl border border-emerald-500/50 bg-emerald-500/12 p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Bell className="w-4 h-4 text-[var(--emerald)]" />
-              <h3 className="text-sm font-bold">{s.notificationsTitle}</h3>
-              {unreadNotificationCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[11px] font-bold tabular-nums">
-                  {unreadNotificationCount}
-                </span>
-              )}
+            <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
+              <Check className="w-5 h-5 shrink-0" />
+              <h3 className="text-sm font-bold">{s.clientApprovedBannerTitle}</h3>
             </div>
-            <div className="flex items-center gap-3">
-              {unreadNotificationCount > 0 && (
+            <button
+              type="button"
+              onClick={() => void markAllNotificationsRead()}
+              className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
+            >
+              {s.markAllReadAction}
+            </button>
+          </div>
+          <div className="space-y-1.5">
+            {unreadApprovedNotifs.slice(0, 4).map((n) => (
+              <div
+                key={n.id}
+                className="rounded-xl border border-emerald-500/30 bg-[var(--card)]/85 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold truncate text-[var(--ink)]">{n.entryTitle}</p>
+                  <p className="text-[11px] text-[var(--muted)]">
+                    {n.entryAmount > 0 ? formatPKR(n.entryAmount, s.currencyPrefix) : ''}
+                    {n.entryAmount > 0 && n.message ? ' · ' : ''}
+                    {n.message}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={markAllNotificationsRead}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+                  onClick={() => void markNotificationRead(n.id)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold cursor-pointer shrink-0"
                 >
-                  <CheckCheck className="w-3.5 h-3.5" />
-                  <span>{s.markAllReadAction}</span>
+                  <Check className="w-3 h-3" />
+                  {s.dismissAction}
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                className="text-xs font-semibold text-[var(--emerald)] hover:underline cursor-pointer"
-              >
-                {s.catAll} ({notifications.length})
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {unreadOrRecentNotifs.map((n) => {
-              const linkedEntry = entries.find((e) => e.id === n.entryId);
-              const meta = getNotifMeta(n.type);
-              const canApproveQuick =
-                isAdmin &&
-                linkedEntry &&
-                (linkedEntry.approvalStatus === ApprovalStatus.PENDING ||
-                  linkedEntry.approvalStatus === ApprovalStatus.QUESTION);
-              const canReplyQuick =
-                !isAdmin &&
-                n.type === NotificationType.QUESTION &&
-                linkedEntry &&
-                linkedEntry.approvalStatus === ApprovalStatus.QUESTION;
-
-              return (
-                <div
-                  key={n.id}
-                  onClick={() => {
-                    if (!n.isRead) void markNotificationRead(n.id);
-                  }}
-                  className={`rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer ${meta.badgeCls} ${
-                    !n.isRead ? 'ring-1 ring-[var(--emerald)]/40' : 'opacity-85'
-                  }`}
-                >
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-xs font-bold">
-                      {meta.icon}
-                      <span>{meta.label}</span>
-                      <span className="text-[var(--muted)] font-normal">
-                        · {formatDateTime(n.createdAtMillis)}
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold truncate">{n.entryTitle}</p>
-                    {n.message && <p className="text-xs text-[var(--ink)]/85">{n.message}</p>}
-                  </div>
-
-                  {canApproveQuick && linkedEntry && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void markNotificationRead(n.id);
-                        onReviewEntry(linkedEntry, 'APPROVE');
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer shrink-0"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      {s.approveAction}
-                    </button>
-                  )}
-
-                  {canReplyQuick && linkedEntry && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void markNotificationRead(n.id);
-                        onReplyQuestion(linkedEntry);
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer shrink-0"
-                    >
-                      <MessageSquareReply className="w-3.5 h-3.5" />
-                      {s.replyAndResubmitAction}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-
-            {!isAdmin &&
-              unreadOrRecentNotifs.length === 0 &&
-              questionEntries.slice(0, 3).map((qe) => (
-                <div
-                  key={qe.id}
-                  className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 flex flex-wrap items-center justify-between gap-2"
-                >
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                      {s.notifQuestionTitle}
-                    </p>
-                    <p className="text-sm font-semibold truncate">{qe.title}</p>
-                    {qe.adminNote && <p className="text-xs">{qe.adminNote}</p>}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onReplyQuestion(qe)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer shrink-0"
-                  >
-                    <MessageSquareReply className="w-3.5 h-3.5" />
-                    {s.replyAndResubmitAction}
-                  </button>
-                </div>
-              ))}
-          </div>
-        </div>
-      )}
-
-      {/* Pending & Questioned Approvals Queue (Visible to both; ONLY Admin can approve/reject/edit) */}
-      {reviewQueueEntries.length > 0 && (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 space-y-3">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
-              <AlertCircle className="w-5 h-5" />
-              <h3 className="text-sm font-bold">
-                {s.pendingApprovalsHeading.replace('%d', String(reviewQueueEntries.length))}
-              </h3>
-            </div>
-            <p className="text-xs text-[var(--muted)]">
-              {isAdmin ? s.adminPendingSectionHint : s.userDashboardReadOnlyHint}
-            </p>
-            {isAdmin && summary.pendingApprovalCount > 1 && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm(s.approveAllPendingConfirm)) void approveAllPending();
-                }}
-                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
-              >
-                {s.approveAllPendingAction} ({summary.pendingApprovalCount})
-              </button>
-            )}
-          </div>
-          <div className="space-y-2.5">
-            {reviewQueueEntries.map((entry: LedgerEntry) => (
-              <LedgerEntryCard
-                key={entry.id}
-                entry={entry}
-                s={s}
-                isAdmin={isAdmin}
-                onEdit={isAdmin ? (item) => onOpenEntryModal({ editingEntry: item }) : undefined}
-                onViewReceipt={onViewReceipt}
-                onReviewEntry={isAdmin ? onReviewEntry : undefined}
-                onReplyQuestion={!isAdmin ? onReplyQuestion : undefined}
-              />
+              </div>
             ))}
           </div>
         </div>
       )}
 
-      <BudgetAlertBanner
-        status={monthlyBudgetStatus}
-        s={s}
-        onOpenBudget={() => setActiveRoute('budget')}
-      />
-
-      <MonthlyBudgetCard
-        status={monthlyBudgetStatus}
-        s={s}
-        isAdmin={isAdmin}
-        onEditCaps={isAdmin ? onOpenBudgetDialog : undefined}
-      />
-
-      {/* 8-KPI Financial Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-        {[
-          { label: s.kpiOwnerCapital, value: formatPKR(summary.ownerFundsReceived, s.currencyPrefix) },
-          { label: s.kpiLivestockInvestment, value: formatPKR(summary.livestockBuyCost, s.currencyPrefix) },
-          { label: s.kpiOperatingExpenses, value: formatPKR(summary.totalOperatingExpenses, s.currencyPrefix) },
-          { label: s.kpiTotalSales, value: formatPKR(summary.livestockSalesRevenue, s.currencyPrefix) },
-          { label: s.kpiLoansGiven, value: formatPKR(summary.loansReceivableBalance, s.currencyPrefix) },
-          { label: s.kpiLoansTaken, value: formatPKR(summary.loansPayableBalance, s.currencyPrefix) },
-          { label: s.kpiInventoryValue, value: formatPKR(summary.livestockInventoryValue, s.currencyPrefix) },
-          { label: s.outstandingAdvanceLabel, value: formatPKR(summary.shepherdAdvancesOutstanding, s.currencyPrefix) },
-        ].map((kpi) => (
-          <div
-            key={kpi.label}
-            className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4 space-y-1"
-          >
-            <p className="text-xs text-[var(--muted)] font-medium truncate">{kpi.label}</p>
-            <p className="text-sm sm:text-lg font-bold tabular-nums break-words">{kpi.value}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Balance Sheet & Category Breakdown */}
+      {/* Balance Sheet & Category Breakdown (Page 1 right below Fund Flow) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
@@ -910,86 +802,165 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
         </div>
       </div>
 
-      {/* All Entries List with Status Filters (Visible to both Admin & User) */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold">
-            {isAdmin ? s.recentEntries : s.userMyEntriesHeading} ({entries.length})
-          </h3>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { key: 'ALL' as const, label: s.catAll, count: entries.length },
-              { key: ApprovalStatus.PENDING, label: s.pendingApprovalBadge, count: pendingCount },
-              { key: ApprovalStatus.QUESTION, label: s.questionBadge, count: questionCount },
-              { key: ApprovalStatus.APPROVED, label: s.approvedBadge, count: approvedCount },
-              { key: ApprovalStatus.REJECTED, label: s.rejectedBadge, count: rejectedCount },
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setStatusFilter(tab.key)}
-                className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border cursor-pointer tabular-nums ${
-                  statusFilter === tab.key
-                    ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                    : 'bg-[var(--card)] border-[var(--outline)]'
-                }`}
-              >
-                {tab.label} ({tab.count})
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setActiveRoute('ledger')}
-              className="ms-1 text-xs font-semibold text-[var(--emerald)] hover:underline cursor-pointer"
-            >
-              {s.navLedger} →
-            </button>
-          </div>
-        </div>
-
-        {filteredEntries.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-6 text-center space-y-3">
-            <p className="text-sm font-semibold">{s.emptyEntriesTitle}</p>
-            <p className="text-xs text-[var(--muted)]">{s.emptyEntriesBody}</p>
-            {entries.length === 0 && (
-              <div className="flex flex-wrap justify-center gap-2 pt-1">
+      {/* Notifications Panel (Shared across Admin & User) */}
+      {(unreadOrRecentNotifs.length > 0 || (!isAdmin && questionEntries.length > 0)) && (
+        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Bell className="w-4 h-4 text-[var(--emerald)]" />
+              <h3 className="text-sm font-bold">{s.notificationsTitle}</h3>
+              {unreadNotificationCount > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[11px] font-bold tabular-nums">
+                  {unreadNotificationCount}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              {unreadNotificationCount > 0 && (
                 <button
                   type="button"
-                  onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.EXPENSE })}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+                  onClick={markAllNotificationsRead}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
-                  {s.addEntryTitle}
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  <span>{s.markAllReadAction}</span>
                 </button>
-                {isAdmin && (
-                  <>
+              )}
+              <button
+                type="button"
+                onClick={onOpenNotifications}
+                className="text-xs font-semibold text-[var(--emerald)] hover:underline cursor-pointer"
+              >
+                {s.catAll} ({notifications.length})
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {unreadOrRecentNotifs.map((n) => {
+              const linkedEntry = entries.find((e) => e.id === n.entryId);
+              const meta = getNotifMeta(n.type);
+              const canApproveQuick =
+                isAdmin &&
+                linkedEntry &&
+                (linkedEntry.approvalStatus === ApprovalStatus.PENDING ||
+                  linkedEntry.approvalStatus === ApprovalStatus.QUESTION);
+              const canReplyQuick =
+                !isAdmin &&
+                n.type === NotificationType.QUESTION &&
+                linkedEntry &&
+                linkedEntry.approvalStatus === ApprovalStatus.QUESTION;
+
+              return (
+                <div
+                  key={n.id}
+                  onClick={() => {
+                    if (!n.isRead) void markNotificationRead(n.id);
+                  }}
+                  className={`rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer ${meta.badgeCls} ${
+                    !n.isRead ? 'ring-1 ring-[var(--emerald)]/40' : 'opacity-85'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold">
+                      {meta.icon}
+                      <span>{meta.label}</span>
+                      <span className="text-[var(--muted)] font-normal">
+                        · {formatDateTime(n.createdAtMillis)}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold truncate">{n.entryTitle}</p>
+                    {n.message && <p className="text-xs text-[var(--ink)]/85">{n.message}</p>}
+                  </div>
+
+                  {canApproveQuick && linkedEntry && (
                     <button
                       type="button"
-                      onClick={() => restoreInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
-                    >
-                      <Upload className="w-4 h-4" />
-                      {s.restoreBackupFile}
-                    </button>
-                    <input
-                      ref={restoreInputRef}
-                      type="file"
-                      accept=".json,application/json"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0];
-                        if (f) await restoreSafetyJson(await f.text());
-                        e.target.value = '';
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void markNotificationRead(n.id);
+                        onReviewEntry(linkedEntry, 'APPROVE');
                       }}
-                    />
-                  </>
-                )}
-              </div>
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer shrink-0"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      {s.approveAction}
+                    </button>
+                  )}
+
+                  {canReplyQuick && linkedEntry && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void markNotificationRead(n.id);
+                        onReplyQuestion(linkedEntry);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer shrink-0"
+                    >
+                      <MessageSquareReply className="w-3.5 h-3.5" />
+                      {s.replyAndResubmitAction}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+
+            {!isAdmin &&
+              unreadOrRecentNotifs.length === 0 &&
+              questionEntries.slice(0, 3).map((qe) => (
+                <div
+                  key={qe.id}
+                  className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                      {s.notifQuestionTitle}
+                    </p>
+                    <p className="text-sm font-semibold truncate">{qe.title}</p>
+                    {qe.adminNote && <p className="text-xs">{qe.adminNote}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onReplyQuestion(qe)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer shrink-0"
+                  >
+                    <MessageSquareReply className="w-3.5 h-3.5" />
+                    {s.replyAndResubmitAction}
+                  </button>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* Pending & Questioned Approvals Queue (Visible to both; ONLY Admin can approve/reject/edit) */}
+      {reviewQueueEntries.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 space-y-3">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+              <AlertCircle className="w-5 h-5" />
+              <h3 className="text-sm font-bold">
+                {s.pendingApprovalsHeading.replace('%d', String(reviewQueueEntries.length))}
+              </h3>
+            </div>
+            <p className="text-xs text-[var(--muted)]">
+              {isAdmin ? s.adminPendingSectionHint : s.userDashboardReadOnlyHint}
+            </p>
+            {isAdmin && summary.pendingApprovalCount > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm(s.approveAllPendingConfirm)) void approveAllPending();
+                }}
+                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+              >
+                {s.approveAllPendingAction} ({summary.pendingApprovalCount})
+              </button>
             )}
           </div>
-        ) : (
           <div className="space-y-2.5">
-            {filteredEntries.map((entry) => (
+            {reviewQueueEntries.map((entry: LedgerEntry) => (
               <LedgerEntryCard
                 key={entry.id}
                 entry={entry}
@@ -1002,6 +973,279 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
               />
             ))}
           </div>
+        </div>
+      )}
+
+      {/* User Sheep Photos Card & Sync Icon (User Side Only) */}
+      {!isAdmin && renderFlockPhotosCard(true)}
+
+      <BudgetAlertBanner
+        status={monthlyBudgetStatus}
+        s={s}
+        onOpenBudget={() => setActiveRoute('budget')}
+      />
+
+      <MonthlyBudgetCard
+        status={monthlyBudgetStatus}
+        s={s}
+        isAdmin={isAdmin}
+        onEditCaps={isAdmin ? onOpenBudgetDialog : undefined}
+      />
+
+      {/* 8-KPI Financial Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        {[
+          { label: s.kpiOwnerCapital, value: formatPKR(summary.ownerFundsReceived, s.currencyPrefix) },
+          { label: s.kpiLivestockInvestment, value: formatPKR(summary.livestockBuyCost, s.currencyPrefix) },
+          { label: s.kpiOperatingExpenses, value: formatPKR(summary.totalOperatingExpenses, s.currencyPrefix) },
+          { label: s.kpiTotalSales, value: formatPKR(summary.livestockSalesRevenue, s.currencyPrefix) },
+          { label: s.kpiLoansGiven, value: formatPKR(summary.loansReceivableBalance, s.currencyPrefix) },
+          { label: s.kpiLoansTaken, value: formatPKR(summary.loansPayableBalance, s.currencyPrefix) },
+          { label: s.kpiInventoryValue, value: formatPKR(summary.livestockInventoryValue, s.currencyPrefix) },
+          { label: s.outstandingAdvanceLabel, value: formatPKR(summary.shepherdAdvancesOutstanding, s.currencyPrefix) },
+        ].map((kpi) => (
+          <div
+            key={kpi.label}
+            className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4 space-y-1"
+          >
+            <p className="text-xs text-[var(--muted)] font-medium truncate">{kpi.label}</p>
+            <p className="text-sm sm:text-lg font-bold tabular-nums break-words">{kpi.value}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Bottom Entries List (Admin uses Eye toggle + Week/Month/Year/Custom Date filters) */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold">
+            {isAdmin ? s.recentEntries : s.userMyEntriesHeading} ({entries.length})
+          </h3>
+
+          <div className="flex items-center gap-2">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setShowAdminEntries((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition ${
+                  showAdminEntries
+                    ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                    : 'bg-[var(--card)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
+                }`}
+              >
+                {showAdminEntries ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                <span>{showAdminEntries ? s.hideEntriesAction : s.showEntriesAction}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveRoute('ledger')}
+              className="text-xs font-semibold text-[var(--emerald)] hover:underline cursor-pointer"
+            >
+              {s.navLedger} →
+            </button>
+          </div>
+        </div>
+
+        {entriesExpanded && (
+          <>
+            {/* Period & Date Filters (All / Weekly / Monthly / Yearly / Custom Date) */}
+            <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4 space-y-3">
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { mode: 'ALL' as const, label: s.filterAllDates },
+                  { mode: 'WEEKLY' as const, label: s.filterWeekly },
+                  { mode: 'MONTHLY' as const, label: s.filterMonthly },
+                  { mode: 'YEARLY' as const, label: s.filterYearly },
+                  { mode: 'CUSTOM' as const, label: s.filterCustom },
+                ].map((opt) => (
+                  <button
+                    key={opt.mode}
+                    type="button"
+                    onClick={() => setPeriodFilter(opt.mode)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                      periodFilter === opt.mode
+                        ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                        : 'bg-[var(--surface)] border-[var(--outline)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {periodFilter === 'WEEKLY' && (
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => stepFilterWeek(-1)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    {s.previousWeekAction}
+                  </button>
+                  <span className="text-xs sm:text-sm font-bold tabular-nums text-center">
+                    {formatWeekRange(weekAnchorMillis)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => stepFilterWeek(1)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                  >
+                    {s.nextWeekAction}
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {periodFilter === 'MONTHLY' && (
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => stepFilterMonth(-1)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    {s.previousMonthAction}
+                  </button>
+                  <span className="text-xs sm:text-sm font-bold tabular-nums">
+                    {formatMonthYear(filterYear, filterMonth)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => stepFilterMonth(1)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                  >
+                    {s.nextMonthAction}
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {periodFilter === 'YEARLY' && (
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setFilterYear((y) => y - 1)}
+                    className="px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                  >
+                    -1
+                  </button>
+                  <span className="text-xs sm:text-sm font-bold tabular-nums">{filterYear}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFilterYear((y) => y + 1)}
+                    className="px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                  >
+                    +1
+                  </button>
+                </div>
+              )}
+
+              {periodFilter === 'CUSTOM' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  <label className="space-y-1 text-xs">
+                    <span className="text-[var(--muted)] font-semibold">{s.startDateLabel}</span>
+                    <input
+                      type="date"
+                      value={customStartStr}
+                      onChange={(e) => setCustomStartStr(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs tabular-nums"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <span className="text-[var(--muted)] font-semibold">{s.endDateLabel}</span>
+                    <input
+                      type="date"
+                      value={customEndStr}
+                      onChange={(e) => setCustomEndStr(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs tabular-nums"
+                    />
+                  </label>
+                </div>
+              )}
+
+              {/* Status filter pills */}
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--outline)]/70">
+                {[
+                  { key: 'ALL' as const, label: s.catAll, count: periodFilteredEntries.length },
+                  { key: ApprovalStatus.PENDING, label: s.pendingApprovalBadge, count: pendingCount },
+                  { key: ApprovalStatus.QUESTION, label: s.questionBadge, count: questionCount },
+                  { key: ApprovalStatus.APPROVED, label: s.approvedBadge, count: approvedCount },
+                  { key: ApprovalStatus.REJECTED, label: s.rejectedBadge, count: rejectedCount },
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setStatusFilter(tab.key)}
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border cursor-pointer tabular-nums ${
+                      statusFilter === tab.key
+                        ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                        : 'bg-[var(--surface)] border-[var(--outline)]'
+                    }`}
+                  >
+                    {tab.label} ({tab.count})
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredEntries.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-6 text-center space-y-3">
+                <p className="text-sm font-semibold">{s.emptyEntriesTitle}</p>
+                <p className="text-xs text-[var(--muted)]">{s.emptyEntriesBody}</p>
+                {entries.length === 0 && (
+                  <div className="flex flex-wrap justify-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.EXPENSE })}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      {s.addEntryTitle}
+                    </button>
+                    {isAdmin && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => restoreInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                        >
+                          <Upload className="w-4 h-4" />
+                          {s.restoreBackupFile}
+                        </button>
+                        <input
+                          ref={restoreInputRef}
+                          type="file"
+                          accept=".json,application/json"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (f) await restoreSafetyJson(await f.text());
+                            e.target.value = '';
+                          }}
+                        />
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {filteredEntries.map((entry) => (
+                  <LedgerEntryCard
+                    key={entry.id}
+                    entry={entry}
+                    s={s}
+                    isAdmin={isAdmin}
+                    onEdit={isAdmin ? (item) => onOpenEntryModal({ editingEntry: item }) : undefined}
+                    onViewReceipt={onViewReceipt}
+                    onReviewEntry={isAdmin ? onReviewEntry : undefined}
+                    onReplyQuestion={!isAdmin ? onReplyQuestion : undefined}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
