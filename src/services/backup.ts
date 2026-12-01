@@ -28,6 +28,8 @@ function doGet() {
 }
 
 function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
   try {
     const data = JSON.parse(e.postData.contents);
 
@@ -68,15 +70,28 @@ function doPost(e) {
       sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     }
 
-    const farmId = String(data.farmId || "");
-    const deletedId = data.deletedEntryId ? String(data.deletedEntryId) : "";
+    const farmId = String(data.farmId || "").trim();
+    const farmName = String(data.farmName || "").trim();
+    const deletedId = data.deletedEntryId ? String(data.deletedEntryId).trim() : "";
 
-    const incomingRows = data.entries.map(function(entry) {
-      return [
-        entry.id || "",
+    const seenIncomingIds = {};
+    const incomingRows = [];
+    const incomingIdMap = {};
+    const incomingSigMap = {};
+
+    for (var i = 0; i < data.entries.length; i++) {
+      var entry = data.entries[i] || {};
+      var eid = String(entry.id || "").trim();
+      if (eid) {
+        if (seenIncomingIds[eid]) continue;
+        seenIncomingIds[eid] = true;
+        incomingIdMap[eid] = true;
+      }
+      var rowArr = [
+        eid,
         data.backupDate || "",
         farmId,
-        data.farmName || "",
+        farmName,
         entry.date || "",
         entry.category || "",
         entry.subCategory || "",
@@ -90,34 +105,61 @@ function doPost(e) {
         entry.hasReceipt ? "YES" : "NO",
         entry.approvalStatus || "APPROVED"
       ];
-    });
-
-    const incomingIdMap = {};
-    for (var i = 0; i < incomingRows.length; i++) {
-      var eid = String(incomingRows[i][0] || "");
-      if (eid) incomingIdMap[eid] = true;
+      incomingRows.push(rowArr);
+      var sig = [
+        String(rowArr[4] || "").trim(),
+        String(rowArr[5] || "").trim(),
+        String(rowArr[6] || "").trim(),
+        String(rowArr[7] || "").trim(),
+        Number(rowArr[8] || 0),
+        Number(rowArr[9] || 0)
+      ].join("|");
+      incomingSigMap[sig] = true;
     }
 
     const lastRow = sheet.getLastRow();
+    const lastCol = Math.max(headers.length, sheet.getLastColumn());
     const preservedOtherRows = [];
+    const seenPreservedKeys = {};
+
     if (lastRow > 1) {
       const existingRows = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
       for (var r = 0; r < existingRows.length; r++) {
         var row = existingRows[r];
-        var rowId = String(row[0] || "");
-        var rowFarmId = String(row[2] || "");
-        if (deletedId && rowId === deletedId) {
-          continue;
+        var isEmpty = true;
+        for (var c = 0; c < row.length; c++) {
+          if (String(row[c] || "").trim() !== "") {
+            isEmpty = false;
+            break;
+          }
         }
-        if (farmId && rowFarmId === farmId) {
-          continue;
-        }
-        if (!rowFarmId && incomingIdMap[rowId]) {
-          continue;
-        }
+        if (isEmpty) continue;
+
+        var rowId = String(row[0] || "").trim();
+        var rowFarmId = String(row[2] || "").trim();
+        var rowFarmName = String(row[3] || "").trim();
+        var rowSig = [
+          String(row[4] || "").trim(),
+          String(row[5] || "").trim(),
+          String(row[6] || "").trim(),
+          String(row[7] || "").trim(),
+          Number(row[8] || 0),
+          Number(row[9] || 0)
+        ].join("|");
+
+        if (deletedId && rowId === deletedId) continue;
+        if (row[0] instanceof Date) continue;
+        if (rowId && incomingIdMap[rowId]) continue;
+        if (farmId && rowFarmId === farmId) continue;
+        if (farmName && (rowFarmId === farmName || rowFarmName === farmName)) continue;
+        if (incomingSigMap[rowSig]) continue;
+
+        var preservedKey = (rowId || rowSig) + "::" + rowFarmId;
+        if (seenPreservedKeys[preservedKey]) continue;
+        seenPreservedKeys[preservedKey] = true;
         preservedOtherRows.push(row);
       }
-      sheet.getRange(2, 1, lastRow - 1, headers.length).clearContent();
+      sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
     }
 
     const finalRows = preservedOtherRows.concat(incomingRows);
@@ -131,6 +173,7 @@ function doPost(e) {
       .createTextOutput(JSON.stringify({
         status: "ok",
         rowsSaved: incomingRows.length,
+        totalRowsInSheet: finalRows.length,
         action: data.action || "SYNC",
         message: "FlockLedger backup synced successfully"
       }))
@@ -143,6 +186,8 @@ function doPost(e) {
         message: error.message
       }))
       .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
   }
 }`;
 
@@ -188,6 +233,7 @@ export function buildBackupJson(
   timestampMillis: number,
   syncMeta?: BackupSyncMeta,
 ): Record<string, unknown> {
+  const uniqueEntries = Array.from(new Map(entries.map((e) => [e.id, e])).values());
   return {
     app: 'FlockLedger',
     action: syncMeta?.action ?? 'SYNC',
@@ -197,7 +243,7 @@ export function buildBackupJson(
     farmName: farm.name,
     backupTimestamp: timestampMillis,
     backupDate: formatTimestampIso(timestampMillis),
-    entryCount: entries.length,
+    entryCount: uniqueEntries.length,
     summary: {
       ownerFundsReceived: summary.ownerFundsReceived,
       totalOutflows: summary.totalOutflows,
@@ -212,7 +258,7 @@ export function buildBackupJson(
       livestockSoldCount: summary.livestockSoldCount,
       currentFlockCount: summary.currentFlockCount,
     },
-    entries: entries.map((entry) => ({
+    entries: uniqueEntries.map((entry) => ({
       id: entry.id,
       date: formatTimestampIso(entry.entryDateMillis),
       category: entry.category,

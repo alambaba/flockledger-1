@@ -294,6 +294,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const initializedNotifScopeRef = useRef<string>('');
   const sheetAutoSyncTimerRef = useRef<number | null>(null);
   const sheetSyncPromiseRef = useRef<Promise<void>>(Promise.resolve());
+  const attemptedSheetSigRef = useRef<Map<string, string>>(new Map());
   const dirtyEntryIdsRef = useRef<Set<string>>(new Set());
   const dirtyAnimalIdsRef = useRef<Set<string>>(new Set());
   const cleanedStaleAdminNotifIdsRef = useRef<Set<string>>(new Set());
@@ -2073,13 +2074,19 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [],
   );
 
+  const cancelPendingSheetAutoSync = useCallback(() => {
+    if (sheetAutoSyncTimerRef.current) {
+      window.clearTimeout(sheetAutoSyncTimerRef.current);
+      sheetAutoSyncTimerRef.current = null;
+    }
+  }, []);
+
   const markSheetSignatureSynced = useCallback(
     (farmId: string, farmEntriesList: LedgerEntry[]) => {
+      const sig = buildSheetSignature(farmEntriesList);
+      attemptedSheetSigRef.current.set(farmId, sig);
       try {
-        localStorage.setItem(
-          `flockledger_sheet_sig_${farmId}`,
-          buildSheetSignature(farmEntriesList),
-        );
+        localStorage.setItem(`flockledger_sheet_sig_${farmId}`, sig);
       } catch {
         // ignore storage quota
       }
@@ -2099,6 +2106,10 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         prefsRef.current.googleSheetWebhookUrl ||
         effectiveSheetUrl
       ).trim();
+      cancelPendingSheetAutoSync();
+      if (targetUrl) {
+        attemptedSheetSigRef.current.set(targetFarm.id, buildSheetSignature(nextEntriesForFarm));
+      }
       const execute = async (): Promise<BackupExecutionResult | null> => {
         try {
           const nextSummary = computeFarmSummary(targetFarm, nextEntriesForFarm);
@@ -2135,7 +2146,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       );
       return queued;
     },
-    [activeFarm, effectiveSheetUrl, markSheetSignatureSynced, updatePrefs],
+    [
+      activeFarm,
+      buildSheetSignature,
+      cancelPendingSheetAutoSync,
+      effectiveSheetUrl,
+      markSheetSignatureSynced,
+      updatePrefs,
+    ],
   );
 
   const syncWebhookOnChange = useCallback(
@@ -2151,6 +2169,9 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         effectiveSheetUrl
       ).trim();
       if (!targetUrl) return null;
+
+      cancelPendingSheetAutoSync();
+      attemptedSheetSigRef.current.set(targetFarm.id, buildSheetSignature(nextEntriesForFarm));
 
       const run = async (): Promise<BackupExecutionResult | null> => {
         try {
@@ -2187,33 +2208,53 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       );
       return queued;
     },
-    [activeFarm, effectiveSheetUrl, markSheetSignatureSynced, updatePrefs],
+    [
+      activeFarm,
+      buildSheetSignature,
+      cancelPendingSheetAutoSync,
+      effectiveSheetUrl,
+      markSheetSignatureSynced,
+      updatePrefs,
+    ],
   );
 
   // Automatically sync Google Sheet on Admin side whenever cloud entries change (e.g. User submitted from another browser/city)
   useEffect(() => {
     if (!isAdmin || !effectiveSheetUrl || farmEntries.length === 0) return;
+    if (firebaseUser && (isSyncing || syncedAuthUid !== firebaseUser.uid)) return;
     const currentSig = buildSheetSignature(farmEntries);
+    if (attemptedSheetSigRef.current.get(activeFarm.id) === currentSig) return;
     let lastSavedSig = '';
     try {
       lastSavedSig = localStorage.getItem(`flockledger_sheet_sig_${activeFarm.id}`) ?? '';
     } catch {
       lastSavedSig = '';
     }
-    if (currentSig === lastSavedSig) return;
-    if (sheetAutoSyncTimerRef.current) {
-      window.clearTimeout(sheetAutoSyncTimerRef.current);
+    if (currentSig === lastSavedSig) {
+      attemptedSheetSigRef.current.set(activeFarm.id, currentSig);
+      return;
     }
+    cancelPendingSheetAutoSync();
     sheetAutoSyncTimerRef.current = window.setTimeout(() => {
+      sheetAutoSyncTimerRef.current = null;
+      attemptedSheetSigRef.current.set(activeFarm.id, currentSig);
       void syncWebhookOnChange(farmEntries, { action: 'SYNC' });
-    }, 1200);
+    }, 1500);
     return () => {
-      if (sheetAutoSyncTimerRef.current) {
-        window.clearTimeout(sheetAutoSyncTimerRef.current);
-        sheetAutoSyncTimerRef.current = null;
-      }
+      cancelPendingSheetAutoSync();
     };
-  }, [isAdmin, effectiveSheetUrl, activeFarm.id, farmEntries, buildSheetSignature, syncWebhookOnChange]);
+  }, [
+    isAdmin,
+    effectiveSheetUrl,
+    activeFarm.id,
+    farmEntries,
+    firebaseUser,
+    isSyncing,
+    syncedAuthUid,
+    buildSheetSignature,
+    cancelPendingSheetAutoSync,
+    syncWebhookOnChange,
+  ]);
 
   const saveEntry = useCallback(
     async (draft: EntryDraft): Promise<boolean> => {
@@ -2359,10 +2400,12 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           );
         }
       } else {
-        void syncWebhookOnChange(nextFarmEntries, {
-          action: 'UPSERT',
-          updatedEntryId: entry.id,
-        });
+        if (isAdmin) {
+          void syncWebhookOnChange(nextFarmEntries, {
+            action: 'UPSERT',
+            updatedEntryId: entry.id,
+          });
+        }
         showToast(
           cloudSaveFailedMsg
             ? `${s.cloudSyncErrorPrefix} ${cloudSaveFailedMsg}`
@@ -2775,10 +2818,12 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!cloudErrMsg && notifErr) {
         cloudErrMsg = notifErr;
       }
-      void syncWebhookOnChange(
-        nextAll.filter((e) => e.farmId === activeFarm.id),
-        { action: 'UPSERT', updatedEntryId: entryId },
-      );
+      if (isAdmin) {
+        void syncWebhookOnChange(
+          nextAll.filter((e) => e.farmId === activeFarm.id),
+          { action: 'UPSERT', updatedEntryId: entryId },
+        );
+      }
       showToast(
         cloudErrMsg ? `${s.cloudSyncErrorPrefix} ${cloudErrMsg}` : s.entryResubmittedMsg,
       );
@@ -2952,6 +2997,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
       }));
       if (urlChanged || cleanSheetUrl) {
+        attemptedSheetSigRef.current.delete(activeFarm.id);
+        cancelPendingSheetAutoSync();
         try {
           localStorage.removeItem(`flockledger_sheet_sig_${activeFarm.id}`);
         } catch {
@@ -2977,6 +3024,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [
       activeFarm,
       activeFarmOwnerId,
+      cancelPendingSheetAutoSync,
       effectiveSheetUrl,
       farmEntries,
       firebaseUser,

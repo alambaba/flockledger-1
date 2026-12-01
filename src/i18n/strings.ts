@@ -896,7 +896,7 @@ export const sindhiStrings: AppStrings = {
   googleSheetMissingBadge: 'گوگل شيٽ URL لڳل ناھي',
   googleSheetMissingToast: 'مھرباني ڪري بيڪ اپ سيٽنگ ۾ Google Sheet Apps Script URL لڳايو.',
   googleSheetSetupHint:
-    'مٿي اسڪرپٽ ڪاپي ڪري پنھنجي Google Sheet (Extensions > Apps Script > Deploy as Web App) ۾ لڳايو ۽ Web App (/exec) لنڪ ھتي محفوظ ڪريو تہ ھر اينٽري پاڻمرادو شيٽ ۾ اسٽور ٿيندي.',
+    'مٿي نئون اسڪرپٽ ڪاپي ڪري Google Sheet (Extensions > Apps Script) ۾ پيسٽ ڪريو، پوءِ Deploy > Manage deployments > Edit > New version چونڊي Deploy ڪريو. پراڻيون ٻيٽيل (Duplicate) سٽون پاڻمرادو صاف ٿي وينديون.',
   googleSheetInvalidUrlWarning:
     'خبردار: ھتي Google Sheet جو عام لنڪ ناھي، پر Apps Script Web App جو (/exec) تي ختم ٿيندڙ URL لڳائڻ ضروري آھي.',
   emailLoginHeading: 'اي ميل ۽ پاسورڊ سان لاگن',
@@ -1410,7 +1410,7 @@ export const englishStrings: AppStrings = {
   googleSheetMissingBadge: 'Google Sheet URL Not Set',
   googleSheetMissingToast: 'Please paste your Google Apps Script Web App URL in Backup Settings.',
   googleSheetSetupHint:
-    'Copy the script above, open your Google Sheet (Extensions > Apps Script > Deploy as Web App), and paste the /exec URL here so every entry saves automatically.',
+    'Copy the script above into Google Sheet (Extensions > Apps Script), then Deploy > Manage deployments > Edit > New version > Deploy (or Deploy as Web App). Old duplicate rows are cleaned automatically.',
   googleSheetInvalidUrlWarning:
     'Warning: Paste the Apps Script Web App URL ending in /exec, not the regular Google Spreadsheet URL.',
   emailLoginHeading: 'Sign in with Email & Password',
