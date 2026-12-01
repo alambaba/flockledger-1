@@ -1201,16 +1201,15 @@ export async function syncWithCloud(
         for (const le of candidateLocalEntries) {
           const canAdopt =
             !remoteEntryIds.has(le.id) &&
-            (isCoAdmin
-              ? !le.createdByUid || le.createdByUid === userId
-              : le.approvalStatus === ApprovalStatus.PENDING &&
-                (!le.createdByUid || le.createdByUid === userId));
+            (!le.createdByUid || le.createdByUid === userId) &&
+            (isCoAdmin || le.approvalStatus !== ApprovalStatus.REJECTED);
           if (canAdopt) {
             const now = Date.now();
             const adoptedEntry: LedgerEntry = {
               ...le,
               farmId: targetFarm.id,
               createdByUid: userId,
+              approvalStatus: isCoAdmin ? le.approvalStatus : ApprovalStatus.PENDING,
               adminNote: isCoAdmin ? le.adminNote : '',
               allowedEmails: sharedAllowed,
               updatedAtMillis: now,
