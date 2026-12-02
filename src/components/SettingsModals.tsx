@@ -303,7 +303,14 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
             style={{ width: `${Math.min(100, (prefs.approvedEntriesSinceBackup / 5) * 100)}%` }}
           />
         </div>
-        <p className="text-[11px] text-[var(--muted)]">
+        <p
+          className={`text-[11px] leading-relaxed ${
+            (prefs.lastBackupStatus || '').includes('Warning:') ||
+            (prefs.lastBackupStatus || '').includes('Error:')
+              ? 'font-semibold text-amber-700 dark:text-amber-300'
+              : 'text-[var(--muted)]'
+          }`}
+        >
           {s.lastBackupLabel}: {prefs.lastBackupStatus || s.noBackupYet}
         </p>
       </div>

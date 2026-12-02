@@ -20,11 +20,98 @@ const SNAPSHOTS_KEY = 'flockledger_backup_snapshots_v1';
 
 export const GOOGLE_APPS_SCRIPT_TEMPLATE = `const SPREADSHEET_ID = "1lG8pY2FmgXDw4TOUyegGF2wy8-2yiJ6ZgmCHP90GgKg";
 const SHEET_NAME = "FlockLedger";
+const SCRIPT_VERSION = 3;
 
 function doGet() {
   return ContentService
-    .createTextOutput("FlockLedger Google Sheets Backup is working!")
+    .createTextOutput("FlockLedger Google Sheets Backup v" + SCRIPT_VERSION + " is working!")
     .setMimeType(ContentService.MimeType.TEXT);
+}
+
+function onOpen() {
+  try {
+    SpreadsheetApp.getUi()
+      .createMenu("FlockLedger")
+      .addItem("Clean Duplicate & Extra Rows", "cleanDuplicateRowsNow")
+      .addToUi();
+  } catch (err) {}
+}
+
+function formatSheetDate_(val, dateOnly) {
+  var tz = Session.getScriptTimeZone() || "Asia/Karachi";
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, tz, dateOnly ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm:ss");
+  }
+  var s = String(val || "").trim();
+  if (!s) return "";
+  if (dateOnly) {
+    var isoMatch = /^(\\d{4}-\\d{2}-\\d{2})/.exec(s);
+    if (isoMatch) return isoMatch[1];
+    var parsed = new Date(s);
+    if (!isNaN(parsed.getTime())) {
+      return Utilities.formatDate(parsed, tz, "yyyy-MM-dd");
+    }
+  }
+  return s;
+}
+
+function buildNormalizedSig_(row) {
+  return [
+    formatSheetDate_(row[4], true),
+    String(row[5] || "").trim().toUpperCase(),
+    String(row[6] || "").trim().toUpperCase(),
+    String(row[7] || "").trim(),
+    Number(row[8] || 0),
+    Number(row[9] || 0),
+    String(row[11] || "").trim()
+  ].join("|");
+}
+
+function trimBlankRows_(sheet, usedDataRows) {
+  var targetMaxRows = Math.max(usedDataRows + 5, 25);
+  var currentMax = sheet.getMaxRows();
+  if (currentMax > targetMaxRows) {
+    try {
+      sheet.deleteRows(targetMaxRows + 1, currentMax - targetMaxRows);
+    } catch (err) {}
+  }
+}
+
+function cleanDuplicateRowsNow() {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(SHEET_NAME) || ss.getActiveSheet();
+  if (!sheet || sheet.getLastRow() <= 1) return;
+  var lastRow = sheet.getLastRow();
+  var headersLen = 16;
+  var rows = sheet.getRange(2, 1, lastRow - 1, headersLen).getValues();
+  var seenIds = {};
+  var seenSigs = {};
+  var cleaned = [];
+
+  for (var r = 0; r < rows.length; r++) {
+    var row = rows[r];
+    var eid = String(row[0] || "").trim();
+    var farmId = String(row[2] || "").trim();
+    if (eid.indexOf("e_") !== 0 || !farmId) continue;
+    var sig = farmId + "::" + buildNormalizedSig_(row);
+    if (seenIds[eid] || seenSigs[sig]) continue;
+    seenIds[eid] = true;
+    seenSigs[sig] = true;
+    row[4] = formatSheetDate_(row[4], false);
+    row[1] = formatSheetDate_(row[1], false);
+    cleaned.push(row);
+  }
+
+  cleaned.sort(function(a, b) {
+    return formatSheetDate_(b[4], false).localeCompare(formatSheetDate_(a[4], false));
+  });
+
+  sheet.getRange(2, 1, lastRow - 1, Math.max(headersLen, sheet.getLastColumn())).clearContent();
+  if (cleaned.length > 0) {
+    sheet.getRange(2, 1, cleaned.length, headersLen).setValues(cleaned);
+  }
+  trimBlankRows_(sheet, cleaned.length);
+  SpreadsheetApp.flush();
 }
 
 function doPost(e) {
@@ -68,6 +155,7 @@ function doPost(e) {
       sheet.setFrozenRows(1);
     } else {
       sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      sheet.setFrozenRows(1);
     }
 
     const sourceRole = String(data.sourceRole || "").trim().toUpperCase();
@@ -75,6 +163,7 @@ function doPost(e) {
       return ContentService
         .createTextOutput(JSON.stringify({
           status: "ignored",
+          scriptVersion: SCRIPT_VERSION,
           rowsSaved: 0,
           action: data.action || "SYNC",
           message: "Ignored: Google Sheet only accepts Admin-side backups."
@@ -97,11 +186,11 @@ function doPost(e) {
       var approvalStatus = String(entry.approvalStatus || "").trim().toUpperCase();
       if (approvalStatus !== "APPROVED") continue;
       var eid = String(entry.id || "").trim();
-      if (eid) {
-        if (seenIncomingIds[eid]) continue;
-        seenIncomingIds[eid] = true;
-        incomingIdMap[eid] = true;
-      }
+      if (!eid) continue;
+      if (seenIncomingIds[eid]) continue;
+      seenIncomingIds[eid] = true;
+      incomingIdMap[eid] = true;
+
       var rowArr = [
         eid,
         data.backupDate || "",
@@ -121,60 +210,36 @@ function doPost(e) {
         "APPROVED"
       ];
       incomingRows.push(rowArr);
-      var sig = [
-        String(rowArr[4] || "").trim(),
-        String(rowArr[5] || "").trim(),
-        String(rowArr[6] || "").trim(),
-        String(rowArr[7] || "").trim(),
-        Number(rowArr[8] || 0),
-        Number(rowArr[9] || 0)
-      ].join("|");
-      incomingSigMap[sig] = true;
+      incomingSigMap[buildNormalizedSig_(rowArr)] = true;
     }
 
     const lastRow = sheet.getLastRow();
     const lastCol = Math.max(headers.length, sheet.getLastColumn());
     const preservedOtherRows = [];
-    const seenPreservedKeys = {};
+    const seenPreservedIds = {};
 
     if (lastRow > 1) {
       const existingRows = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
       for (var r = 0; r < existingRows.length; r++) {
         var row = existingRows[r];
-        var isEmpty = true;
-        for (var c = 0; c < row.length; c++) {
-          if (String(row[c] || "").trim() !== "") {
-            isEmpty = false;
-            break;
-          }
-        }
-        if (isEmpty) continue;
-
         var rowId = String(row[0] || "").trim();
         var rowFarmId = String(row[2] || "").trim();
         var rowFarmName = String(row[3] || "").trim();
-        var rowSig = [
-          String(row[4] || "").trim(),
-          String(row[5] || "").trim(),
-          String(row[6] || "").trim(),
-          String(row[7] || "").trim(),
-          Number(row[8] || 0),
-          Number(row[9] || 0)
-        ].join("|");
 
+        if (row[0] instanceof Date || rowId.indexOf("e_") !== 0) continue;
+        if (!rowFarmId) continue;
         if (deletedId && rowId === deletedId) continue;
-        if (row[0] instanceof Date) continue;
-        if (rowId && incomingIdMap[rowId]) continue;
-        if (incomingSigMap[rowSig]) continue;
+        if (incomingIdMap[rowId]) continue;
 
         if (action === "SYNC") {
           if (farmId && rowFarmId === farmId) continue;
           if (farmName && (rowFarmId === farmName || rowFarmName === farmName)) continue;
         }
 
-        var preservedKey = (rowId || rowSig) + "::" + rowFarmId;
-        if (seenPreservedKeys[preservedKey]) continue;
-        seenPreservedKeys[preservedKey] = true;
+        if (seenPreservedIds[rowId]) continue;
+        seenPreservedIds[rowId] = true;
+        row[1] = formatSheetDate_(row[1], false);
+        row[4] = formatSheetDate_(row[4], false);
         preservedOtherRows.push(row);
       }
       sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
@@ -183,19 +248,26 @@ function doPost(e) {
     const finalRows = action === "DELETE"
       ? preservedOtherRows
       : preservedOtherRows.concat(incomingRows);
+
+    finalRows.sort(function(a, b) {
+      return formatSheetDate_(b[4], false).localeCompare(formatSheetDate_(a[4], false));
+    });
+
     if (finalRows.length > 0) {
       sheet.getRange(2, 1, finalRows.length, headers.length).setValues(finalRows);
     }
 
+    trimBlankRows_(sheet, finalRows.length);
     SpreadsheetApp.flush();
 
     return ContentService
       .createTextOutput(JSON.stringify({
         status: "ok",
+        scriptVersion: SCRIPT_VERSION,
         rowsSaved: incomingRows.length,
         totalRowsInSheet: finalRows.length,
-        action: data.action || "SYNC",
-        message: "FlockLedger backup synced successfully"
+        action: action,
+        message: "FlockLedger backup synced cleanly (v" + SCRIPT_VERSION + ")"
       }))
       .setMimeType(ContentService.MimeType.JSON);
 
@@ -203,6 +275,7 @@ function doPost(e) {
     return ContentService
       .createTextOutput(JSON.stringify({
         status: "error",
+        scriptVersion: SCRIPT_VERSION,
         message: error.message
       }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -385,10 +458,21 @@ export async function performBackup(
             const parsed = JSON.parse(trimmed) as {
               status?: string;
               rowsSaved?: number;
+              totalRowsInSheet?: number;
+              scriptVersion?: number;
               message?: string;
             };
             if (parsed.status === 'ok') {
-              googleSheetStatus = `Synced (${parsed.rowsSaved ?? entries.length} rows)`;
+              if (isAppsScript && Number(parsed.scriptVersion || 0) < 3) {
+                googleSheetStatus =
+                  'Warning: Old Apps Script deployed — Copy new script & Deploy > New version';
+              } else {
+                const totalPart =
+                  typeof parsed.totalRowsInSheet === 'number'
+                    ? `, ${parsed.totalRowsInSheet} total`
+                    : '';
+                googleSheetStatus = `Synced (${parsed.rowsSaved ?? payloadEntries.length} rows${totalPart})`;
+              }
             } else if (parsed.status === 'error') {
               googleSheetStatus = `Error: ${parsed.message || 'Apps Script rejected payload'}`;
             } else {
