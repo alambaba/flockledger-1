@@ -19,8 +19,8 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'FlockLedger',
-        short_name: 'FlockLedger',
+        name: 'flockledger-1',
+        short_name: 'flockledger-1',
         description:
           'Sindhi & English sheep herding expense, livestock trade, shepherd advance/salary, medical ledger, and owner balance tracker with PDF reports and auto-backup.',
         theme_color: '#22338a',

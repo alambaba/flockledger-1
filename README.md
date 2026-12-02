@@ -1,4 +1,4 @@
-# FlockLedger (Web)
+# flockledger-1
 
 FlockLedger is a bilingual (**Sindhi RTL** & **English LTR**) sheep farming ledger, livestock inventory, shepherd advance/salary, medical expense, loan, monthly budget, and A4 report web application built with **React**, **TypeScript**, **Vite**, **Tailwind CSS**, and **Firebase (Authentication + Cloud Firestore)**.
 
