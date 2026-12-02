@@ -236,6 +236,7 @@ export interface FarmSummary {
   totalOwnerEquity: number;
   openingFlockCount: number;
   livestockBoughtCount: number;
+  bornFlockCount: number;
   livestockSoldCount: number;
   livestockDeathCount: number;
   currentFlockCount: number;

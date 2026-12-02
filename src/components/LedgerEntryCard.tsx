@@ -156,14 +156,25 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
         </div>
 
         <div className="flex flex-col items-end gap-1.5 shrink-0">
-          <span
-            className="text-base font-bold tabular-nums"
-            style={{ color: accentColor }}
-          >
-            {entry.category === EntryCategory.LIVESTOCK_DEATH
-              ? `${entry.livestockCount} ${s.sheepUnit}`
-              : formatPKR(entry.amount, s.currencyPrefix)}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {!isAdmin && entry.approvalStatus === ApprovalStatus.APPROVED && (
+              <span
+                className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500 text-white shadow-xs shrink-0"
+                title={s.approvedBadge}
+                aria-label={s.approvedBadge}
+              >
+                <Check className="w-3.5 h-3.5 stroke-[3]" />
+              </span>
+            )}
+            <span
+              className="text-base font-bold tabular-nums"
+              style={{ color: accentColor }}
+            >
+              {entry.category === EntryCategory.LIVESTOCK_DEATH
+                ? `${entry.livestockCount} ${s.sheepUnit}`
+                : formatPKR(entry.amount, s.currencyPrefix)}
+            </span>
+          </div>
 
           {runningCashBalance !== undefined && (
             <span className="text-[11px] text-[var(--muted)] tabular-nums">

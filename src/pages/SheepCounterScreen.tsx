@@ -1,8 +1,12 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   Camera,
+  Check,
+  ClipboardList,
   Download,
   ImagePlus,
+  Plus,
   RotateCcw,
   Save,
   Trash2,
@@ -10,20 +14,61 @@ import {
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
 import { compressImageFileToBase64, toImageSrc } from '../services/imageHelper';
-import { SheepMarker } from '../types/farm';
-import { formatDateTime } from '../utils/farmCalculations';
+import { AnimalSex, AnimalStage, SheepMarker } from '../types/farm';
+import {
+  formatDateShort,
+  formatDateTime,
+  getAnimalActiveCount,
+} from '../utils/farmCalculations';
 
 export const SheepCounterScreen: React.FC = () => {
-  const { s, summary, sheepCounts, saveSheepCountRecord, downloadSheepCountText } =
-    useFlock();
+  const {
+    s,
+    summary,
+    activeFarm,
+    isAdmin,
+    animals,
+    sheepCounts,
+    saveSheepCountRecord,
+    downloadSheepCountText,
+    saveAnimal,
+    deleteAnimal,
+    updateOpeningFlockCount,
+    setActiveRoute,
+  } = useFlock();
 
   const [counted, setCounted] = useState(0);
   const [note, setNote] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [markers, setMarkers] = useState<SheepMarker[]>([]);
 
+  const [addCountInput, setAddCountInput] = useState('1');
+  const [addSex, setAddSex] = useState<AnimalSex>('FEMALE');
+  const [addStage, setAddStage] = useState<AnimalStage>('LAMB');
+  const [addNote, setAddNote] = useState('');
+  const [isSavingAdd, setIsSavingAdd] = useState(false);
+
+  const [openingInput, setOpeningInput] = useState(String(activeFarm.initialFlockCount));
+  const [isSavingOpening, setIsSavingOpening] = useState(false);
+
+  useEffect(() => {
+    setOpeningInput(String(activeFarm.initialFlockCount));
+  }, [activeFarm.initialFlockCount]);
+
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+
+  const bornAnimals = useMemo(
+    () => animals.filter((a) => a.origin === 'BORN'),
+    [animals],
+  );
+
+  const breakdownText = s.counterFlockBreakdown
+    .replace('{o}', String(summary.openingFlockCount))
+    .replace('{b}', String(summary.livestockBoughtCount))
+    .replace('{n}', String(summary.bornFlockCount))
+    .replace('{s}', String(summary.livestockSoldCount))
+    .replace('{d}', String(summary.livestockDeathCount));
 
   const variance = counted - summary.currentFlockCount;
   const varianceColor =
@@ -78,6 +123,47 @@ export const SheepCounterScreen: React.FC = () => {
     setNote('');
   };
 
+  const handleAddBornSheep = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const qty = Math.max(1, Math.round(parseInt(addCountInput || '0', 10) || 0));
+    if (qty <= 0 || isSavingAdd) return;
+    setIsSavingAdd(true);
+    try {
+      const ok = await saveAnimal({
+        tagNumber: '',
+        name: '',
+        sex: addSex,
+        stage: addStage,
+        origin: 'BORN',
+        count: qty,
+        motherTag: '',
+        breedOrColor: '',
+        purchasePrice: 0,
+        eventDateMillis: Date.now(),
+        photoBase64: null,
+        note: addNote.trim(),
+      });
+      if (ok) {
+        setAddCountInput('1');
+        setAddNote('');
+      }
+    } finally {
+      setIsSavingAdd(false);
+    }
+  };
+
+  const handleSaveOpening = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin || isSavingOpening) return;
+    const nextOpening = Math.max(0, Math.round(parseInt(openingInput || '0', 10) || 0));
+    setIsSavingOpening(true);
+    try {
+      await updateOpeningFlockCount(nextOpening);
+    } finally {
+      setIsSavingOpening(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <h2 className="text-xl font-bold">{s.counterPageTitle}</h2>
@@ -92,9 +178,12 @@ export const SheepCounterScreen: React.FC = () => {
             </p>
           </div>
 
-          <div className="text-center">
+          <div className="text-center space-y-1">
             <p className="text-xs text-[var(--muted)]">{s.counterExpectedFlock}</p>
             <p className="text-2xl font-bold tabular-nums">{summary.currentFlockCount}</p>
+            <p className="text-[11px] text-[var(--muted)] tabular-nums leading-snug">
+              {breakdownText}
+            </p>
           </div>
 
           <div className="text-center sm:text-end">
@@ -138,6 +227,16 @@ export const SheepCounterScreen: React.FC = () => {
           >
             +10
           </button>
+          {summary.currentFlockCount > 0 && counted !== summary.currentFlockCount && (
+            <button
+              type="button"
+              onClick={() => setCounted(summary.currentFlockCount)}
+              className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl border border-[var(--emerald)]/40 bg-[var(--emerald-container)]/50 text-[var(--on-emerald-container)] text-xs font-semibold tabular-nums cursor-pointer"
+            >
+              <Check className="w-3.5 h-3.5" />
+              {s.counterMatchBookBtn} ({summary.currentFlockCount})
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -148,6 +247,214 @@ export const SheepCounterScreen: React.FC = () => {
           >
             <RotateCcw className="w-3.5 h-3.5" />
             {s.counterResetBtn}
+          </button>
+        </div>
+      </div>
+
+      {/* Update Book Flock Count (Add Born/Extra Sheep, Edit Opening, or Delete/Reduce) */}
+      <div className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-5 space-y-4">
+        <div className="space-y-1">
+          <h3 className="text-base font-bold">{s.counterUpdateFlockTitle}</h3>
+          <p className="text-xs text-[var(--muted)] leading-relaxed">
+            {s.counterUpdateFlockHint}
+          </p>
+        </div>
+
+        {/* Add Born / Extra Sheep (available on both Admin & User Side) */}
+        <form
+          onSubmit={handleAddBornSheep}
+          className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-3"
+        >
+          <p className="text-xs font-bold text-[var(--ink)]">{s.counterAddBornHeading}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[var(--muted)]">
+                {s.animalCountLabel}
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10000}
+                value={addCountInput}
+                onChange={(e) => setAddCountInput(e.target.value)}
+                required
+                className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-bold tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[var(--muted)]">
+                {s.animalSexLabel}
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setAddSex('FEMALE')}
+                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    addSex === 'FEMALE'
+                      ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                      : 'bg-[var(--card)] border-[var(--outline)]'
+                  }`}
+                >
+                  {s.sexFemaleLabel.split(' ')[0]}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddSex('MALE')}
+                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    addSex === 'MALE'
+                      ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                      : 'bg-[var(--card)] border-[var(--outline)]'
+                  }`}
+                >
+                  {s.sexMaleLabel.split(' ')[0]}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[var(--muted)]">
+                {s.animalStageLabel}
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setAddStage('LAMB')}
+                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    addStage === 'LAMB'
+                      ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                      : 'bg-[var(--card)] border-[var(--outline)]'
+                  }`}
+                >
+                  {s.stageLambLabel.split(' ')[0]}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddStage('ADULT')}
+                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    addStage === 'ADULT'
+                      ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                      : 'bg-[var(--card)] border-[var(--outline)]'
+                  }`}
+                >
+                  {s.stageAdultLabel.split(' ')[0]}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={addNote}
+              onChange={(e) => setAddNote(e.target.value)}
+              maxLength={120}
+              placeholder={s.counterNoteHint}
+              className="min-w-0 flex-1 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs"
+            />
+            <button
+              type="submit"
+              disabled={isSavingAdd}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{s.counterAddBornAction}</span>
+            </button>
+          </div>
+        </form>
+
+        {/* Admin Opening Flock Direct Editor or Caretaker Guidance */}
+        {isAdmin ? (
+          <form
+            onSubmit={handleSaveOpening}
+            className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+          >
+            <div className="space-y-0.5">
+              <p className="text-xs font-bold">{s.counterOpeningFlockTitle}</p>
+              <p className="text-[11px] text-[var(--muted)]">{s.initialFlockLabel}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={0}
+                max={100000}
+                value={openingInput}
+                onChange={(e) => setOpeningInput(e.target.value)}
+                className="w-28 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-bold tabular-nums"
+              />
+              <button
+                type="submit"
+                disabled={isSavingOpening}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{s.counterSaveOpeningAction}</span>
+              </button>
+            </div>
+          </form>
+        ) : (
+          <p className="text-[11px] text-[var(--muted)] leading-relaxed px-1">
+            {s.counterAdminOpeningHint}
+          </p>
+        )}
+
+        {/* Recent Farm Births / Additions (Admin can delete directly; both roles can manage in Animal Register) */}
+        {bornAnimals.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-[var(--muted)]">
+              {s.counterBornBatchesTitle} ({summary.bornFlockCount} {s.sheepUnit})
+            </p>
+            <div className="space-y-1.5">
+              {bornAnimals.slice(0, 5).map((item) => {
+                const activeCount = getAnimalActiveCount(item);
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] px-3 py-2 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold truncate">
+                        +{activeCount} {s.sheepUnit} · {item.name}
+                      </p>
+                      <p className="text-[11px] text-[var(--muted)] truncate">
+                        {formatDateShort(item.eventDateMillis)}
+                        {item.note ? ` · ${item.note}` : ''}
+                      </p>
+                    </div>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => void deleteAnimal(item.id)}
+                        title={s.deleteEntry}
+                        className="p-2 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Quick Navigation to Animal Register & Trade Ledger for Full Edit / Sold / Death / Delete */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveRoute('animals')}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+          >
+            <ClipboardList className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+            <span className="truncate">{s.counterManageAnimalsBtn}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveRoute('trade')}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+          >
+            <ArrowLeftRight className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+            <span className="truncate">{s.counterOpenTradeBtn}</span>
           </button>
         </div>
       </div>

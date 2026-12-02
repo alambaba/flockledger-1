@@ -208,6 +208,7 @@ interface FlockContextValue {
     caretakerEmails?: string[],
   ) => Promise<void>;
   createFarm: (name: string, initialFlockCount: number) => Promise<void>;
+  updateOpeningFlockCount: (nextCount: number) => Promise<void>;
   addShepherd: (name: string) => Promise<void>;
   // Ledger Entries & Approval / Question Workflow
   saveEntry: (draft: EntryDraft) => Promise<boolean>;
@@ -296,6 +297,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const dirtyEntryIdsRef = useRef<Set<string>>(new Set());
   const dirtyAnimalIdsRef = useRef<Set<string>>(new Set());
   const cleanedStaleAdminNotifIdsRef = useRef<Set<string>>(new Set());
+  const prevEntryStatusMapRef = useRef<Map<string, ApprovalStatus>>(new Map());
+  const initializedEntryStatusScopeRef = useRef<string>('');
   const prefsRef = useRef<UserPreferences>(prefs);
   prefsRef.current = prefs;
   const silentSyncRef = useRef(false);
@@ -697,7 +700,9 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return {
             ...p,
             selectedFarmId: nextFarmId,
-            ...(needSheetSync ? { googleSheetWebhookUrl: remoteSheetUrl } : {}),
+            ...(needSheetSync
+              ? { googleSheetWebhookUrl: isSelfOwner ? remoteSheetUrl : '' }
+              : {}),
           };
         });
       },
@@ -868,10 +873,23 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const farmNotifs = (store.notifications ?? []).filter(
       (n) => n.farmId === activeFarm.id && n.recipientRole === targetRecipient,
     );
-    if (!isAdmin) {
-      return farmNotifs.sort((a, b) => b.createdAtMillis - a.createdAtMillis);
-    }
     const entryStatusById = new Map(farmEntries.map((e) => [e.id, e.approvalStatus]));
+    if (!isAdmin) {
+      return farmNotifs
+        .filter((n) => {
+          if (n.type === NotificationType.APPROVED) return false;
+          const status = entryStatusById.get(n.entryId);
+          if (!status) return false;
+          if (n.type === NotificationType.QUESTION) {
+            return status === ApprovalStatus.QUESTION;
+          }
+          if (n.type === NotificationType.REJECTED) {
+            return status === ApprovalStatus.REJECTED && !n.isRead;
+          }
+          return false;
+        })
+        .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+    }
     const activeAdminNotifs = farmNotifs.filter((n) => {
       const status = entryStatusById.get(n.entryId);
       return (
@@ -910,33 +928,44 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     );
   }, [store.notifications, activeFarm.id, isAdmin, farmEntries, s.currencyPrefix]);
 
-  // Automatically purge stale Admin notifications (from already-approved, rejected, or deleted entries)
+  // Automatically purge stale notifications on Admin & User sides (approved, deleted, or resolved items)
   useEffect(() => {
     if (!isAdmin || !authReady) return;
     if (firebaseUser && (isSyncing || syncedAuthUid !== firebaseUser.uid)) return;
 
     const entryStatusById = new Map(farmEntries.map((e) => [e.id, e.approvalStatus]));
-    const staleAdminNotifs = (store.notifications ?? []).filter((n) => {
-      if (n.farmId !== activeFarm.id || n.recipientRole !== 'ADMIN') return false;
+    const staleNotifs = (store.notifications ?? []).filter((n) => {
+      if (n.farmId !== activeFarm.id) return false;
       const status = entryStatusById.get(n.entryId);
-      return status !== ApprovalStatus.PENDING && status !== ApprovalStatus.QUESTION;
+      if (n.recipientRole === 'ADMIN') {
+        return status !== ApprovalStatus.PENDING && status !== ApprovalStatus.QUESTION;
+      }
+      if (n.recipientRole === 'USER') {
+        if (n.type === NotificationType.APPROVED) return true;
+        if (!status || status === ApprovalStatus.APPROVED) return true;
+        if (n.type === NotificationType.QUESTION && status !== ApprovalStatus.QUESTION) return true;
+        if (n.type === NotificationType.REJECTED && (status !== ApprovalStatus.REJECTED || n.isRead)) {
+          return true;
+        }
+      }
+      return false;
     });
-    if (staleAdminNotifs.length === 0) return;
+    if (staleNotifs.length === 0) return;
 
-    const staleIdSet = new Set(staleAdminNotifs.map((n) => n.id));
+    const staleIdSet = new Set(staleNotifs.map((n) => n.id));
     updateStore((prev) => ({
       ...prev,
       notifications: (prev.notifications ?? []).filter((n) => !staleIdSet.has(n.id)),
     }));
 
     if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
-      for (const n of staleAdminNotifs) {
+      for (const n of staleNotifs) {
         if (n.id.startsWith('local_pending_') || cleanedStaleAdminNotifIdsRef.current.has(n.id)) {
           continue;
         }
         cleanedStaleAdminNotifIdsRef.current.add(n.id);
         void deleteNotificationRemote(activeFarmOwnerId, activeFarm.id, n.id).catch((err) => {
-          console.warn('Stale admin notification cleanup warning:', err);
+          console.warn('Stale notification cleanup warning:', err);
         });
       }
     }
@@ -998,6 +1027,33 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [roleNotifications, unlockedRole, activeFarm.id, s, showToast]);
 
+  // Brief live toast on Client side when an entry transitions to APPROVED (without storing persistent notification cards)
+  useEffect(() => {
+    if (!unlockedRole || isAdmin) {
+      initializedEntryStatusScopeRef.current = '';
+      prevEntryStatusMapRef.current.clear();
+      return;
+    }
+    const scopeKey = `${unlockedRole}:${activeFarm.id}`;
+    if (initializedEntryStatusScopeRef.current !== scopeKey) {
+      initializedEntryStatusScopeRef.current = scopeKey;
+      prevEntryStatusMapRef.current = new Map(farmEntries.map((e) => [e.id, e.approvalStatus]));
+      return;
+    }
+    for (const entry of farmEntries) {
+      const prevStatus = prevEntryStatusMapRef.current.get(entry.id);
+      if (
+        prevStatus &&
+        (prevStatus === ApprovalStatus.PENDING || prevStatus === ApprovalStatus.QUESTION) &&
+        entry.approvalStatus === ApprovalStatus.APPROVED
+      ) {
+        showToast(`${s.notifApprovedTitle}: ${entry.title}`);
+        break;
+      }
+    }
+    prevEntryStatusMapRef.current = new Map(farmEntries.map((e) => [e.id, e.approvalStatus]));
+  }, [farmEntries, unlockedRole, isAdmin, activeFarm.id, s.notifApprovedTitle, showToast]);
+
   const farmSheepCounts = useMemo(
     () =>
       sheepCounts
@@ -1014,11 +1070,6 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [flockPhotosState, activeFarm.id],
   );
 
-  const summary = useMemo(
-    () => computeFarmSummary(activeFarm, farmEntries),
-    [activeFarm, farmEntries],
-  );
-
   const farmAnimals = useMemo(
     () =>
       (store.animals ?? [])
@@ -1027,6 +1078,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           (a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis,
         ),
     [store.animals, activeFarm.id],
+  );
+
+  const summary = useMemo(
+    () => computeFarmSummary(activeFarm, farmEntries, farmAnimals),
+    [activeFarm, farmEntries, farmAnimals],
   );
 
   const animalSummary = useMemo(
@@ -1114,13 +1170,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const clearAdminNotificationsForEntries = useCallback(
-    async (entryIds: string[]) => {
-      if (entryIds.length === 0) return;
+    async (entryIds: string[], roles: Array<'ADMIN' | 'USER'> = ['ADMIN']) => {
+      if (entryIds.length === 0 || roles.length === 0) return;
       const targetEntrySet = new Set(entryIds);
+      const roleSet = new Set(roles);
       const toDelete = (store.notifications ?? []).filter(
         (n) =>
           n.farmId === activeFarm.id &&
-          n.recipientRole === 'ADMIN' &&
+          roleSet.has(n.recipientRole) &&
           targetEntrySet.has(n.entryId),
       );
       if (toDelete.length > 0) {
@@ -1132,7 +1189,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               !deleteIds.has(n.id) &&
               !(
                 n.farmId === activeFarm.id &&
-                n.recipientRole === 'ADMIN' &&
+                roleSet.has(n.recipientRole) &&
                 targetEntrySet.has(n.entryId)
               ),
           ),
@@ -2019,6 +2076,16 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     ],
   );
 
+  const updateOpeningFlockCount = useCallback(
+    async (nextCount: number) => {
+      if (!isAdmin) return;
+      const clean = Math.max(0, Math.round(Number.isFinite(nextCount) ? nextCount : 0));
+      await updateFarm(activeFarm.id, activeFarm.name, clean);
+      showToast(s.openingFlockUpdatedMsg);
+    },
+    [activeFarm.id, activeFarm.name, isAdmin, s.openingFlockUpdatedMsg, showToast, updateFarm],
+  );
+
   const createFarm = useCallback(
     async (name: string, initialFlockCount: number) => {
       if (!isAdmin) return;
@@ -2176,6 +2243,12 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             ...p,
             lastBackupStatus: res.overallSummary,
           }));
+          if (
+            res.googleSheetStatus.startsWith('Warning:') ||
+            res.googleSheetStatus.startsWith('Error:')
+          ) {
+            showToast(res.googleSheetStatus);
+          }
           return res;
         } catch (err) {
           console.warn('External sheet sync on change warning:', err);
@@ -2190,7 +2263,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       );
       return queued;
     },
-    [activeFarm, effectiveSheetUrl, isAdmin, updatePrefs],
+    [activeFarm, effectiveSheetUrl, isAdmin, showToast, updatePrefs],
   );
 
   const saveEntry = useCallback(
@@ -2410,7 +2483,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         };
       });
 
-      await clearAdminNotificationsForEntries([entryId]);
+      await clearAdminNotificationsForEntries([entryId], ['ADMIN', 'USER']);
 
       void syncWebhookOnChange([], {
         action: 'DELETE',
@@ -2458,14 +2531,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           console.warn('Cloud approve entry warning:', err);
         }
       }
-      await clearAdminNotificationsForEntries([entryId]);
-      await createNotification({
-        entry: updated,
-        type: NotificationType.APPROVED,
-        message: cleanNote,
-        recipientRole: 'USER',
-        actorRole: 'ADMIN',
-      });
+      await clearAdminNotificationsForEntries([entryId], ['ADMIN', 'USER']);
       const nextFarmEntries = nextAll.filter((e) => e.farmId === activeFarm.id);
       void syncWebhookOnChange([updated], {
         action: 'UPSERT',
@@ -2490,7 +2556,6 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       activeFarm.id,
       activeFarmOwnerId,
       clearAdminNotificationsForEntries,
-      createNotification,
       firebaseUser,
       isAdmin,
       prefs.approvedEntriesSinceBackup,
@@ -2540,16 +2605,10 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       }
     }
-    await clearAdminNotificationsForEntries(pending.map((e) => e.id));
-    for (const updated of approvedMap.values()) {
-      await createNotification({
-        entry: updated,
-        type: NotificationType.APPROVED,
-        message: '',
-        recipientRole: 'USER',
-        actorRole: 'ADMIN',
-      });
-    }
+    await clearAdminNotificationsForEntries(
+      pending.map((e) => e.id),
+      ['ADMIN', 'USER'],
+    );
     const newlyApproved = Array.from(approvedMap.values());
     void syncWebhookOnChange(newlyApproved, { action: 'UPSERT', sourceRole: 'ADMIN' });
     updatePrefs((p) => ({
@@ -2563,7 +2622,6 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     activeFarm.id,
     activeFarmOwnerId,
     clearAdminNotificationsForEntries,
-    createNotification,
     firebaseUser,
     isAdmin,
     s.entriesApprovedBulkMsg,
@@ -3730,6 +3788,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     selectFarm,
     updateFarm,
     createFarm,
+    updateOpeningFlockCount,
     addShepherd,
     saveEntry,
     deleteEntry,

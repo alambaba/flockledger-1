@@ -315,6 +315,19 @@ export interface AppStrings {
   counterNoHistoryYet: string;
   counterShareFileAction: string;
   counterPhotoAttachedLabel: string;
+  counterFlockBreakdown: string;
+  counterMatchBookBtn: string;
+  counterUpdateFlockTitle: string;
+  counterUpdateFlockHint: string;
+  counterAddBornHeading: string;
+  counterAddBornAction: string;
+  counterOpeningFlockTitle: string;
+  counterSaveOpeningAction: string;
+  openingFlockUpdatedMsg: string;
+  counterAdminOpeningHint: string;
+  counterBornBatchesTitle: string;
+  counterManageAnimalsBtn: string;
+  counterOpenTradeBtn: string;
   // Strict Role Separation, Question & Notifications
   adminSideTitle: string;
   userSideTitle: string;
@@ -817,6 +830,21 @@ export const sindhiStrings: AppStrings = {
   counterNoHistoryYet: 'اڃا تائين ڪا به ڳڻپ محفوظ ناهي ڪئي وئي.',
   counterShareFileAction: 'فائل ڊائونلوڊ',
   counterPhotoAttachedLabel: 'فوٽو شامل آھي',
+  counterFlockBreakdown: 'شروعاتي: {o} · خريد: {b} · ڄاول: +{n} · وڪرو: {s} · فوت: {d}',
+  counterMatchBookBtn: 'رجسٽر جيترو',
+  counterUpdateFlockTitle: 'رجسٽر رڍون اپڊيٽ ڪريو (واڌارو / گھٽتائي)',
+  counterUpdateFlockHint:
+    'جيڪڏھن ڌڻ ۾ نوان ٻچا ڄمڻ يا ٻئي سبب سان رڍون وڌيون آھن يا گھٽيون آھن تہ ھتان فوري اپڊيٽ ڪريو.',
+  counterAddBornHeading: 'ڄمڻ يا واڌو رڍون شامل ڪريو',
+  counterAddBornAction: 'ڌڻ ۾ شامل ڪريو',
+  counterOpeningFlockTitle: 'شروعاتي رڍن جو تعداد (ايڊمن)',
+  counterSaveOpeningAction: 'تعداد محفوظ ڪريو',
+  openingFlockUpdatedMsg: 'شروعاتي رڍن جو تعداد اپڊيٽ ٿي ويو',
+  counterAdminOpeningHint:
+    'وڌيل رڍون مٿي "ڄاول/واڌو" فارم ذريعي شامل ڪريو، يا ايڊمن سائڊ تان شروعاتي رڍن جو تعداد بدلايو.',
+  counterBornBatchesTitle: 'شامل ڪيل ڄاول / واڌو رڍون',
+  counterManageAnimalsBtn: 'جانورن جو رجسٽر (وڪرو / فوت / ڊليٽ)',
+  counterOpenTradeBtn: 'واپار کاتو (خريد / وڪرو / فوت)',
   adminSideTitle: 'ايڊمن سائڊ (فقط ايڊمن)',
   userSideTitle: 'يوزر سائڊ (داخلا موڊ)',
   adminOnlyRestrictedMsg: 'ايڊمن سائڊ فقط فارم جي ايڊمن لاءِ آھي. توھان جو اڪائونٽ فقط يوزر موڊ لاءِ آھي.',
@@ -1331,6 +1359,21 @@ export const englishStrings: AppStrings = {
   counterNoHistoryYet: 'No saved sheep count files yet.',
   counterShareFileAction: 'Download File',
   counterPhotoAttachedLabel: 'Flock photo attached',
+  counterFlockBreakdown: 'Opening: {o} · Bought: {b} · Born: +{n} · Sold: {s} · Died: {d}',
+  counterMatchBookBtn: 'Match Book',
+  counterUpdateFlockTitle: 'Update Book Flock (Add / Delete Sheep)',
+  counterUpdateFlockHint:
+    'Add newborn lambs or extra sheep to increase Book Flock Count, or manage sales, deaths, and deletions.',
+  counterAddBornHeading: 'Add Born Lambs / Extra Sheep',
+  counterAddBornAction: 'Add to Flock',
+  counterOpeningFlockTitle: 'Opening / Starting Flock (Admin Only)',
+  counterSaveOpeningAction: 'Save Count',
+  openingFlockUpdatedMsg: 'Opening flock count updated',
+  counterAdminOpeningHint:
+    'Add newborn/extra sheep above to increase the flock count, or switch to Admin Side to edit Opening Flock Count.',
+  counterBornBatchesTitle: 'Recorded Farm Births & Additions',
+  counterManageAnimalsBtn: 'Open Animal Register (Sold / Dead / Delete)',
+  counterOpenTradeBtn: 'Open Trade (Buy / Sell / Death)',
   adminSideTitle: 'Admin Side (Admin Only)',
   userSideTitle: 'User Side (Entry Mode)',
   adminOnlyRestrictedMsg: 'Admin Side is restricted to the Farm Admin only. This account is locked to User Side.',

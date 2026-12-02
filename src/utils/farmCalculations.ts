@@ -42,7 +42,11 @@ export function parseApprovalStatus(raw?: string | null): ApprovalStatus {
   return ApprovalStatus.APPROVED;
 }
 
-export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): FarmSummary {
+export function computeFarmSummary(
+  farm: Farm | null,
+  entries: LedgerEntry[],
+  animals: AnimalRecord[] = [],
+): FarmSummary {
   const pendingApprovalCount = entries.filter((e) => e.approvalStatus === ApprovalStatus.PENDING).length;
   const questionPendingCount = entries.filter((e) => e.approvalStatus === ApprovalStatus.QUESTION).length;
   const approvedEntries = entries.filter((e) => e.approvalStatus === ApprovalStatus.APPROVED);
@@ -312,9 +316,17 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
   const remainingCashBalance = totalCashAvailable - totalOutflows;
 
   const openingFlockCount = Math.max(0, Math.round(farm?.initialFlockCount ?? 0));
-  const currentFlockCount = Math.max(0, openingFlockCount + boughtCount - soldCount - deathCount);
+  const bornFlockCount = animals.reduce(
+    (sum, animal) => (animal.origin === 'BORN' ? sum + getAnimalActiveCount(animal) : sum),
+    0,
+  );
+  const purchasedCostFlockCount = Math.max(0, openingFlockCount + boughtCount - soldCount - deathCount);
+  const currentFlockCount = Math.max(
+    0,
+    openingFlockCount + boughtCount + bornFlockCount - soldCount - deathCount,
+  );
   const avgPurchaseCostPerSheep = boughtCount > 0 ? livestockBuyCost / boughtCount : 0;
-  const livestockInventoryValue = currentFlockCount * avgPurchaseCostPerSheep;
+  const livestockInventoryValue = purchasedCostFlockCount * avgPurchaseCostPerSheep;
   const openingFlockEquity = openingFlockCount * avgPurchaseCostPerSheep;
   const ownerCapitalTotal = ownerFunds + openingFlockEquity;
 
@@ -422,6 +434,7 @@ export function computeFarmSummary(farm: Farm | null, entries: LedgerEntry[]): F
     totalOwnerEquity,
     openingFlockCount,
     livestockBoughtCount: boughtCount,
+    bornFlockCount,
     livestockSoldCount: soldCount,
     livestockDeathCount: deathCount,
     currentFlockCount,

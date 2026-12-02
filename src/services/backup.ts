@@ -20,7 +20,7 @@ const SNAPSHOTS_KEY = 'flockledger_backup_snapshots_v1';
 
 export const GOOGLE_APPS_SCRIPT_TEMPLATE = `const SPREADSHEET_ID = "1lG8pY2FmgXDw4TOUyegGF2wy8-2yiJ6ZgmCHP90GgKg";
 const SHEET_NAME = "FlockLedger";
-const SCRIPT_VERSION = 3;
+const SCRIPT_VERSION = 4;
 
 function doGet() {
   return ContentService
@@ -63,8 +63,16 @@ function buildNormalizedSig_(row) {
     String(row[7] || "").trim(),
     Number(row[8] || 0),
     Number(row[9] || 0),
+    String(row[10] || "").trim(),
     String(row[11] || "").trim()
   ].join("|");
+}
+
+function isValidEntryId_(rowId, firstCell) {
+  if (firstCell instanceof Date) return false;
+  if (!rowId || rowId === "Entry ID") return false;
+  if (/^\\d{4}-\\d{2}-\\d{2}/.test(rowId)) return false;
+  return true;
 }
 
 function trimBlankRows_(sheet, usedDataRows) {
@@ -92,7 +100,9 @@ function cleanDuplicateRowsNow() {
     var row = rows[r];
     var eid = String(row[0] || "").trim();
     var farmId = String(row[2] || "").trim();
-    if (eid.indexOf("e_") !== 0 || !farmId) continue;
+    var approval = String(row[15] || "").trim().toUpperCase();
+    if (!isValidEntryId_(eid, row[0]) || !farmId) continue;
+    if (approval !== "APPROVED") continue;
     var sig = farmId + "::" + buildNormalizedSig_(row);
     if (seenIds[eid] || seenSigs[sig]) continue;
     seenIds[eid] = true;
@@ -122,6 +132,20 @@ function doPost(e) {
 
     if (!data || !Array.isArray(data.entries)) {
       throw new Error("Invalid backup data: entries array missing.");
+    }
+
+    const appName = String(data.app || "").trim();
+    const sourceRole = String(data.sourceRole || "").trim().toUpperCase();
+    if (appName !== "FlockLedger" || sourceRole !== "ADMIN") {
+      return ContentService
+        .createTextOutput(JSON.stringify({
+          status: "ignored",
+          scriptVersion: SCRIPT_VERSION,
+          rowsSaved: 0,
+          action: data.action || "SYNC",
+          message: "Ignored: Google Sheet only accepts Admin-side FlockLedger backups."
+        }))
+        .setMimeType(ContentService.MimeType.JSON);
     }
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -158,25 +182,13 @@ function doPost(e) {
       sheet.setFrozenRows(1);
     }
 
-    const sourceRole = String(data.sourceRole || "").trim().toUpperCase();
-    if (sourceRole !== "ADMIN") {
-      return ContentService
-        .createTextOutput(JSON.stringify({
-          status: "ignored",
-          scriptVersion: SCRIPT_VERSION,
-          rowsSaved: 0,
-          action: data.action || "SYNC",
-          message: "Ignored: Google Sheet only accepts Admin-side backups."
-        }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-
     const action = String(data.action || "SYNC").trim().toUpperCase();
     const farmId = String(data.farmId || "").trim();
     const farmName = String(data.farmName || "").trim();
     const deletedId = data.deletedEntryId ? String(data.deletedEntryId).trim() : "";
 
     const seenIncomingIds = {};
+    const seenIncomingSigs = {};
     const incomingRows = [];
     const incomingIdMap = {};
     const incomingSigMap = {};
@@ -186,10 +198,8 @@ function doPost(e) {
       var approvalStatus = String(entry.approvalStatus || "").trim().toUpperCase();
       if (approvalStatus !== "APPROVED") continue;
       var eid = String(entry.id || "").trim();
-      if (!eid) continue;
+      if (!isValidEntryId_(eid, eid)) continue;
       if (seenIncomingIds[eid]) continue;
-      seenIncomingIds[eid] = true;
-      incomingIdMap[eid] = true;
 
       var rowArr = [
         eid,
@@ -209,14 +219,22 @@ function doPost(e) {
         entry.hasReceipt ? "YES" : "NO",
         "APPROVED"
       ];
+
+      var farmSig = (farmId || farmName) + "::" + buildNormalizedSig_(rowArr);
+      if (seenIncomingSigs[farmSig]) continue;
+
+      seenIncomingIds[eid] = true;
+      seenIncomingSigs[farmSig] = true;
+      incomingIdMap[eid] = true;
+      incomingSigMap[farmSig] = true;
       incomingRows.push(rowArr);
-      incomingSigMap[buildNormalizedSig_(rowArr)] = true;
     }
 
     const lastRow = sheet.getLastRow();
     const lastCol = Math.max(headers.length, sheet.getLastColumn());
     const preservedOtherRows = [];
     const seenPreservedIds = {};
+    const seenPreservedSigs = {};
 
     if (lastRow > 1) {
       const existingRows = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
@@ -225,9 +243,11 @@ function doPost(e) {
         var rowId = String(row[0] || "").trim();
         var rowFarmId = String(row[2] || "").trim();
         var rowFarmName = String(row[3] || "").trim();
+        var rowApproval = String(row[15] || "").trim().toUpperCase();
 
-        if (row[0] instanceof Date || rowId.indexOf("e_") !== 0) continue;
+        if (!isValidEntryId_(rowId, row[0])) continue;
         if (!rowFarmId) continue;
+        if (rowApproval !== "APPROVED") continue;
         if (deletedId && rowId === deletedId) continue;
         if (incomingIdMap[rowId]) continue;
 
@@ -236,8 +256,12 @@ function doPost(e) {
           if (farmName && (rowFarmId === farmName || rowFarmName === farmName)) continue;
         }
 
-        if (seenPreservedIds[rowId]) continue;
+        var existingFarmSig = (rowFarmId || rowFarmName) + "::" + buildNormalizedSig_(row);
+        if (incomingSigMap[existingFarmSig]) continue;
+        if (seenPreservedIds[rowId] || seenPreservedSigs[existingFarmSig]) continue;
+
         seenPreservedIds[rowId] = true;
+        seenPreservedSigs[existingFarmSig] = true;
         row[1] = formatSheetDate_(row[1], false);
         row[4] = formatSheetDate_(row[4], false);
         preservedOtherRows.push(row);
@@ -328,13 +352,35 @@ export function buildBackupJson(
   timestampMillis: number,
   syncMeta?: BackupSyncMeta,
 ): Record<string, unknown> {
-  const uniqueEntries = Array.from(
-    new Map(
-      entries
-        .filter((e) => e.approvalStatus === ApprovalStatus.APPROVED)
-        .map((e) => [e.id, e]),
-    ).values(),
+  const byId = new Map(
+    entries
+      .filter((e) => e.approvalStatus === ApprovalStatus.APPROVED)
+      .map((e) => [e.id, e]),
   );
+  const bySignature = new Map<string, LedgerEntry>();
+  for (const e of byId.values()) {
+    const sig = [
+      formatTimestampIso(e.entryDateMillis).slice(0, 10),
+      String(e.category || '').trim().toUpperCase(),
+      String(e.subCategory || '').trim().toUpperCase(),
+      String(e.title || '').trim(),
+      Number(e.amount || 0),
+      Number(e.livestockCount || 0),
+      String(e.shepherdName || '').trim(),
+      String(e.note || '').trim(),
+    ].join('|');
+    const prev = bySignature.get(sig);
+    if (!prev) {
+      bySignature.set(sig, e);
+    } else {
+      const prevIsAdmin = prev.createdByName.trim().toLowerCase() === 'admin';
+      const currIsAdmin = e.createdByName.trim().toLowerCase() === 'admin';
+      if ((!prevIsAdmin && currIsAdmin) || (prevIsAdmin === currIsAdmin && e.updatedAtMillis > prev.updatedAtMillis)) {
+        bySignature.set(sig, e);
+      }
+    }
+  }
+  const uniqueEntries = Array.from(bySignature.values());
   return {
     app: 'FlockLedger',
     action: syncMeta?.action ?? 'SYNC',
@@ -463,7 +509,7 @@ export async function performBackup(
               message?: string;
             };
             if (parsed.status === 'ok') {
-              if (isAppsScript && Number(parsed.scriptVersion || 0) < 3) {
+              if (isAppsScript && Number(parsed.scriptVersion || 0) < 4) {
                 googleSheetStatus =
                   'Warning: Old Apps Script deployed — Copy new script & Deploy > New version';
               } else {
@@ -473,6 +519,8 @@ export async function performBackup(
                     : '';
                 googleSheetStatus = `Synced (${parsed.rowsSaved ?? payloadEntries.length} rows${totalPart})`;
               }
+            } else if (parsed.status === 'ignored') {
+              googleSheetStatus = parsed.message || 'Skipped (Admin only)';
             } else if (parsed.status === 'error') {
               googleSheetStatus = `Error: ${parsed.message || 'Apps Script rejected payload'}`;
             } else {
