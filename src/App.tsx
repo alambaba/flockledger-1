@@ -815,7 +815,7 @@ const AppContent: React.FC = () => {
         />
       )}
       {showFarmModal && <FarmSettingsDialog onClose={() => setShowFarmModal(false)} />}
-      {showBackupModal && <BackupSettingsDialog onClose={() => setShowBackupModal(false)} />}
+      {showBackupModal && isAdmin && <BackupSettingsDialog onClose={() => setShowBackupModal(false)} />}
       {showBudgetModal && <MonthlyBudgetDialog onClose={() => setShowBudgetModal(false)} />}
       {showPinsModal && <ChangePinsDialog onClose={() => setShowPinsModal(false)} />}
       {showOwnPinModal && <ChangeOwnPinDialog onClose={() => setShowOwnPinModal(false)} />}

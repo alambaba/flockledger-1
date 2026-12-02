@@ -70,6 +70,19 @@ function doPost(e) {
       sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     }
 
+    const sourceRole = String(data.sourceRole || "").trim().toUpperCase();
+    if (sourceRole !== "ADMIN") {
+      return ContentService
+        .createTextOutput(JSON.stringify({
+          status: "ignored",
+          rowsSaved: 0,
+          action: data.action || "SYNC",
+          message: "Ignored: Google Sheet only accepts Admin-side backups."
+        }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    const action = String(data.action || "SYNC").trim().toUpperCase();
     const farmId = String(data.farmId || "").trim();
     const farmName = String(data.farmName || "").trim();
     const deletedId = data.deletedEntryId ? String(data.deletedEntryId).trim() : "";
@@ -81,6 +94,8 @@ function doPost(e) {
 
     for (var i = 0; i < data.entries.length; i++) {
       var entry = data.entries[i] || {};
+      var approvalStatus = String(entry.approvalStatus || "").trim().toUpperCase();
+      if (approvalStatus !== "APPROVED") continue;
       var eid = String(entry.id || "").trim();
       if (eid) {
         if (seenIncomingIds[eid]) continue;
@@ -103,7 +118,7 @@ function doPost(e) {
         entry.paymentMethod || "CASH",
         entry.loggedBy || "",
         entry.hasReceipt ? "YES" : "NO",
-        entry.approvalStatus || "APPROVED"
+        "APPROVED"
       ];
       incomingRows.push(rowArr);
       var sig = [
@@ -150,9 +165,12 @@ function doPost(e) {
         if (deletedId && rowId === deletedId) continue;
         if (row[0] instanceof Date) continue;
         if (rowId && incomingIdMap[rowId]) continue;
-        if (farmId && rowFarmId === farmId) continue;
-        if (farmName && (rowFarmId === farmName || rowFarmName === farmName)) continue;
         if (incomingSigMap[rowSig]) continue;
+
+        if (action === "SYNC") {
+          if (farmId && rowFarmId === farmId) continue;
+          if (farmName && (rowFarmId === farmName || rowFarmName === farmName)) continue;
+        }
 
         var preservedKey = (rowId || rowSig) + "::" + rowFarmId;
         if (seenPreservedKeys[preservedKey]) continue;
@@ -162,7 +180,9 @@ function doPost(e) {
       sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
     }
 
-    const finalRows = preservedOtherRows.concat(incomingRows);
+    const finalRows = action === "DELETE"
+      ? preservedOtherRows
+      : preservedOtherRows.concat(incomingRows);
     if (finalRows.length > 0) {
       sheet.getRange(2, 1, finalRows.length, headers.length).setValues(finalRows);
     }
@@ -224,6 +244,8 @@ export interface BackupSyncMeta {
   action?: 'SYNC' | 'UPSERT' | 'DELETE';
   deletedEntryId?: string;
   updatedEntryId?: string;
+  sourceRole?: 'ADMIN' | 'USER';
+  skipGoogleSheet?: boolean;
 }
 
 export function buildBackupJson(
@@ -233,10 +255,17 @@ export function buildBackupJson(
   timestampMillis: number,
   syncMeta?: BackupSyncMeta,
 ): Record<string, unknown> {
-  const uniqueEntries = Array.from(new Map(entries.map((e) => [e.id, e])).values());
+  const uniqueEntries = Array.from(
+    new Map(
+      entries
+        .filter((e) => e.approvalStatus === ApprovalStatus.APPROVED)
+        .map((e) => [e.id, e]),
+    ).values(),
+  );
   return {
     app: 'FlockLedger',
     action: syncMeta?.action ?? 'SYNC',
+    sourceRole: syncMeta?.sourceRole ?? 'ADMIN',
     ...(syncMeta?.deletedEntryId ? { deletedEntryId: syncMeta.deletedEntryId } : {}),
     ...(syncMeta?.updatedEntryId ? { updatedEntryId: syncMeta.updatedEntryId } : {}),
     farmId: farm.id,
@@ -313,8 +342,23 @@ export async function performBackup(
   let googleSheetStatus = 'Not configured (Saved locally)';
 
   const webhookUrl = prefs.googleSheetWebhookUrl.trim();
+  const isAdminSource = syncMeta?.sourceRole === 'ADMIN';
+  const payloadEntries = Array.isArray(payload.entries) ? payload.entries : [];
+  const actionType = syncMeta?.action ?? 'SYNC';
+  const hasSheetPayloadWork =
+    actionType === 'DELETE'
+      ? Boolean(syncMeta?.deletedEntryId)
+      : actionType === 'UPSERT'
+        ? payloadEntries.length > 0
+        : true;
 
-  if (webhookUrl) {
+  if (syncMeta?.skipGoogleSheet) {
+    googleSheetStatus = 'Local/Sia snapshot saved';
+  } else if (webhookUrl && !isAdminSource) {
+    googleSheetStatus = 'Skipped (Admin only)';
+  } else if (webhookUrl && !hasSheetPayloadWork) {
+    googleSheetStatus = 'Skipped (Approved entries only)';
+  } else if (webhookUrl) {
     if (isSpreadsheetDocumentUrl(webhookUrl)) {
       googleSheetStatus = 'Error: Paste Apps Script /exec URL, not Sheet URL';
     } else if (!isValidAppsScriptWebAppUrl(webhookUrl)) {

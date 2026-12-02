@@ -892,11 +892,11 @@ export const sindhiStrings: AppStrings = {
   signInAndSyncNowAction: 'Google سان سائن ان ۽ سنڪ ڪريو',
   offlinePinSyncWarning:
     'خبردار: ايڊمن سان ڊيٽا سنڪ رکڻ لاءِ مٿي "Google سان سائن ان ڪريو" دٻايو. بغير سائن ان جي داخلائون صرف ھن فون ۾ رھنديون.',
-  googleSheetConnectedBadge: 'گوگل شيٽ سنڪ آن آھي (فوري سيو)',
+  googleSheetConnectedBadge: 'گوگل شيٽ بيڪ اپ آن (صرف ايڊمن / منظورشده داخلائون)',
   googleSheetMissingBadge: 'گوگل شيٽ URL لڳل ناھي',
   googleSheetMissingToast: 'مھرباني ڪري بيڪ اپ سيٽنگ ۾ Google Sheet Apps Script URL لڳايو.',
   googleSheetSetupHint:
-    'مٿي نئون اسڪرپٽ ڪاپي ڪري Google Sheet (Extensions > Apps Script) ۾ پيسٽ ڪريو، پوءِ Deploy > Manage deployments > Edit > New version چونڊي Deploy ڪريو. پراڻيون ٻيٽيل (Duplicate) سٽون پاڻمرادو صاف ٿي وينديون.',
+    'لائيو سنڪ صرف Firebase (Gmail) ذريعي هلندو. Google Sheet ۾ صرف ايڊمن جون منظورشده (Approved) داخلائون محفوظ ٿينديون. مٿي نئون اسڪرپٽ ڪاپي ڪري Google Sheet (Extensions > Apps Script) ۾ پيسٽ ڪريو، پوءِ Deploy > Manage deployments > Edit > New version چونڊي Deploy ڪريو ۽ هڪ دفعو "Backup Now" دٻايو ته پراڻيون وڌيل سٽون صاف ٿي وڃن.',
   googleSheetInvalidUrlWarning:
     'خبردار: ھتي Google Sheet جو عام لنڪ ناھي، پر Apps Script Web App جو (/exec) تي ختم ٿيندڙ URL لڳائڻ ضروري آھي.',
   emailLoginHeading: 'اي ميل ۽ پاسورڊ سان لاگن',
@@ -1406,11 +1406,11 @@ export const englishStrings: AppStrings = {
   signInAndSyncNowAction: 'Sign in with Google & Sync Now',
   offlinePinSyncWarning:
     'To sync data with Admin from another city, tap "Continue with Google" above first. Without Google sign-in, entries stay local only.',
-  googleSheetConnectedBadge: 'Google Sheet Live Sync Active',
+  googleSheetConnectedBadge: 'Google Sheet Admin Backup Active (Approved Only)',
   googleSheetMissingBadge: 'Google Sheet URL Not Set',
   googleSheetMissingToast: 'Please paste your Google Apps Script Web App URL in Backup Settings.',
   googleSheetSetupHint:
-    'Copy the script above into Google Sheet (Extensions > Apps Script), then Deploy > Manage deployments > Edit > New version > Deploy (or Deploy as Web App). Old duplicate rows are cleaned automatically.',
+    'Live device sync runs solely through Firebase (Gmail). Google Sheet saves only Admin-approved entries. Copy the new script above into Google Sheet (Extensions > Apps Script), choose Deploy > Manage deployments > Edit > New version > Deploy, then tap "Backup Now" once to remove old duplicate rows.',
   googleSheetInvalidUrlWarning:
     'Warning: Paste the Apps Script Web App URL ending in /exec, not the regular Google Spreadsheet URL.',
   emailLoginHeading: 'Sign in with Email & Password',

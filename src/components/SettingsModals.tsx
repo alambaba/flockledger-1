@@ -239,6 +239,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
     s,
     prefs,
     activeFarm,
+    isAdmin,
     saveBackupConfig,
     triggerManualBackup,
     exportCsv,
@@ -257,6 +258,8 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
   const [updateUrl, setUpdateUrl] = useState(prefs.updateSourceUrl);
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  if (!isAdmin) return null;
 
   const trimmedSheetUrl = sheetUrl.trim();
   const hasInvalidSheetUrl =
