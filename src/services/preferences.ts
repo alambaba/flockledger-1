@@ -21,7 +21,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   feedMonthlyBudget: 0,
   medVetMonthlyBudget: 0,
   budgetAlertThresholdPercent: 80,
-  updateSourceUrl: 'alambaba/FlockLedger',
+  updateSourceUrl: 'alambaba/flockledger-1',
   offlineContinueEnabled: false,
   dashboardHeroImage: null,
 };
@@ -31,9 +31,18 @@ export function loadPreferences(): UserPreferences {
     const raw = localStorage.getItem(PREFS_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PREFERENCES };
     const parsed = JSON.parse(raw) as Partial<UserPreferences>;
+    const rawUpdateUrl =
+      typeof parsed.updateSourceUrl === 'string' ? parsed.updateSourceUrl.trim() : '';
+    const normalizedUpdateUrl =
+      !rawUpdateUrl ||
+      rawUpdateUrl.toLowerCase() === 'alambaba/flockledger' ||
+      rawUpdateUrl.toLowerCase() === 'https://github.com/alambaba/flockledger'
+        ? 'alambaba/flockledger-1'
+        : rawUpdateUrl;
     return {
       ...DEFAULT_PREFERENCES,
       ...parsed,
+      updateSourceUrl: normalizedUpdateUrl,
       language:
         parsed.language === AppLanguage.ENGLISH ? AppLanguage.ENGLISH : AppLanguage.SINDHI,
       budgetAlertThresholdPercent:

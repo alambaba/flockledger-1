@@ -92,9 +92,9 @@ export const GoogleSignInScreen: React.FC = () => {
 
         <div className="text-center space-y-2.5">
           <img
-            src="/flock_icon_art.png"
+            src="/flock_icon_art.png?v=2"
             alt={s.appTitle}
-            className="w-18 h-18 mx-auto rounded-2xl object-cover border border-[var(--outline)] shadow-sm"
+            className="w-18 h-18 mx-auto rounded-2xl object-cover bg-[#f8faf7] border border-[var(--outline)] shadow-sm"
           />
           <h1 className="text-2xl font-bold tracking-tight">{s.firebaseSignInTitle}</h1>
           <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
