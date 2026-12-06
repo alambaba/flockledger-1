@@ -105,6 +105,9 @@ export interface Farm {
   caretakerActive?: boolean;
   caretakerLastSeenMillis?: number;
   caretakerActiveEmail?: string;
+  feedMonthlyBudget?: number;
+  medVetMonthlyBudget?: number;
+  budgetAlertThresholdPercent?: number;
   createdAtMillis: number;
   updatedAtMillis: number;
 }

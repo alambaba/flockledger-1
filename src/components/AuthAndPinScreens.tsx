@@ -410,9 +410,11 @@ export const PinUnlockScreen: React.FC = () => {
     prefs,
     firebaseUser,
     needsUserPinCreation,
+    isSigningIn,
     toggleLanguage,
     toggleTheme,
     unlockWithPin,
+    signInWithGoogle,
     signOutGoogle,
   } = useFlock();
 
@@ -508,6 +510,23 @@ export const PinUnlockScreen: React.FC = () => {
         >
           {s.unlockAction}
         </button>
+
+        {!firebaseUser && (
+          <div className="space-y-2.5 pt-1">
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-start gap-2 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
+              <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <span>{s.offlinePinSyncWarning}</span>
+            </div>
+            <button
+              type="button"
+              disabled={isSigningIn}
+              onClick={signInWithGoogle}
+              className="w-full py-3 px-4 rounded-2xl border border-[var(--emerald)]/50 bg-[var(--emerald-container)] text-[var(--on-emerald-container)] font-semibold text-sm cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
+            >
+              {isSigningIn ? s.signingInLabel : s.continueWithGoogleAction}
+            </button>
+          </div>
+        )}
 
         {firebaseUser && (
           <button

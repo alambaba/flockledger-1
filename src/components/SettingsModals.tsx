@@ -481,14 +481,18 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
 };
 
 export const MonthlyBudgetDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { s, prefs, saveBudgetCaps } = useFlock();
+  const { s, prefs, activeFarm, saveBudgetCaps } = useFlock();
+  const initialFeedCap = activeFarm.feedMonthlyBudget ?? prefs.feedMonthlyBudget;
+  const initialMedCap = activeFarm.medVetMonthlyBudget ?? prefs.medVetMonthlyBudget;
+  const initialThreshold =
+    activeFarm.budgetAlertThresholdPercent ?? prefs.budgetAlertThresholdPercent;
   const [feedCap, setFeedCap] = useState(
-    prefs.feedMonthlyBudget > 0 ? String(prefs.feedMonthlyBudget) : '',
+    initialFeedCap > 0 ? String(initialFeedCap) : '',
   );
   const [medCap, setMedCap] = useState(
-    prefs.medVetMonthlyBudget > 0 ? String(prefs.medVetMonthlyBudget) : '',
+    initialMedCap > 0 ? String(initialMedCap) : '',
   );
-  const [threshold, setThreshold] = useState(prefs.budgetAlertThresholdPercent || 80);
+  const [threshold, setThreshold] = useState(initialThreshold || 80);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

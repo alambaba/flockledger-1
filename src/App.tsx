@@ -75,6 +75,7 @@ const AppContent: React.FC = () => {
   const {
     authReady,
     firebaseUser,
+    offlineSessionActive,
     isSyncing,
     prefs,
     s,
@@ -127,7 +128,7 @@ const AppContent: React.FC = () => {
     );
   }
 
-  if ((!firebaseUser || !firebaseUser.emailVerified) && !prefs.offlineContinueEnabled) {
+  if ((!firebaseUser || !firebaseUser.emailVerified) && !offlineSessionActive) {
     return <GoogleSignInScreen />;
   }
 
@@ -346,9 +347,13 @@ const AppContent: React.FC = () => {
                 onClick={signInWithGoogle}
                 title={s.signInCloudAction}
                 aria-label={s.signInCloudAction}
-                className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
+                className="relative inline-flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-xl border border-amber-500/50 bg-amber-500/15 text-amber-800 dark:text-amber-200 text-xs font-semibold cursor-pointer hover:bg-amber-500/25 shrink-0"
               >
-                <CloudOff className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--muted)]" />
+                <CloudOff className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-amber-600 dark:text-amber-400" />
+                <span
+                  className="sm:hidden w-2 h-2 rounded-full bg-amber-500 shrink-0"
+                  aria-hidden="true"
+                />
                 <span className="hidden sm:inline">{s.signInCloudAction}</span>
               </button>
             )}

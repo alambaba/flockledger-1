@@ -141,6 +141,7 @@ export interface EntryDraft {
 interface FlockContextValue {
   authReady: boolean;
   firebaseUser: User | null;
+  offlineSessionActive: boolean;
   isSigningIn: boolean;
   isSyncing: boolean;
   authError: string | null;
@@ -281,6 +282,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [invitedFarmOwnerId, setInvitedFarmOwnerId] = useState<string | null>(null);
+  const [offlineSessionActive, setOfflineSessionActive] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -303,6 +305,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   prefsRef.current = prefs;
   const silentSyncRef = useRef(false);
   const lastAutoSyncAtRef = useRef(0);
+  const lastSubErrorToastAtRef = useRef(0);
   const [presenceNowTick, setPresenceNowTick] = useState(() => Date.now());
 
   const extractReadableError = useCallback((err: unknown): string => {
@@ -587,6 +590,9 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (user) {
+        if (user.emailVerified) {
+          setOfflineSessionActive(false);
+        }
         await runCloudSyncForUser(user);
       } else {
         setInvitedFarmOwnerId(null);
@@ -613,69 +619,86 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Auto-discover invitation in real time if Admin adds this User's email (or co-admin farm links) while signed in
   useEffect(() => {
     const cleanEmail = (firebaseUser?.email ?? '').trim().toLowerCase();
-    const isCoAdminAccount =
-      BOOTSTRAPPED_ADMIN_EMAILS.includes(cleanEmail) && cleanEmail !== PRIMARY_ADMIN_EMAIL;
-    const canWatchSharedFarm = !isConfirmedAdminAccount || isCoAdminAccount;
-    if (!authReady || !firebaseUser || invitedFarmOwnerId || !canWatchSharedFarm) return;
-    if (!cleanEmail) return;
-    const unsubAccess = subscribeToInvitedFarmAccess(cleanEmail, async (ownerId) => {
-      if (ownerId === firebaseUser.uid) return;
-      try {
-        const currentLocal = loadLocalStore();
-        const {
-          merged,
-          invitedFarmOwnerId: foreignOwner,
-          flockPhotos: syncedPhotos,
-        } = await syncWithCloud(
-          firebaseUser.uid,
-          firebaseUser.email,
-          currentLocal,
-        );
-        if (foreignOwner) {
-          setStore(merged);
-          if (syncedPhotos) {
-            setFlockPhotosState(syncedPhotos);
+    if (
+      !authReady ||
+      !firebaseUser ||
+      !firebaseUser.emailVerified ||
+      invitedFarmOwnerId ||
+      !cleanEmail ||
+      cleanEmail === PRIMARY_ADMIN_EMAIL
+    ) {
+      return;
+    }
+    const unsubAccess = subscribeToInvitedFarmAccess(
+      cleanEmail,
+      async (ownerId) => {
+        if (ownerId === firebaseUser.uid) return;
+        try {
+          const currentLocal = loadLocalStore();
+          const {
+            merged,
+            invitedFarmOwnerId: foreignOwner,
+            flockPhotos: syncedPhotos,
+          } = await syncWithCloud(
+            firebaseUser.uid,
+            firebaseUser.email,
+            currentLocal,
+          );
+          if (foreignOwner) {
+            setStore(merged);
+            if (syncedPhotos) {
+              setFlockPhotosState(syncedPhotos);
+            }
+            setInvitedFarmOwnerId(foreignOwner);
+            const isCloudAdminUser = BOOTSTRAPPED_ADMIN_EMAILS.includes(cleanEmail);
+            updatePrefs((p) => {
+              const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
+              const nextFarmId = hasSelected ? p.selectedFarmId : (merged.farms[0]?.id ?? p.selectedFarmId);
+              const targetFarm = merged.farms.find((f) => f.id === nextFarmId) ?? merged.farms[0];
+              const syncedSheetUrl = isCloudAdminUser
+                ? (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim()
+                : '';
+              return {
+                ...p,
+                selectedFarmId: nextFarmId,
+                ...(isCloudAdminUser
+                  ? syncedSheetUrl && syncedSheetUrl !== p.googleSheetWebhookUrl
+                    ? { googleSheetWebhookUrl: syncedSheetUrl }
+                    : {}
+                  : p.googleSheetWebhookUrl
+                    ? { googleSheetWebhookUrl: '' }
+                    : {}),
+              };
+            });
+            if (!isCloudAdminUser) {
+              setAuthenticatedAsAdmin(false);
+              setMustChangeUserPin(false);
+              setUnlockedRole(null);
+              setActiveRouteState('fundflow');
+            }
           }
-          setInvitedFarmOwnerId(foreignOwner);
-          const isCloudAdminUser = BOOTSTRAPPED_ADMIN_EMAILS.includes(cleanEmail);
-          updatePrefs((p) => {
-            const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
-            const nextFarmId = hasSelected ? p.selectedFarmId : (merged.farms[0]?.id ?? p.selectedFarmId);
-            const targetFarm = merged.farms.find((f) => f.id === nextFarmId) ?? merged.farms[0];
-            const syncedSheetUrl = isCloudAdminUser
-              ? (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim()
-              : '';
-            return {
-              ...p,
-              selectedFarmId: nextFarmId,
-              ...(isCloudAdminUser
-                ? syncedSheetUrl && syncedSheetUrl !== p.googleSheetWebhookUrl
-                  ? { googleSheetWebhookUrl: syncedSheetUrl }
-                  : {}
-                : p.googleSheetWebhookUrl
-                  ? { googleSheetWebhookUrl: '' }
-                  : {}),
-            };
-          });
-          if (!isCloudAdminUser) {
-            setAuthenticatedAsAdmin(false);
-            setMustChangeUserPin(false);
-            setUnlockedRole(null);
-            setActiveRouteState('fundflow');
-          }
+        } catch (err) {
+          console.warn('Auto-link invited farm failed:', err);
         }
-      } catch (err) {
-        console.warn('Auto-link invited farm failed:', err);
-      }
-    });
+      },
+      firebaseUser.uid,
+    );
     return () => unsubAccess();
-  }, [authReady, firebaseUser, invitedFarmOwnerId, isConfirmedAdminAccount, updatePrefs]);
+  }, [authReady, firebaseUser, invitedFarmOwnerId, updatePrefs]);
 
   // Live Firestore subscriptions when authenticated (gated until initial sync resolves ownerUid)
   useEffect(() => {
     if (!authReady || !firebaseUser || !firebaseUser.emailVerified || syncedAuthUid !== firebaseUser.uid) return;
     const ownerUid = invitedFarmOwnerId ?? firebaseUser.uid;
     const isSelfOwner = ownerUid === firebaseUser.uid || isBootstrappedAdminEmail;
+    const notifySubscriptionError = (label: string, err: Error) => {
+      console.warn(`${label} subscription warning:`, err);
+      const now = Date.now();
+      if (now - lastSubErrorToastAtRef.current > 10_000) {
+        lastSubErrorToastAtRef.current = now;
+        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+      }
+    };
     const unsubFarms = subscribeToFarms(
       ownerUid,
       firebaseUser.email,
@@ -707,11 +730,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         });
       },
       (err) => {
-        console.warn('Farms subscription warning:', err);
+        notifySubscriptionError('Farms', err);
       },
     );
     return () => unsubFarms();
-  }, [authReady, firebaseUser, syncedAuthUid, invitedFarmOwnerId, isBootstrappedAdminEmail, updatePrefs, updateStore]);
+  }, [authReady, extractReadableError, firebaseUser, syncedAuthUid, invitedFarmOwnerId, isBootstrappedAdminEmail, s.cloudSyncErrorPrefix, showToast, updatePrefs, updateStore]);
 
   useEffect(() => {
     if (!authReady || !firebaseUser || !firebaseUser.emailVerified || syncedAuthUid !== firebaseUser.uid || !activeFarm.id) return;
@@ -719,6 +742,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!ownerUid || ownerUid === 'local_admin') return;
     const isSelfOwner = ownerUid === firebaseUser.uid || isBootstrappedAdminEmail;
     const fid = activeFarm.id;
+    const notifySubError = (label: string, err: Error) => {
+      console.warn(`${label} subscription warning:`, err);
+      const now = Date.now();
+      if (now - lastSubErrorToastAtRef.current > 10_000) {
+        lastSubErrorToastAtRef.current = now;
+        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+      }
+    };
 
     const unsubEntries = subscribeToFarmEntries(
       ownerUid,
@@ -741,11 +772,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               ...preservedDirty,
               ...remoteEntries,
             ].sort((a, b) => b.entryDateMillis - a.entryDateMillis),
+            pendingUploadEntryIds: (prev.pendingUploadEntryIds ?? []).filter(
+              (id) => !remoteIds.has(id) || dirtyEntryIdsRef.current.has(id),
+            ),
           };
         });
       },
       (err) => {
-        console.warn('Entries subscription warning:', err);
+        notifySubError('Entries', err);
       },
     );
 
@@ -764,7 +798,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }));
       },
       (err) => {
-        console.warn('Comments subscription warning:', err);
+        notifySubError('Comments', err);
       },
     );
 
@@ -783,7 +817,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }));
       },
       (err) => {
-        console.warn('Notifications subscription warning:', err);
+        notifySubError('Notifications', err);
       },
     );
 
@@ -793,6 +827,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       firebaseUser.email,
       isSelfOwner,
       (remotePhotos) => {
+        const remotePhotoIds = new Set(remotePhotos.map((p) => p.id));
         setFlockPhotosState((prev) => {
           const next = [
             ...prev.filter((p) => p.farmId !== fid),
@@ -801,9 +836,15 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           saveFlockPhotos(next);
           return next;
         });
+        updateStore((prev) => ({
+          ...prev,
+          pendingUploadPhotoIds: (prev.pendingUploadPhotoIds ?? []).filter(
+            (id) => !remotePhotoIds.has(id),
+          ),
+        }));
       },
       (err) => {
-        console.warn('FlockPhotos subscription warning:', err);
+        notifySubError('FlockPhotos', err);
       },
     );
 
@@ -830,11 +871,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             ].sort(
               (a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis,
             ),
+            pendingUploadAnimalIds: (prev.pendingUploadAnimalIds ?? []).filter(
+              (id) => !remoteIds.has(id) || dirtyAnimalIdsRef.current.has(id),
+            ),
           };
         });
       },
       (err) => {
-        console.warn('Animals subscription warning:', err);
+        notifySubError('Animals', err);
       },
     );
 
@@ -845,7 +889,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       unsubPhotos();
       unsubAnimals();
     };
-  }, [authReady, firebaseUser, syncedAuthUid, activeFarm.id, activeFarmOwnerId, isBootstrappedAdminEmail, updateStore]);
+  }, [authReady, extractReadableError, firebaseUser, syncedAuthUid, activeFarm.id, activeFarmOwnerId, isBootstrappedAdminEmail, s.cloudSyncErrorPrefix, showToast, updateStore]);
 
   const farmEntries = useMemo(
     () =>
@@ -1090,21 +1134,35 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [farmAnimals],
   );
 
-  const monthlyBudgetStatus = useMemo(
-    () =>
-      computeMonthlyBudgetStatus(
-        farmEntries,
-        prefs.feedMonthlyBudget,
-        prefs.medVetMonthlyBudget,
-        prefs.budgetAlertThresholdPercent,
-      ),
-    [
+  const monthlyBudgetStatus = useMemo(() => {
+    const effectiveFeedCap =
+      typeof activeFarm.feedMonthlyBudget === 'number'
+        ? activeFarm.feedMonthlyBudget
+        : prefs.feedMonthlyBudget;
+    const effectiveMedVetCap =
+      typeof activeFarm.medVetMonthlyBudget === 'number'
+        ? activeFarm.medVetMonthlyBudget
+        : prefs.medVetMonthlyBudget;
+    const effectiveThreshold =
+      typeof activeFarm.budgetAlertThresholdPercent === 'number' &&
+      activeFarm.budgetAlertThresholdPercent > 0
+        ? activeFarm.budgetAlertThresholdPercent
+        : prefs.budgetAlertThresholdPercent;
+    return computeMonthlyBudgetStatus(
       farmEntries,
-      prefs.feedMonthlyBudget,
-      prefs.medVetMonthlyBudget,
-      prefs.budgetAlertThresholdPercent,
-    ],
-  );
+      effectiveFeedCap,
+      effectiveMedVetCap,
+      effectiveThreshold,
+    );
+  }, [
+    activeFarm.feedMonthlyBudget,
+    activeFarm.medVetMonthlyBudget,
+    activeFarm.budgetAlertThresholdPercent,
+    farmEntries,
+    prefs.feedMonthlyBudget,
+    prefs.medVetMonthlyBudget,
+    prefs.budgetAlertThresholdPercent,
+  ]);
 
   const createNotification = useCallback(
     async (params: {
@@ -1287,6 +1345,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
+      setOfflineSessionActive(false);
       updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Google Sign-In failed';
@@ -1305,6 +1364,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setAuthError(null);
       try {
         const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        setOfflineSessionActive(false);
         updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
         if (cred.user && !cred.user.emailVerified) {
           try {
@@ -1413,8 +1473,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   ]);
 
   const continueOffline = useCallback(() => {
-    updatePrefs((p) => ({ ...p, offlineContinueEnabled: true }));
-  }, [updatePrefs]);
+    setOfflineSessionActive(true);
+  }, []);
 
   const signOutGoogle = useCallback(async () => {
     if (
@@ -1431,6 +1491,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       });
     }
     await signOut(auth);
+    setOfflineSessionActive(false);
     updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
     setInvitedFarmOwnerId(null);
     setSyncedAuthUid(null);
@@ -1461,13 +1522,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     setIsSyncing(true);
     try {
+      const currentLocal = loadLocalStore();
       const {
         merged,
         uploadedCount,
         downloadedCount,
         invitedFarmOwnerId: foreignOwner,
         flockPhotos: syncedPhotos,
-      } = await syncWithCloud(firebaseUser.uid, firebaseUser.email, store);
+      } = await syncWithCloud(firebaseUser.uid, firebaseUser.email, currentLocal);
       setStore(merged);
       if (syncedPhotos) {
         setFlockPhotosState(syncedPhotos);
@@ -1495,7 +1557,6 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               : {}),
         };
       });
-      saveLocalStore(merged);
       if (!silentSyncRef.current || uploadedCount > 0) {
         showToast(
           s.cloudSyncDoneMsg
@@ -1511,7 +1572,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       silentSyncRef.current = false;
       setIsSyncing(false);
     }
-  }, [extractReadableError, firebaseUser, s, showToast, store, updatePrefs]);
+  }, [extractReadableError, firebaseUser, s, showToast, updatePrefs]);
 
   // Auto-sync: when the device comes back online or the app becomes visible again, push any
   // entries that were saved offline and pull anything new (throttled, silent unless data moved).
@@ -1658,7 +1719,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return { ok: false, error: s.adminOnlyRestrictedMsg };
         }
         if (enableOffline) {
-          updatePrefs((p) => ({ ...p, offlineContinueEnabled: true }));
+          setOfflineSessionActive(true);
         }
         setMustChangeUserPin(false);
         setAuthenticatedAsAdmin(true);
@@ -1673,8 +1734,10 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updatePrefs((p) => ({
           ...p,
           userPinLoginCount: nextCount,
-          ...(enableOffline ? { offlineContinueEnabled: true } : {}),
         }));
+        if (enableOffline) {
+          setOfflineSessionActive(true);
+        }
         setAuthenticatedAsAdmin(false);
         setMustChangeUserPin(needsChange);
         setUnlockedRole(AppRole.CARETAKER);
@@ -1705,8 +1768,10 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           caretakerPinHash: userHash,
           userPinLoginCount: 1,
           userPinChangedByUser: true,
-          ...(enableOffline ? { offlineContinueEnabled: true } : {}),
         }));
+        if (enableOffline) {
+          setOfflineSessionActive(true);
+        }
         setAuthenticatedAsAdmin(false);
         setMustChangeUserPin(false);
         setUnlockedRole(AppRole.CARETAKER);
@@ -2322,10 +2387,17 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ? store.entries.map((e) => (e.id === entry.id ? entry : e))
         : [entry, ...store.entries];
 
+      const isCloudOnline = Boolean(firebaseUser && activeFarmOwnerId !== 'local_admin');
+      dirtyEntryIdsRef.current.add(entry.id);
       updateStore((prev) => ({
         ...prev,
-        entries: nextAllEntries,
+        entries: isEdit
+          ? prev.entries.map((e) => (e.id === entry.id ? entry : e))
+          : [entry, ...prev.entries],
         deletedEntryIds: (prev.deletedEntryIds ?? []).filter((d) => d.id !== entry.id),
+        pendingUploadEntryIds: isCloudOnline
+          ? prev.pendingUploadEntryIds ?? []
+          : Array.from(new Set([...(prev.pendingUploadEntryIds ?? []), entry.id])),
       }));
 
       // Auto-add shepherd to farm roster if Admin adds a new shepherd category
@@ -2361,16 +2433,24 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       let cloudSaveFailedMsg: string | null = null;
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      if (isCloudOnline) {
         try {
           await saveEntryRemote(activeFarmOwnerId, entry, {
             isCaretakerAction: !isAdmin,
             isNew: !isEdit,
           });
           dirtyEntryIdsRef.current.delete(entry.id);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadEntryIds: (prev.pendingUploadEntryIds ?? []).filter((id) => id !== entry.id),
+          }));
         } catch (err) {
           console.warn('Cloud entry save warning:', err);
           dirtyEntryIdsRef.current.add(entry.id);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadEntryIds: Array.from(new Set([...(prev.pendingUploadEntryIds ?? []), entry.id])),
+          }));
           cloudSaveFailedMsg = extractReadableError(err);
         }
       }
@@ -2777,21 +2857,33 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         allowedEmails: mergedAllowedEmails,
         updatedAtMillis: Date.now(),
       };
-      const nextAll = store.entries.map((e) => (e.id === entryId ? updated : e));
+      const isCloudOnline = Boolean(firebaseUser && activeFarmOwnerId !== 'local_admin');
+      dirtyEntryIdsRef.current.add(updated.id);
       updateStore((prev) => ({
         ...prev,
-        entries: nextAll,
+        entries: prev.entries.map((e) => (e.id === entryId ? updated : e)),
+        pendingUploadEntryIds: isCloudOnline
+          ? prev.pendingUploadEntryIds ?? []
+          : Array.from(new Set([...(prev.pendingUploadEntryIds ?? []), updated.id])),
       }));
       let cloudErrMsg: string | null = null;
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      if (isCloudOnline) {
         try {
           await saveEntryRemote(activeFarmOwnerId, updated, {
             isCaretakerAction: !isAdmin,
           });
           dirtyEntryIdsRef.current.delete(updated.id);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadEntryIds: (prev.pendingUploadEntryIds ?? []).filter((id) => id !== updated.id),
+          }));
         } catch (err) {
           console.warn('Cloud reply question warning:', err);
           dirtyEntryIdsRef.current.add(updated.id);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadEntryIds: Array.from(new Set([...(prev.pendingUploadEntryIds ?? []), updated.id])),
+          }));
           cloudErrMsg = extractReadableError(err);
         }
       }
@@ -2936,15 +3028,43 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const saveBudgetCaps = useCallback(
     (feedCap: number, medVetCap: number, thresholdPercent: number) => {
       if (!isAdmin) return;
+      const cleanFeed = Math.max(0, Math.min(100000000, Number(feedCap) || 0));
+      const cleanMedVet = Math.max(0, Math.min(100000000, Number(medVetCap) || 0));
+      const cleanThreshold = Math.max(1, Math.min(100, Math.round(thresholdPercent || 80)));
       updatePrefs((p) => ({
         ...p,
-        feedMonthlyBudget: Math.max(0, feedCap),
-        medVetMonthlyBudget: Math.max(0, medVetCap),
-        budgetAlertThresholdPercent: thresholdPercent,
+        feedMonthlyBudget: cleanFeed,
+        medVetMonthlyBudget: cleanMedVet,
+        budgetAlertThresholdPercent: cleanThreshold,
       }));
+      const updatedFarm: Farm = {
+        ...activeFarm,
+        feedMonthlyBudget: cleanFeed,
+        medVetMonthlyBudget: cleanMedVet,
+        budgetAlertThresholdPercent: cleanThreshold,
+        updatedAtMillis: Date.now(),
+      };
+      updateStore((prev) => ({
+        ...prev,
+        farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
+      }));
+      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        void saveFarmRemote(activeFarmOwnerId, updatedFarm).catch((err) => {
+          console.warn('Cloud budget save warning:', err);
+        });
+      }
       showToast(s.budgetSavedMsg);
     },
-    [isAdmin, s.budgetSavedMsg, showToast, updatePrefs],
+    [
+      activeFarm,
+      activeFarmOwnerId,
+      firebaseUser,
+      isAdmin,
+      s.budgetSavedMsg,
+      showToast,
+      updatePrefs,
+      updateStore,
+    ],
   );
 
   const saveBackupConfig = useCallback(
@@ -3273,16 +3393,30 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         createdAtMillis: now,
         updatedAtMillis: now,
       };
+      const isCloudOnline = Boolean(firebaseUser && activeFarmOwnerId !== 'local_admin');
       setFlockPhotosState((prev) => {
         const next = [photo, ...prev];
         saveFlockPhotos(next);
         return next;
       });
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      if (!isCloudOnline) {
+        updateStore((prev) => ({
+          ...prev,
+          pendingUploadPhotoIds: Array.from(new Set([...(prev.pendingUploadPhotoIds ?? []), photo.id])),
+        }));
+      } else {
         try {
           await saveFlockPhotoRemote(activeFarmOwnerId, photo, { isNew: true });
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadPhotoIds: (prev.pendingUploadPhotoIds ?? []).filter((id) => id !== photo.id),
+          }));
         } catch (err) {
           console.warn('Cloud flock photo save warning:', err);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadPhotoIds: Array.from(new Set([...(prev.pendingUploadPhotoIds ?? []), photo.id])),
+          }));
         }
       }
       showToast(s.photoSavedMsg);
@@ -3296,6 +3430,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isAdmin,
       s.photoSavedMsg,
       showToast,
+      updateStore,
     ],
   );
 
@@ -3413,6 +3548,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updatedAtMillis: now,
       };
 
+      const isCloudOnline = Boolean(firebaseUser && activeFarmOwnerId !== 'local_admin');
       dirtyAnimalIdsRef.current.add(animal.id);
       updateStore((prev) => {
         const list = prev.animals ?? [];
@@ -3424,17 +3560,29 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           animals: nextAnimals.sort(
             (a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis,
           ),
+          pendingUploadAnimalIds: isCloudOnline
+            ? prev.pendingUploadAnimalIds ?? []
+            : Array.from(new Set([...(prev.pendingUploadAnimalIds ?? []), animal.id])),
         };
       });
 
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      if (isCloudOnline) {
         try {
           await saveAnimalRemote(activeFarmOwnerId, animal, {
             isNew: !isEdit,
             isCaretakerAction: isEdit && !isAdmin,
           });
+          dirtyAnimalIdsRef.current.delete(animal.id);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadAnimalIds: (prev.pendingUploadAnimalIds ?? []).filter((id) => id !== animal.id),
+          }));
         } catch (err) {
           console.warn('Cloud animal save warning:', err);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadAnimalIds: Array.from(new Set([...(prev.pendingUploadAnimalIds ?? []), animal.id])),
+          }));
           showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
         }
       }
@@ -3472,18 +3620,31 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         promotedToAdultMillis: now,
         updatedAtMillis: now,
       };
+      const isCloudOnline = Boolean(firebaseUser && activeFarmOwnerId !== 'local_admin');
       dirtyAnimalIdsRef.current.add(updated.id);
       updateStore((prev) => ({
         ...prev,
         animals: (prev.animals ?? []).map((a) => (a.id === updated.id ? updated : a)),
+        pendingUploadAnimalIds: isCloudOnline
+          ? prev.pendingUploadAnimalIds ?? []
+          : Array.from(new Set([...(prev.pendingUploadAnimalIds ?? []), updated.id])),
       }));
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      if (isCloudOnline) {
         try {
           await saveAnimalRemote(activeFarmOwnerId, updated, {
             isCaretakerAction: !isAdmin,
           });
+          dirtyAnimalIdsRef.current.delete(updated.id);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadAnimalIds: (prev.pendingUploadAnimalIds ?? []).filter((id) => id !== updated.id),
+          }));
         } catch (err) {
           console.warn('Cloud animal promote warning:', err);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadAnimalIds: Array.from(new Set([...(prev.pendingUploadAnimalIds ?? []), updated.id])),
+          }));
         }
       }
       showToast(s.animalPromotedMsg);
@@ -3532,18 +3693,31 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updatedAtMillis: now,
       };
 
+      const isCloudOnline = Boolean(firebaseUser && activeFarmOwnerId !== 'local_admin');
       dirtyAnimalIdsRef.current.add(updated.id);
       updateStore((prev) => ({
         ...prev,
         animals: (prev.animals ?? []).map((a) => (a.id === updated.id ? updated : a)),
+        pendingUploadAnimalIds: isCloudOnline
+          ? prev.pendingUploadAnimalIds ?? []
+          : Array.from(new Set([...(prev.pendingUploadAnimalIds ?? []), updated.id])),
       }));
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      if (isCloudOnline) {
         try {
           await saveAnimalRemote(activeFarmOwnerId, updated, {
             isCaretakerAction: !isAdmin,
           });
+          dirtyAnimalIdsRef.current.delete(updated.id);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadAnimalIds: (prev.pendingUploadAnimalIds ?? []).filter((id) => id !== updated.id),
+          }));
         } catch (err) {
           console.warn('Cloud animal outcome warning:', err);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadAnimalIds: Array.from(new Set([...(prev.pendingUploadAnimalIds ?? []), updated.id])),
+          }));
         }
       }
       showToast(s.animalOutcomeSavedMsg);
@@ -3689,6 +3863,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     if (toAdd.length === 0) return 0;
 
+    const isCloudOnline = Boolean(firebaseUser && activeFarmOwnerId !== 'local_admin');
     for (const item of toAdd) {
       dirtyAnimalIdsRef.current.add(item.id);
     }
@@ -3698,14 +3873,22 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       animals: [...toAdd, ...(prev.animals ?? [])].sort(
         (a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis,
       ),
+      pendingUploadAnimalIds: isCloudOnline
+        ? prev.pendingUploadAnimalIds ?? []
+        : Array.from(new Set([...(prev.pendingUploadAnimalIds ?? []), ...toAdd.map((i) => i.id)])),
     }));
 
-    if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+    if (isCloudOnline) {
       for (const item of toAdd) {
         try {
           await saveAnimalRemote(activeFarmOwnerId, item, { isNew: true });
+          dirtyAnimalIdsRef.current.delete(item.id);
         } catch (err) {
           console.warn('Cloud imported animal save warning:', err);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadAnimalIds: Array.from(new Set([...(prev.pendingUploadAnimalIds ?? []), item.id])),
+          }));
         }
       }
     }
@@ -3734,6 +3917,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const value: FlockContextValue = {
     authReady,
     firebaseUser,
+    offlineSessionActive,
     isSigningIn,
     isSyncing,
     authError,

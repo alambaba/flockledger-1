@@ -103,6 +103,7 @@ service cloud.firestore {
           'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
           'userPinHash', 'userPinSalt', 'userPinResetAtMillis', 'googleSheetWebhookUrl',
           'caretakerActive', 'caretakerLastSeenMillis', 'caretakerActiveEmail',
+          'feedMonthlyBudget', 'medVetMonthlyBudget', 'budgetAlertThresholdPercent',
           'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
         ])
         && isValidString(data.name, 1, 80)
@@ -119,6 +120,9 @@ service cloud.firestore {
         && (!('caretakerActive' in data) || data.caretakerActive is bool)
         && (!('caretakerLastSeenMillis' in data) || (data.caretakerLastSeenMillis is int && data.caretakerLastSeenMillis >= 0))
         && (!('caretakerActiveEmail' in data) || isValidString(data.caretakerActiveEmail, 0, 200))
+        && (!('feedMonthlyBudget' in data) || ((data.feedMonthlyBudget is int || data.feedMonthlyBudget is float) && data.feedMonthlyBudget >= 0 && data.feedMonthlyBudget <= 100000000))
+        && (!('medVetMonthlyBudget' in data) || ((data.medVetMonthlyBudget is int || data.medVetMonthlyBudget is float) && data.medVetMonthlyBudget >= 0 && data.medVetMonthlyBudget <= 100000000))
+        && (!('budgetAlertThresholdPercent' in data) || (data.budgetAlertThresholdPercent is int && data.budgetAlertThresholdPercent >= 1 && data.budgetAlertThresholdPercent <= 100))
         && data.createdAtMillis is int
         && data.createdAtMillis >= 0
         && data.updatedAtMillis is int
@@ -377,6 +381,7 @@ service cloud.firestore {
                 'name', 'shepherds', 'initialFlockCount', 'adminEmail', 'caretakerEmails',
                 'userPinHash', 'userPinSalt', 'userPinResetAtMillis', 'googleSheetWebhookUrl',
                 'caretakerActive', 'caretakerLastSeenMillis', 'caretakerActiveEmail',
+                'feedMonthlyBudget', 'medVetMonthlyBudget', 'budgetAlertThresholdPercent',
                 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
               ])
             )
@@ -412,14 +417,11 @@ service cloud.firestore {
           allow get: if isValidId(farmId) && isValidId(entryId) && (
             isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && (
-              (resource == null && isFarmCaretaker(userId, farmId))
-              || (resource != null && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
-            ))
+            || isFarmCaretaker(userId, farmId)
           );
           allow list: if isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails));
+            || isFarmCaretaker(userId, farmId);
           allow create: if isVerifiedUser()
             && isValidId(farmId)
             && isValidId(entryId)
@@ -471,14 +473,11 @@ service cloud.firestore {
           allow get: if isValidId(farmId) && isValidId(commentId) && (
             isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && (
-              (resource == null && isFarmCaretaker(userId, farmId))
-              || (resource != null && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
-            ))
+            || isFarmCaretaker(userId, farmId)
           );
           allow list: if isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails));
+            || isFarmCaretaker(userId, farmId);
           allow create: if isVerifiedUser()
             && isValidId(farmId)
             && isValidId(commentId)
@@ -507,14 +506,11 @@ service cloud.firestore {
           allow get: if isValidId(farmId) && isValidId(notificationId) && (
             isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && (
-              (resource == null && isFarmCaretaker(userId, farmId))
-              || (resource != null && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
-            ))
+            || isFarmCaretaker(userId, farmId)
           );
           allow list: if isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails));
+            || isFarmCaretaker(userId, farmId);
           allow create: if isVerifiedUser()
             && isValidId(farmId)
             && isValidId(notificationId)
@@ -553,14 +549,11 @@ service cloud.firestore {
           allow get: if isValidId(farmId) && isValidId(photoId) && (
             isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && (
-              (resource == null && isFarmCaretaker(userId, farmId))
-              || (resource != null && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
-            ))
+            || isFarmCaretaker(userId, farmId)
           );
           allow list: if isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails));
+            || isFarmCaretaker(userId, farmId);
           allow create: if isVerifiedUser()
             && isValidId(farmId)
             && isValidId(photoId)
@@ -597,14 +590,11 @@ service cloud.firestore {
           allow get: if isValidId(farmId) && isValidId(animalId) && (
             isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && (
-              (resource == null && isFarmCaretaker(userId, farmId))
-              || (resource != null && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails))
-            ))
+            || isFarmCaretaker(userId, farmId)
           );
           allow list: if isOwner(userId)
             || isBootstrappedAdmin()
-            || (isVerifiedUser() && ('allowedEmails' in existing()) && (authEmail() in existing().allowedEmails));
+            || isFarmCaretaker(userId, farmId);
           allow create: if isVerifiedUser()
             && isValidId(farmId)
             && isValidId(animalId)

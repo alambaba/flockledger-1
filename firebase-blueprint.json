@@ -95,6 +95,18 @@
           "description": "Email of the last active caretaker/user",
           "maxLength": 200
         },
+        "feedMonthlyBudget": {
+          "type": "number",
+          "description": "Optional monthly Feed & Grain budget cap in PKR (0..100000000)"
+        },
+        "medVetMonthlyBudget": {
+          "type": "number",
+          "description": "Optional monthly Medicine & Vet budget cap in PKR (0..100000000)"
+        },
+        "budgetAlertThresholdPercent": {
+          "type": "integer",
+          "description": "Optional budget alert threshold percentage (1..100)"
+        },
         "createdAtMillis": {
           "type": "integer",
           "description": "Client creation epoch milliseconds"
