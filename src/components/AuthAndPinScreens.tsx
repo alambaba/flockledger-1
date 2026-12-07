@@ -14,7 +14,6 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
-import { PWAInstallButton } from './PWAInstallControls';
 
 export const GoogleSignInScreen: React.FC = () => {
   const {
@@ -214,8 +213,6 @@ export const GoogleSignInScreen: React.FC = () => {
             >
               {s.continueOfflineAction}
             </button>
-
-            <PWAInstallButton variant="full" />
 
             <button
               type="button"

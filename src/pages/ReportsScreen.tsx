@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Calendar,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Download,
   Edit3,
   MessageSquarePlus,
@@ -61,10 +64,12 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
     resolveComment,
     deleteComment,
     exportCsv,
+    exportFilteredJson,
   } = useFlock();
 
   const now = new Date();
-  const [filterMode, setFilterMode] = useState<ReportFilterMode>(ReportFilterMode.MONTHLY);
+  const [filterMode, setFilterMode] = useState<ReportFilterMode>(ReportFilterMode.DAILY);
+  const [selectedDateStr, setSelectedDateStr] = useState(toDateInputValue(now.getTime()));
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
   const [selectedCategory, setSelectedCategory] = useState<EntryCategory | null>(null);
@@ -74,6 +79,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   );
   const [endDateStr, setEndDateStr] = useState(toDateInputValue(now.getTime()));
   const [includePending, setIncludePending] = useState(true);
+  const [showDateBreakdown, setShowDateBreakdown] = useState(true);
 
   const [linkedEntryId, setLinkedEntryId] = useState<string>('');
   const [commentText, setCommentText] = useState('');
@@ -86,6 +92,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       filterLedgerEntriesForReport({
         entries,
         mode: filterMode,
+        selectedDateMillis: fromDateInputValue(selectedDateStr),
         year,
         monthZeroBased: month,
         filterCategory: selectedCategory,
@@ -97,6 +104,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
     [
       entries,
       filterMode,
+      selectedDateStr,
       year,
       month,
       selectedCategory,
@@ -106,6 +114,33 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       includePending,
     ],
   );
+
+  const dateWiseGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      { dateKey: string; entries: LedgerEntry[]; inflows: number; outflows: number }
+    >();
+    for (const e of entries) {
+      if (e.approvalStatus === ApprovalStatus.REJECTED) continue;
+      if (!includePending && e.approvalStatus === ApprovalStatus.PENDING) continue;
+      const dateKey = toDateInputValue(e.entryDateMillis);
+      let group = map.get(dateKey);
+      if (!group) {
+        group = { dateKey, entries: [], inflows: 0, outflows: 0 };
+        map.set(dateKey, group);
+      }
+      group.entries.push(e);
+      if (
+        e.approvalStatus === ApprovalStatus.APPROVED &&
+        e.paymentMethod === PaymentMethod.CASH &&
+        e.category !== EntryCategory.LIVESTOCK_DEATH
+      ) {
+        if (isCashInflowCategory(e.category)) group.inflows += e.amount;
+        else group.outflows += e.amount;
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+  }, [entries, includePending]);
 
   const filteredTotals = useMemo(() => {
     let inflows = 0;
@@ -126,6 +161,23 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
     setMonth(next.getMonth());
   };
 
+  const stepDay = (delta: number) => {
+    const baseMs = fromDateInputValue(selectedDateStr) ?? Date.now();
+    const d = new Date(baseMs);
+    d.setDate(d.getDate() + delta);
+    setSelectedDateStr(toDateInputValue(d.getTime()));
+  };
+
+  const exportTag = useMemo(() => {
+    if (filterMode === ReportFilterMode.DAILY) return selectedDateStr;
+    if (filterMode === ReportFilterMode.MONTHLY) {
+      return `${year}-${String(month + 1).padStart(2, '0')}`;
+    }
+    if (filterMode === ReportFilterMode.YEARLY) return String(year);
+    if (filterMode === ReportFilterMode.CUSTOM) return `${startDateStr}_to_${endDateStr}`;
+    return selectedCategory ?? 'all';
+  }, [filterMode, selectedDateStr, year, month, startDateStr, endDateStr, selectedCategory]);
+
   const handleSendComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentText.trim()) return;
@@ -143,11 +195,19 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={exportCsv}
+            onClick={() => exportCsv(filteredEntries, `flock_ledger_${exportTag}.xlsx`)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
           >
             <Download className="w-4 h-4" />
             {s.exportCsvShare}
+          </button>
+          <button
+            type="button"
+            onClick={() => exportFilteredJson(filteredEntries, exportTag)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+          >
+            <Download className="w-4 h-4" />
+            {s.exportJsonLabel}
           </button>
           <button
             type="button"
@@ -175,6 +235,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       <div className="no-print rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3">
         <div className="flex flex-wrap gap-1.5">
           {[
+            { mode: ReportFilterMode.DAILY, label: s.filterDaily },
             { mode: ReportFilterMode.MONTHLY, label: s.filterMonthly },
             { mode: ReportFilterMode.YEARLY, label: s.filterYearly },
             { mode: ReportFilterMode.CATEGORY, label: s.filterCategories },
@@ -194,6 +255,42 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
             </button>
           ))}
         </div>
+
+        {filterMode === ReportFilterMode.DAILY && (
+          <div className="space-y-2 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => stepDay(-1)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                {s.previousDayAction}
+              </button>
+              <div className="flex items-center gap-2 min-w-0">
+                <label className="text-xs text-[var(--muted)] hidden sm:inline">
+                  {s.selectedDateLabel}:
+                </label>
+                <input
+                  type="date"
+                  value={selectedDateStr}
+                  onChange={(e) => {
+                    if (e.target.value) setSelectedDateStr(e.target.value);
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-bold tabular-nums"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => stepDay(1)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+              >
+                {s.nextDayAction}
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {filterMode === ReportFilterMode.MONTHLY && (
           <div className="flex items-center justify-between gap-2 pt-1">
@@ -330,6 +427,84 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           <span>{s.includePendingPdfLabel}</span>
         </label>
       </div>
+
+      {/* Date-Wise Summary from Live Firebase */}
+      {dateWiseGroups.length > 0 && (
+        <div className="no-print rounded-2xl border border-[var(--outline)] bg-[var(--card)] overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowDateBreakdown((v) => !v)}
+            className="w-full px-4 py-3 flex items-center justify-between gap-2 text-xs font-bold cursor-pointer hover:bg-[var(--surface)]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+              <span>{s.dateWiseBreakdownHeading.replace('%d', String(dateWiseGroups.length))}</span>
+            </span>
+            {showDateBreakdown ? (
+              <ChevronUp className="w-4 h-4 shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 shrink-0" />
+            )}
+          </button>
+
+          {showDateBreakdown && (
+            <div className="px-4 pb-3.5 pt-1 border-t border-[var(--outline)] space-y-2 max-h-64 overflow-y-auto">
+              {dateWiseGroups.map((group) => {
+                const isActiveDay =
+                  filterMode === ReportFilterMode.DAILY && selectedDateStr === group.dateKey;
+                return (
+                  <div
+                    key={group.dateKey}
+                    className={`rounded-xl border p-2.5 flex flex-wrap items-center justify-between gap-2 transition ${
+                      isActiveDay
+                        ? 'border-[var(--emerald)] bg-[var(--emerald-container)]/40'
+                        : 'border-[var(--outline)] bg-[var(--surface)]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterMode(ReportFilterMode.DAILY);
+                        setSelectedDateStr(group.dateKey);
+                      }}
+                      className="text-start min-w-0 flex-1 cursor-pointer"
+                    >
+                      <p className="text-xs font-bold tabular-nums">
+                        {group.dateKey} ·{' '}
+                        {s.filteredCountLabel.replace('%d', String(group.entries.length))}
+                      </p>
+                      <p className="text-[11px] text-[var(--muted)] tabular-nums truncate">
+                        +{formatPKR(group.inflows, s.currencyPrefix)} · -
+                        {formatPKR(group.outflows, s.currencyPrefix)}
+                      </p>
+                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          exportCsv(group.entries, `flock_ledger_${group.dateKey}.xlsx`)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card-hi)]"
+                      >
+                        <Download className="w-3 h-3" />
+                        Excel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => exportFilteredJson(group.entries, group.dateKey)}
+                        className="px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card-hi)]"
+                      >
+                        <Download className="w-3 h-3" />
+                        JSON
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Filtered Summary KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">

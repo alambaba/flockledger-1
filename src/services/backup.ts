@@ -1,4 +1,5 @@
 import {
+  AnimalRecord,
   ApprovalStatus,
   AvailableAppUpdate,
   BackupExecutionResult,
@@ -16,11 +17,22 @@ import {
 } from '../utils/farmCalculations';
 import { buildXlsxBlob, XlsxCellValue } from '../utils/xlsxExport';
 
-const SNAPSHOTS_KEY = 'flockledger_backup_snapshots_v1';
+const LEGACY_SNAPSHOTS_KEY = 'flockledger_backup_snapshots_v1';
+const DAILY_SNAPSHOTS_KEY = 'flockledger_daily_snapshots_v1';
+
+export interface SavedBackupSnapshot {
+  id: string;
+  timestamp: number;
+  dateKey: string;
+  farmName: string;
+  entryCount: number;
+  json: string;
+  isLegacy: boolean;
+}
 
 export const GOOGLE_APPS_SCRIPT_TEMPLATE = `const SPREADSHEET_ID = "1lG8pY2FmgXDw4TOUyegGF2wy8-2yiJ6ZgmCHP90GgKg";
 const SHEET_NAME = "FlockLedger";
-const SCRIPT_VERSION = 4;
+const SCRIPT_VERSION = 5;
 
 function doGet() {
   return ContentService
@@ -248,13 +260,7 @@ function doPost(e) {
         if (!isValidEntryId_(rowId, row[0])) continue;
         if (!rowFarmId) continue;
         if (rowApproval !== "APPROVED") continue;
-        if (deletedId && rowId === deletedId) continue;
         if (incomingIdMap[rowId]) continue;
-
-        if (action === "SYNC") {
-          if (farmId && rowFarmId === farmId) continue;
-          if (farmName && (rowFarmId === farmName || rowFarmName === farmName)) continue;
-        }
 
         var existingFarmSig = (rowFarmId || rowFarmName) + "::" + buildNormalizedSig_(row);
         if (incomingSigMap[existingFarmSig]) continue;
@@ -269,9 +275,7 @@ function doPost(e) {
       sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
     }
 
-    const finalRows = action === "DELETE"
-      ? preservedOtherRows
-      : preservedOtherRows.concat(incomingRows);
+    const finalRows = preservedOtherRows.concat(incomingRows);
 
     finalRows.sort(function(a, b) {
       return formatSheetDate_(b[4], false).localeCompare(formatSheetDate_(a[4], false));
@@ -314,23 +318,123 @@ function formatTimestampIso(millis: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
-export function getSnapshotCount(): number {
+export function getLocalDateKey(millis: number): string {
+  return formatTimestampIso(millis).slice(0, 10);
+}
+
+function summarizeSnapshotPayload(rawJson: string): { farmName: string; entryCount: number } {
   try {
-    const raw = localStorage.getItem(SNAPSHOTS_KEY);
-    if (!raw) return 0;
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr.length : 0;
+    const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+    const farms = Array.isArray(parsed.farms) ? (parsed.farms as Record<string, unknown>[]) : [];
+    const farmName =
+      typeof parsed.farmName === 'string' && parsed.farmName.trim()
+        ? parsed.farmName.trim()
+        : typeof farms[0]?.name === 'string' && farms[0].name.trim()
+          ? farms[0].name.trim()
+          : 'Farm';
+    const entryCount = Array.isArray(parsed.entries)
+      ? parsed.entries.length
+      : Number(parsed.entryCount ?? 0) || 0;
+    return { farmName, entryCount };
   } catch {
-    return 0;
+    return { farmName: 'Farm', entryCount: 0 };
+  }
+}
+
+export function listSavedSnapshots(): SavedBackupSnapshot[] {
+  const results: SavedBackupSnapshot[] = [];
+  const seenIds = new Set<string>();
+
+  const readBucket = (key: string, isLegacy: boolean) => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return;
+      const arr = JSON.parse(raw) as { id?: string; timestamp?: number; json?: string }[];
+      if (!Array.isArray(arr)) return;
+      for (const item of arr) {
+        if (!item || typeof item.json !== 'string' || typeof item.timestamp !== 'number') continue;
+        const id = typeof item.id === 'string' && item.id ? item.id : `snap_${item.timestamp}`;
+        if (seenIds.has(id)) continue;
+        seenIds.add(id);
+        const { farmName, entryCount } = summarizeSnapshotPayload(item.json);
+        results.push({
+          id,
+          timestamp: item.timestamp,
+          dateKey: getLocalDateKey(item.timestamp),
+          farmName,
+          entryCount,
+          json: item.json,
+          isLegacy,
+        });
+      }
+    } catch {
+      // ignore corrupted snapshot storage
+    }
+  };
+
+  readBucket(DAILY_SNAPSHOTS_KEY, false);
+  readBucket(LEGACY_SNAPSHOTS_KEY, true);
+  return results.sort((a, b) => b.timestamp - a.timestamp);
+}
+
+export function getSnapshotCount(): number {
+  return listSavedSnapshots().length;
+}
+
+export function saveDailySnapshot(
+  farms: Farm[],
+  entries: LedgerEntry[],
+  animals: AnimalRecord[] = [],
+  timestampMillis = Date.now(),
+): boolean {
+  const dateKey = getLocalDateKey(timestampMillis);
+  const compactEntries = entries.map((e) => (e.receiptBase64 ? { ...e, receiptBase64: null } : e));
+  const compactAnimals = animals.map((a) => (a.photoBase64 ? { ...a, photoBase64: null } : a));
+  const json = buildFullSafetyBackupJson(farms, compactEntries, compactAnimals, timestampMillis);
+  try {
+    const raw = localStorage.getItem(DAILY_SNAPSHOTS_KEY);
+    const list: { id: string; dateKey?: string; timestamp: number; json: string }[] = raw
+      ? JSON.parse(raw)
+      : [];
+    const filtered = Array.isArray(list)
+      ? list.filter((item) => (item.dateKey || getLocalDateKey(item.timestamp)) !== dateKey)
+      : [];
+    const next = [{ id: `daily_${dateKey}`, dateKey, timestamp: timestampMillis, json }, ...filtered]
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, 14);
+    localStorage.setItem(DAILY_SNAPSHOTS_KEY, JSON.stringify(next));
+    return true;
+  } catch {
+    // If storage is tight, retry keeping only the latest 3 daily snapshots
+    try {
+      localStorage.setItem(
+        DAILY_SNAPSHOTS_KEY,
+        JSON.stringify([{ id: `daily_${dateKey}`, dateKey, timestamp: timestampMillis, json }]),
+      );
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 
 function saveLocalSnapshot(farmId: string, timestamp: number, json: string): boolean {
   try {
-    const raw = localStorage.getItem(SNAPSHOTS_KEY);
-    const list: { id: string; timestamp: number; json: string }[] = raw ? JSON.parse(raw) : [];
-    const next = [{ id: `${farmId.slice(0, 10)}_${timestamp}`, timestamp, json }, ...list].slice(0, 8);
-    localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(next));
+    const dateKey = getLocalDateKey(timestamp);
+    const raw = localStorage.getItem(DAILY_SNAPSHOTS_KEY);
+    const list: { id: string; dateKey?: string; timestamp: number; json: string }[] = raw
+      ? JSON.parse(raw)
+      : [];
+    const filtered = Array.isArray(list)
+      ? list.filter((item) => (item.dateKey || getLocalDateKey(item.timestamp)) !== dateKey)
+      : [];
+    const next = [
+      { id: `${farmId.slice(0, 10)}_${dateKey}`, dateKey, timestamp, json },
+      ...filtered,
+    ]
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, 14);
+    localStorage.setItem(DAILY_SNAPSHOTS_KEY, JSON.stringify(next));
     return true;
   } catch {
     return false;
@@ -561,7 +665,7 @@ export async function performBackup(
     }
   }
 
-  let siaStorageStatus = 'Not configured (Saved locally)';
+  let siaStorageStatus = '';
   if (prefs.siaEndpointUrl.trim()) {
     try {
       const cleanBase = prefs.siaEndpointUrl.trim().replace(/\/+$/, '');
@@ -597,12 +701,20 @@ export async function performBackup(
     hour12: false,
   }).format(new Date(now));
 
+  const parts = [`${timeText}`, `Daily Backup: ${localFileSaved ? 'OK' : 'Fail'}`];
+  if (webhookUrl) {
+    parts.push(`Sheet: ${googleSheetStatus}`);
+  }
+  if (siaStorageStatus) {
+    parts.push(`Sia: ${siaStorageStatus}`);
+  }
+
   return {
     timestampMillis: now,
     localFileSaved,
     googleSheetStatus,
     siaStorageStatus,
-    overallSummary: `${timeText} · Local: ${localFileSaved ? 'OK' : 'Fail'} · Sheet: ${googleSheetStatus} · Sia: ${siaStorageStatus}`,
+    overallSummary: parts.join(' · '),
   };
 }
 
@@ -622,7 +734,11 @@ export function triggerDownload(
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function exportCsvFile(farm: Farm, entries: LedgerEntry[]): void {
+export function exportCsvFile(
+  farm: Farm,
+  entries: LedgerEntry[],
+  filenameOverride?: string,
+): void {
   const headers: XlsxCellValue[] = [
     'ID',
     'Date',
@@ -655,22 +771,27 @@ export function exportCsvFile(farm: Farm, entries: LedgerEntry[]): void {
   ]);
   const blob = buildXlsxBlob(farm.name || 'FlockLedger', [headers, ...rows]);
   triggerDownload(
-    `flock_ledger_${farm.id.slice(0, 12)}.xlsx`,
+    filenameOverride || `flock_ledger_${farm.id.slice(0, 12)}.xlsx`,
     blob,
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   );
 }
 
-export function buildFullSafetyBackupJson(farms: Farm[], entries: LedgerEntry[]): string {
-  const now = Date.now();
+export function buildFullSafetyBackupJson(
+  farms: Farm[],
+  entries: LedgerEntry[],
+  animals: AnimalRecord[] = [],
+  timestampMillis = Date.now(),
+): string {
   return JSON.stringify(
     {
       app: 'FlockLedger',
-      backupFormatVersion: 2,
-      backupTimestamp: now,
-      backupDate: formatTimestampIso(now),
+      backupFormatVersion: 3,
+      backupTimestamp: timestampMillis,
+      backupDate: formatTimestampIso(timestampMillis),
       farmCount: farms.length,
       entryCount: entries.length,
+      animalCount: animals.length,
       farms: farms.map((f) => ({
         id: f.id,
         ownerId: f.ownerId,
@@ -679,6 +800,13 @@ export function buildFullSafetyBackupJson(farms: Farm[], entries: LedgerEntry[])
         initialFlockCount: f.initialFlockCount,
         adminEmail: f.adminEmail,
         caretakerEmails: f.caretakerEmails,
+        ...(f.feedMonthlyBudget !== undefined ? { feedMonthlyBudget: f.feedMonthlyBudget } : {}),
+        ...(f.medVetMonthlyBudget !== undefined
+          ? { medVetMonthlyBudget: f.medVetMonthlyBudget }
+          : {}),
+        ...(f.budgetAlertThresholdPercent !== undefined
+          ? { budgetAlertThresholdPercent: f.budgetAlertThresholdPercent }
+          : {}),
         createdAtMillis: f.createdAtMillis,
         updatedAtMillis: f.updatedAtMillis,
       })),
@@ -704,23 +832,77 @@ export function buildFullSafetyBackupJson(farms: Farm[], entries: LedgerEntry[])
         allowedEmails: e.allowedEmails,
         paymentMethod: e.paymentMethod,
       })),
+      animals: animals.map((a) => ({
+        id: a.id,
+        farmId: a.farmId,
+        tagNumber: a.tagNumber,
+        name: a.name,
+        sex: a.sex,
+        stage: a.stage,
+        origin: a.origin,
+        status: a.status,
+        count: a.count,
+        soldCount: a.soldCount,
+        deadCount: a.deadCount,
+        motherTag: a.motherTag,
+        breedOrColor: a.breedOrColor,
+        purchasePrice: a.purchasePrice,
+        salePrice: a.salePrice,
+        eventDateMillis: a.eventDateMillis,
+        statusDateMillis: a.statusDateMillis,
+        promotedToAdultMillis: a.promotedToAdultMillis,
+        ...(a.photoBase64 ? { photoBase64: a.photoBase64 } : {}),
+        note: a.note,
+        createdByName: a.createdByName,
+        createdByUid: a.createdByUid,
+        allowedEmails: a.allowedEmails,
+        createdAtMillis: a.createdAtMillis,
+        updatedAtMillis: a.updatedAtMillis,
+      })),
     },
     null,
     2,
   );
 }
 
-export function downloadFullSafetyBackup(farms: Farm[], entries: LedgerEntry[]): void {
-  const json = buildFullSafetyBackupJson(farms, entries);
-  triggerDownload('FlockLedger_Safety_Backup.json', json, 'application/json;charset=utf-8;');
+export function downloadFullSafetyBackup(
+  farms: Farm[],
+  entries: LedgerEntry[],
+  animals: AnimalRecord[] = [],
+  filenameOverride?: string,
+): void {
+  const now = Date.now();
+  const dateKey = getLocalDateKey(now);
+  const json = buildFullSafetyBackupJson(farms, entries, animals, now);
+  triggerDownload(
+    filenameOverride || `FlockLedger_Daily_Backup_${dateKey}.json`,
+    json,
+    'application/json;charset=utf-8;',
+  );
+}
+
+function parseFlexibleDateMillis(rawMillis: unknown, rawDateStr: unknown, fallback: number): number {
+  if (typeof rawMillis === 'number' && Number.isFinite(rawMillis) && rawMillis > 0) {
+    return Math.round(rawMillis);
+  }
+  if (typeof rawDateStr === 'string' && rawDateStr.trim()) {
+    const normalized = rawDateStr.trim().replace(' ', 'T');
+    const parsed = Date.parse(normalized);
+    if (!Number.isNaN(parsed) && parsed > 0) {
+      return parsed;
+    }
+  }
+  return fallback;
 }
 
 export function parseFullSafetyBackupJson(rawJson: string): {
   farms: Farm[];
   entries: LedgerEntry[];
+  animals: AnimalRecord[];
 } {
   const root = JSON.parse(rawJson) as Record<string, unknown>;
   const now = Date.now();
+  const snapshotTime = parseFlexibleDateMillis(root.backupTimestamp, root.backupDate, now);
 
   const farms: Farm[] = [];
   if (Array.isArray(root.farms)) {
@@ -746,8 +928,17 @@ export function parseFullSafetyBackupJson(rawJson: string): {
         initialFlockCount: Number(obj.initialFlockCount ?? 0),
         adminEmail: typeof obj.adminEmail === 'string' ? obj.adminEmail.trim().toLowerCase() : '',
         caretakerEmails,
-        createdAtMillis: Number(obj.createdAtMillis ?? now),
-        updatedAtMillis: Number(obj.updatedAtMillis ?? now),
+        ...(typeof obj.feedMonthlyBudget === 'number'
+          ? { feedMonthlyBudget: obj.feedMonthlyBudget }
+          : {}),
+        ...(typeof obj.medVetMonthlyBudget === 'number'
+          ? { medVetMonthlyBudget: obj.medVetMonthlyBudget }
+          : {}),
+        ...(typeof obj.budgetAlertThresholdPercent === 'number'
+          ? { budgetAlertThresholdPercent: obj.budgetAlertThresholdPercent }
+          : {}),
+        createdAtMillis: Number(obj.createdAtMillis ?? snapshotTime),
+        updatedAtMillis: Number(obj.updatedAtMillis ?? snapshotTime),
       });
     }
   } else {
@@ -762,8 +953,8 @@ export function parseFullSafetyBackupJson(rawJson: string): {
       initialFlockCount: 0,
       adminEmail: '',
       caretakerEmails: [],
-      createdAtMillis: now,
-      updatedAtMillis: now,
+      createdAtMillis: snapshotTime,
+      updatedAtMillis: snapshotTime,
     });
   }
 
@@ -776,8 +967,13 @@ export function parseFullSafetyBackupJson(rawJson: string): {
       const cat = parseEntryCategory(typeof obj.category === 'string' ? obj.category : null);
       const amount = Number(obj.amount ?? 0);
       if (!Number.isFinite(amount) || amount < 0) continue;
-      if (amount === 0 && cat !== 'LIVESTOCK_DEATH') continue;
-      const entryDateMillis = Number(obj.entryDateMillis ?? now);
+      const livestockCount = Number(obj.livestockCount ?? 0);
+      if (amount === 0 && cat !== 'LIVESTOCK_DEATH' && livestockCount <= 0) continue;
+      const entryDateMillis = parseFlexibleDateMillis(
+        obj.entryDateMillis,
+        obj.date,
+        snapshotTime,
+      );
       const allowedEmails = Array.isArray(obj.allowedEmails)
         ? obj.allowedEmails
             .filter((e): e is string => typeof e === 'string' && e.trim().length > 0)
@@ -795,7 +991,7 @@ export function parseFullSafetyBackupJson(rawJson: string): {
         category: cat,
         subCategory: typeof obj.subCategory === 'string' ? obj.subCategory : '',
         amount,
-        livestockCount: Number(obj.livestockCount ?? 0),
+        livestockCount: Number.isFinite(livestockCount) ? livestockCount : 0,
         shepherdName: typeof obj.shepherdName === 'string' ? obj.shepherdName : '',
         title: typeof obj.title === 'string' && obj.title.trim() ? obj.title.trim() : 'Entry',
         note: typeof obj.note === 'string' ? obj.note : '',
@@ -805,7 +1001,7 @@ export function parseFullSafetyBackupJson(rawJson: string): {
             : null,
         entryDateMillis,
         createdAtMillis: Number(obj.createdAtMillis ?? entryDateMillis),
-        updatedAtMillis: Number(obj.updatedAtMillis ?? now),
+        updatedAtMillis: Number(obj.updatedAtMillis ?? snapshotTime),
         approvalStatus: parseApprovalStatus(
           typeof obj.approvalStatus === 'string' ? obj.approvalStatus : ApprovalStatus.APPROVED,
         ),
@@ -819,7 +1015,58 @@ export function parseFullSafetyBackupJson(rawJson: string): {
     }
   }
 
-  return { farms, entries };
+  const animals: AnimalRecord[] = [];
+  if (Array.isArray(root.animals)) {
+    for (const item of root.animals) {
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Record<string, unknown>;
+      const rawSex = obj.sex === 'MALE' ? 'MALE' : 'FEMALE';
+      const rawStage = obj.stage === 'LAMB' ? 'LAMB' : 'ADULT';
+      const rawOrigin =
+        obj.origin === 'BOUGHT' || obj.origin === 'OPENING' ? obj.origin : 'BORN';
+      const rawStatus =
+        obj.status === 'SOLD' || obj.status === 'DEAD' ? obj.status : 'ACTIVE';
+      const allowedEmails = Array.isArray(obj.allowedEmails)
+        ? obj.allowedEmails
+            .filter((e): e is string => typeof e === 'string' && e.trim().length > 0)
+            .map((e) => e.trim().toLowerCase())
+        : [];
+      animals.push({
+        id:
+          typeof obj.id === 'string' && obj.id.trim()
+            ? obj.id.trim()
+            : makeCleanId('a_restored'),
+        farmId:
+          typeof obj.farmId === 'string' && obj.farmId.trim() ? obj.farmId.trim() : defaultFarmId,
+        tagNumber: typeof obj.tagNumber === 'string' ? obj.tagNumber : '',
+        name: typeof obj.name === 'string' && obj.name.trim() ? obj.name.trim() : 'Animal',
+        sex: rawSex,
+        stage: rawStage,
+        origin: rawOrigin,
+        status: rawStatus,
+        count: Math.max(1, Number(obj.count ?? 1)),
+        soldCount: Math.max(0, Number(obj.soldCount ?? 0)),
+        deadCount: Math.max(0, Number(obj.deadCount ?? 0)),
+        motherTag: typeof obj.motherTag === 'string' ? obj.motherTag : '',
+        breedOrColor: typeof obj.breedOrColor === 'string' ? obj.breedOrColor : '',
+        purchasePrice: Math.max(0, Number(obj.purchasePrice ?? 0)),
+        salePrice: Math.max(0, Number(obj.salePrice ?? 0)),
+        eventDateMillis: Number(obj.eventDateMillis ?? snapshotTime),
+        statusDateMillis: Number(obj.statusDateMillis ?? 0),
+        promotedToAdultMillis: Number(obj.promotedToAdultMillis ?? 0),
+        photoBase64:
+          typeof obj.photoBase64 === 'string' && obj.photoBase64.trim() ? obj.photoBase64 : null,
+        note: typeof obj.note === 'string' ? obj.note : '',
+        createdByName: typeof obj.createdByName === 'string' ? obj.createdByName : 'Admin',
+        createdByUid: typeof obj.createdByUid === 'string' ? obj.createdByUid : '',
+        allowedEmails,
+        createdAtMillis: Number(obj.createdAtMillis ?? snapshotTime),
+        updatedAtMillis: Number(obj.updatedAtMillis ?? snapshotTime),
+      });
+    }
+  }
+
+  return { farms, entries, animals };
 }
 
 function normalizeUpdateUrl(repoOrUrl: string): string | null {

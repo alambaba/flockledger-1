@@ -558,6 +558,7 @@ export function filterLedgerEntriesForReport(params: {
   mode: ReportFilterMode;
   year: number;
   monthZeroBased: number;
+  selectedDateMillis?: number | null;
   filterCategory?: EntryCategory | null;
   filterSubCategory?: ExpenseSubCategory | null;
   customStartMillis?: number | null;
@@ -569,6 +570,7 @@ export function filterLedgerEntriesForReport(params: {
     mode,
     year,
     monthZeroBased,
+    selectedDateMillis = null,
     filterCategory = null,
     filterSubCategory = null,
     customStartMillis = null,
@@ -585,6 +587,9 @@ export function filterLedgerEntriesForReport(params: {
       ? new Date(customEndMillis).setHours(23, 59, 59, 999)
       : null;
 
+  const targetDateObj =
+    selectedDateMillis != null ? new Date(selectedDateMillis) : null;
+
   return entries.filter((entry) => {
     if (entry.approvalStatus === ApprovalStatus.REJECTED) return false;
     if (!includePending && entry.approvalStatus !== ApprovalStatus.APPROVED) return false;
@@ -594,6 +599,14 @@ export function filterLedgerEntriesForReport(params: {
     const em = d.getMonth();
 
     switch (mode) {
+      case ReportFilterMode.DAILY: {
+        if (!targetDateObj) return true;
+        return (
+          ey === targetDateObj.getFullYear() &&
+          em === targetDateObj.getMonth() &&
+          d.getDate() === targetDateObj.getDate()
+        );
+      }
       case ReportFilterMode.MONTHLY:
         return ey === year && em === monthZeroBased;
       case ReportFilterMode.YEARLY:

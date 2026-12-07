@@ -64,6 +64,7 @@ export enum AppLanguage {
 }
 
 export enum ReportFilterMode {
+  DAILY = 'DAILY',
   MONTHLY = 'MONTHLY',
   YEARLY = 'YEARLY',
   CATEGORY = 'CATEGORY',
@@ -142,6 +143,8 @@ export interface LedgerEntry {
   userReply: string;
   paymentMethod: PaymentMethod;
   allowedEmails: string[];
+  cloudCreatedAtMillis?: number;
+  cloudUpdatedAtMillis?: number;
 }
 
 export interface ReportComment {
@@ -372,6 +375,8 @@ export interface AnimalRecord {
   allowedEmails: string[];
   createdAtMillis: number;
   updatedAtMillis: number;
+  cloudCreatedAtMillis?: number;
+  cloudUpdatedAtMillis?: number;
 }
 
 export interface AnimalRegisterSummary {

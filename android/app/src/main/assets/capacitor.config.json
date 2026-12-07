@@ -1,0 +1,8 @@
+{
+	"appId": "com.flockledger.app",
+	"appName": "flockledger-1",
+	"webDir": "dist",
+	"android": {
+		"allowMixedContent": false
+	}
+}

@@ -208,6 +208,30 @@ export interface AppStrings {
   restoreFailedMsg: string;
   autoSafetyBackupSavedMsg: string;
   backupCompletedToast: string;
+  singleSourceBannerTitle: string;
+  singleSourceBannerBody: string;
+  dailyBackupSectionTitle: string;
+  savedSnapshotsTitle: string;
+  noSavedSnapshotsMsg: string;
+  snapshotDownloadAction: string;
+  snapshotRestoreAction: string;
+  restoreReplaceModeLabel: string;
+  restoreMergeModeLabel: string;
+  restoreReplaceConfirmMsg: string;
+  cutoffRecoveryTitle: string;
+  cutoffRecoveryHint: string;
+  cutoffDateTimeLabel: string;
+  cutoffFoundAfterLabel: string;
+  cutoffFoundBeforeLabel: string;
+  cutoffFoundDec6Label: string;
+  cutoffExportDec6Action: string;
+  cutoffExportBeforeAction: string;
+  cutoffCleanAfterAction: string;
+  cutoffCleanConfirmMsg: string;
+  cutoffCleanupDoneMsg: string;
+  cutoffNothingFoundMsg: string;
+  optionalIntegrationsTitle: string;
+  googleSheetNewOnlyHint: string;
   updateAvailableTitle: string;
   updateDownloadButton: string;
   updateSourceLabel: string;
@@ -255,14 +279,20 @@ export interface AppStrings {
   // Reports & Comments
   reportsPageTitle: string;
   openReportsBoldBtn: string;
+  filterDaily: string;
   filterMonthly: string;
   filterYearly: string;
   filterCategories: string;
   filterCustom: string;
+  selectedDateLabel: string;
+  previousDayAction: string;
+  nextDayAction: string;
   previousMonthAction: string;
   nextMonthAction: string;
   startDateLabel: string;
   endDateLabel: string;
+  dateWiseBreakdownHeading: string;
+  exportJsonLabel: string;
   printA4Action: string;
   runningBalanceLabel: string;
   filteredCountLabel: string;
@@ -546,9 +576,9 @@ export const sindhiStrings: AppStrings = {
   caretakerMode: 'سنڀاليندڙ (محدود موڊ)',
   adminOnlyTag: 'فقط ايڊمن',
   downloadPdfReport: 'PDF سمري رپورٽ',
-  backupSettingsMenu: 'آٽو بيڪ اپ (Sheet / Sia)',
+  backupSettingsMenu: 'ڊيٽا ۽ روزانو بيڪ اپ',
   farmTeamMenu: 'فارم سيٽنگ',
-  autoBackupCounter: 'آٽو بيڪ اپ (%d/5)',
+  autoBackupCounter: 'ڊيٽا ۽ روزانو بيڪ اپ',
   navFundflow: 'ڊيشبورڊ',
   navBudget: 'بجيٽ',
   navLedger: 'خرچ',
@@ -689,12 +719,12 @@ export const sindhiStrings: AppStrings = {
   farmSettingsTitle: 'فارم سيٽنگ',
   farmNameLabel: 'فارم جو نالو',
   initialFlockLabel: 'شروعاتي رڍن جو تعداد',
-  backupScreenTitle: 'آٽو بيڪ اپ (Google Sheet ۽ Sia)',
-  backupEveryFiveRule: 'ھر 5 نين منظور ٿيل اينٽرين کان پوءِ آٽو بيڪ اپ پاڻمرادو ھلندو آھي.',
-  entriesUntilNextBackup: 'ايندڙ بيڪ اپ تائين: %d / 5',
-  backupNow: 'ھاڻي بيڪ اپ ڪريو',
-  exportCsvShare: 'CSV ڊائونلوڊ',
-  googleSheetUrlLabel: 'Google Apps Script Web App URL',
+  backupScreenTitle: 'ڊيٽا ۽ روزانو بيڪ اپ',
+  backupEveryFiveRule: 'Firebase Firestore توھان جي اڪيلي اصلي لائيو ڊيٽابيس آھي. روزانو ھڪ بيڪ اپ سنيپ شاٽ پاڻمرادو محفوظ ٿيندو آھي.',
+  entriesUntilNextBackup: 'روزانو بيڪ اپ تيار آھي',
+  backupNow: 'روزانو بيڪ اپ سيو ڪريو',
+  exportCsvShare: 'Excel / XLSX ڊائونلوڊ',
+  googleSheetUrlLabel: 'Google Apps Script Web App URL (صرف نئين ڊيٽا لاءِ)',
   googleSheetHint: 'گوگل شيٽ Apps Script جو URL هتي لڳايو',
   copyAppsScript: 'Google Sheet Script ڪاپي ڪريو',
   siaEndpointLabel: 'Sia Storage (renterd) URL',
@@ -706,24 +736,53 @@ export const sindhiStrings: AppStrings = {
   pdfGeneratedSuccess: 'رپورٽ پرنٽ / PDF تيار آهي!',
   openOrSharePdf: 'پرنٽ / PDF محفوظ ڪريو',
   storageInfoMenu: 'ڊيٽا اسٽوريج تفصيل',
-  storageInfoTitle: 'ويب ۽ ڪلائوڊ اسٽوريج تفصيل',
-  storageAppFilesDirLabel: 'برائوزر مقامي اسٽوريج (LocalStorage)',
-  storageDatabasePathLabel: 'Firebase Firestore ڊيٽابيس',
-  storageBackupsFolderLabel: 'مقامي JSON بيڪ اپ سنيپ شاٽس',
+  storageInfoTitle: 'Android ۽ Firebase اسٽوريج تفصيل',
+  storageAppFilesDirLabel: 'Android ايپ لوڪل ڪيش (صرف آف لائن)',
+  storageDatabasePathLabel: 'Firebase Firestore (اصلي لائيو ڊيٽابيس)',
+  storageBackupsFolderLabel: 'محفوظ روزانا بيڪ اپ سنيپ شاٽس',
   storagePdfPublicFolderLabel: 'A4 پرنٽ ۽ PDF ايڪسپورٽ',
-  storageSnapshotCount: '%d محفوظ بيڪ اپ سنيپ شاٽس',
+  storageSnapshotCount: '%d محفوظ روزانا / پراڻا بيڪ اپ سنيپ شاٽس',
   storagePrivateNote:
-    'جيڪڏھن توھان Google سان سائن ان آھيو ته ڊيٽا Firebase ڪلائوڊ ۾ محفوظ رھي ٿي، ۽ آف لائن صورت ۾ برائوزر اسٽوريج ۾ رھي ٿي. باقاعدي JSON بيڪ اپ پڻ ڊائونلوڊ ڪري سگھجي ٿو.',
+    'Firebase Firestore توھان جي اڪيلي اصلي لائيو ڊيٽابيس آھي. لوڪل ڪيش صرف آف لائن وقت لاءِ آھي، ۽ ڊليٽ ڪيل پراڻيون اينٽريون ڪڏھن بہ واپس ايپ ۾ نہ اينديون. Google Sheet صرف نئين ايڊمن ڊيٽا رکندي، ايپ ۾ واپس نہ ايندي.',
   copyPathAction: 'ڪاپي ڪريو',
   pathCopiedMsg: 'ڪاپي ٿي ويو!',
   closeAction: 'بند ڪريو',
   saveSafetyBackupNow: 'محفوظ بيڪ اپ فائل سيو ڪريو',
-  exportBackupFile: 'بيڪ اپ فائل سيو (.json)',
+  exportBackupFile: 'مڪمل روزانو بيڪ اپ (.json)',
   restoreBackupFile: 'بيڪ اپ بحال ڪريو (.json)',
   restoreSuccessMsg: '%d فارم ۽ %d اينٽريون ڪاميابي سان بحال ٿي ويون!',
   restoreFailedMsg: 'بيڪ اپ فائل پڙهڻ يا بحال ڪرڻ ۾ مسئلو آيو.',
-  autoSafetyBackupSavedMsg: 'محفوظ JSON بيڪ اپ ڊائونلوڊ ٿي ويو!',
-  backupCompletedToast: 'آنلائين بيڪ اپ مڪمل:',
+  autoSafetyBackupSavedMsg: 'محفوظ روزانو JSON بيڪ اپ ڊائونلوڊ ٿي ويو!',
+  backupCompletedToast: 'بيڪ اپ مڪمل:',
+  singleSourceBannerTitle: 'اڪيلو اصلي ذريعو: Firebase Firestore',
+  singleSourceBannerBody:
+    'ايپ صرف Firebase کي اصلي لائيو ڊيٽابيس مڃي ٿي. ڊليٽ ڪيل پراڻيون اينٽريون ڪلائنٽ يا ڪيش مان واپس نہ اينديون. Google Sheet صرف نئين ڊيٽا محفوظ ڪندي، واپس ايپ ۾ نہ ايندي.',
+  dailyBackupSectionTitle: 'روزانو بيڪ اپ ۽ بحالي',
+  savedSnapshotsTitle: 'ايپ ۾ موجود روزانا / پراڻا بيڪ اپ (%d)',
+  noSavedSnapshotsMsg: 'اڃا تائين ڪو بہ محفوظ بيڪ اپ سنيپ شاٽ ناھي مليو.',
+  snapshotDownloadAction: 'ڊائونلوڊ (.json)',
+  snapshotRestoreAction: 'ھي بحال ڪريو',
+  restoreReplaceModeLabel: 'صاف بحالي (موجودہ ڊيٽا ھٽائي صرف فائل واري ڊيٽا رکو)',
+  restoreMergeModeLabel: 'ملايو (صرف موجودہ سان شامل ڪريو)',
+  restoreReplaceConfirmMsg:
+    'صاف بحالي سان موجودہ اضافي اينٽريون Firebase مان ختم ٿي وينديون ۽ صرف بيڪ اپ فائل واريون اينٽريون رھنديون. پڪ آھي؟',
+  cutoffRecoveryTitle: 'تاريخ وار ڊيٽا ڊائونلوڊ ۽ صفائي',
+  cutoffRecoveryHint:
+    'هيٺ ڏنل تاريخ ۽ وقت موجب اينٽري جي تاريخ (Entry Date) تان ڊيٽا ڊائونلوڊ يا صاف ڪئي ويندي آھي. صفائي کان پھريان پورو بيڪ اپ پاڻمرادو ڊائونلوڊ ٿيندو.',
+  cutoffDateTimeLabel: 'تاريخ ۽ وقت چونڊيو (مثال 6 ڊسمبر 23:59 تائين)',
+  cutoffFoundAfterLabel: 'ھن وقت کان پوءِ جي تاريخ واريون اينٽريون: %d | جانور: %d',
+  cutoffFoundBeforeLabel: 'ھن وقت تائين (ان کان اڳ) مليل اينٽريون: %d | جانور: %d',
+  cutoffFoundDec6Label: 'تاريخ %s جون مليل اينٽريون: %d | جانور: %d',
+  cutoffExportDec6Action: 'تاريخ جي ڊيٽا ڊائونلوڊ (.json)',
+  cutoffExportBeforeAction: 'تاريخ تائين جي ڊيٽا ڊائونلوڊ (.json)',
+  cutoffCleanAfterAction: 'ھن تاريخ کان پوءِ جون اينٽريون هٽايو',
+  cutoffCleanConfirmMsg:
+    'توهان جي موجوده ڊيٽا جو پورو JSON بيڪ اپ پھريان ڊائونلوڊ ٿيندو، پوءِ %d اينٽريون ۽ %d جانور جيڪي چونڊيل تاريخ/وقت کان پوءِ جا آھن، Firebase ۽ ايپ مان هٽايا ويندا. پڪ آھي؟',
+  cutoffCleanupDoneMsg: 'صفائي مڪمل: %d اينٽريون ۽ %d جانور Firebase مان هٽايا ويا.',
+  cutoffNothingFoundMsg: 'چونڊيل تاريخ/وقت کان پوءِ ڪا بہ اينٽري نہ ملي.',
+  optionalIntegrationsTitle: 'اختياري: Google Sheet (فقط نئين ڊيٽا) ۽ App Update',
+  googleSheetNewOnlyHint:
+    'Google Sheet صرف نئين منظور ٿيل ايڊمن ڊيٽا محفوظ ڪندي (ون وي). ايپ مان ڊليٽ ڪيل رڪارڊ شيٽ مان بہ نہ ڊليٽ ٿيندا ۽ نہ ئي شيٽ جي ڊيٽا ايپ ۾ واپس ايندي.',
   updateAvailableTitle: 'نئين ايپ اپڊيٽ موجود آهي (%s)',
   updateDownloadButton: 'رليز صفحو کوليو',
   updateSourceLabel: 'App Update Source (GitHub Repo / URL)',
@@ -768,16 +827,22 @@ export const sindhiStrings: AppStrings = {
   budgetPageHint:
     'ھر مھيني چارو ۽ علاج جي خرچن تي نظر رکو. جڏھن خرچ مقرر حد جي ويجھو پھچي ته فوري الرٽ ملندو.',
   budgetThisMonthExpenses: 'ھن مھيني جون چارو ۽ علاج داخلائون',
-  reportsPageTitle: 'رپورٽس ۽ A4 پرنٽ',
-  openReportsBoldBtn: 'رپورٽس ۽ A4 پرنٽ',
+  reportsPageTitle: 'رپورٽس ۽ تاريخ وار ڊيٽا',
+  openReportsBoldBtn: 'رپورٽس ۽ تاريخ وار ڊيٽا',
+  filterDaily: 'تاريخ وار',
   filterMonthly: 'ماھوار',
   filterYearly: 'ساليانو',
   filterCategories: 'ڪيٽيگري',
   filterCustom: 'مخصوص تاريخ',
+  selectedDateLabel: 'تاريخ چونڊيو',
+  previousDayAction: 'پويون ڏينھن',
+  nextDayAction: 'اڳيون ڏينھن',
   previousMonthAction: 'پويون',
   nextMonthAction: 'اڳيون',
   startDateLabel: 'شروعاتي تاريخ',
   endDateLabel: 'آخري تاريخ',
+  dateWiseBreakdownHeading: 'Firebase تان تاريخ وار تفصيل (%d ڏينھن)',
+  exportJsonLabel: 'JSON ڊائونلوڊ',
   printA4Action: 'A4 پرنٽ ڪريو',
   runningBalanceLabel: 'نقد بيلنس',
   filteredCountLabel: '%d داخلائون',
@@ -1075,9 +1140,9 @@ export const englishStrings: AppStrings = {
   caretakerMode: 'Caretaker (Restricted)',
   adminOnlyTag: 'Admin Only',
   downloadPdfReport: 'PDF Report',
-  backupSettingsMenu: 'Auto-Backup (Sheet & Sia)',
+  backupSettingsMenu: 'Data & Daily Backup',
   farmTeamMenu: 'Farm Settings',
-  autoBackupCounter: 'Auto-Backup (%d/5)',
+  autoBackupCounter: 'Data & Daily Backup',
   navFundflow: 'Dashboard',
   navBudget: 'Budget',
   navLedger: 'Expenses',
@@ -1218,41 +1283,70 @@ export const englishStrings: AppStrings = {
   farmSettingsTitle: 'Farm Settings',
   farmNameLabel: 'Farm Name',
   initialFlockLabel: 'Starting Sheep Count',
-  backupScreenTitle: 'Auto-Backup (Google Sheet & Sia)',
-  backupEveryFiveRule: 'Auto-backup triggers automatically after every 5 approved entries.',
-  entriesUntilNextBackup: 'Progress to next backup: %d / 5',
-  backupNow: 'Backup Now',
-  exportCsvShare: 'Export CSV',
-  googleSheetUrlLabel: 'Google Apps Script Web App URL',
+  backupScreenTitle: 'Data & Daily Backup',
+  backupEveryFiveRule: 'Firebase Firestore is your only live source of truth. One compact daily backup snapshot is saved automatically per day.',
+  entriesUntilNextBackup: 'Daily Backup Active',
+  backupNow: 'Save Daily Backup Now',
+  exportCsvShare: 'Export Excel (.xlsx)',
+  googleSheetUrlLabel: 'Google Apps Script Web App URL (New Data Only)',
   googleSheetHint: 'Paste your deployed Google Apps Script URL',
   copyAppsScript: 'Copy Google Sheet Script',
   siaEndpointLabel: 'Sia Storage (renterd) URL',
   siaBucketLabel: 'Sia Bucket Name',
   siaTokenLabel: 'Sia API Password / Token',
-  saveBackupConfig: 'Save Configuration',
+  saveBackupConfig: 'Save Settings',
   lastBackupLabel: 'Last Backup',
   noBackupYet: 'No backups triggered yet',
   pdfGeneratedSuccess: 'Print / PDF view ready!',
   openOrSharePdf: 'Print / Save PDF',
   storageInfoMenu: 'Data Storage Details',
-  storageInfoTitle: 'Web & Cloud Storage Details',
-  storageAppFilesDirLabel: 'Browser Local Storage',
-  storageDatabasePathLabel: 'Firebase Firestore Database',
-  storageBackupsFolderLabel: 'Local JSON Backup Snapshots',
+  storageInfoTitle: 'Android & Firebase Storage Details',
+  storageAppFilesDirLabel: 'Android App Offline Cache',
+  storageDatabasePathLabel: 'Firebase Firestore (Single Live Source)',
+  storageBackupsFolderLabel: 'Daily JSON Backup Snapshots',
   storagePdfPublicFolderLabel: 'A4 Print & PDF Export',
-  storageSnapshotCount: '%d saved backup snapshots',
+  storageSnapshotCount: '%d saved daily/legacy backup snapshots',
   storagePrivateNote:
-    'When signed in with Google, your farm data is synced securely to Firebase Firestore. Offline records persist in browser storage, and full JSON backups can be exported anytime.',
+    'Firebase Firestore is your single live database. Local app cache is only for unsaved offline records, and deleted entries never resurrect. Google Sheet receives new Admin data one-way and never pushes data back into the app.',
   copyPathAction: 'Copy',
   pathCopiedMsg: 'Copied!',
   closeAction: 'Close',
   saveSafetyBackupNow: 'Save Safety Backup File',
-  exportBackupFile: 'Save Full Backup (.json)',
+  exportBackupFile: 'Download Daily Backup (.json)',
   restoreBackupFile: 'Restore Backup (.json)',
   restoreSuccessMsg: 'Restored %d farm(s) and %d entries safely!',
   restoreFailedMsg: 'Could not read or restore the selected backup file.',
-  autoSafetyBackupSavedMsg: 'Safety backup JSON downloaded!',
+  autoSafetyBackupSavedMsg: 'Daily safety backup JSON downloaded!',
   backupCompletedToast: 'Backup complete:',
+  singleSourceBannerTitle: 'Single Live Source: Firebase Firestore',
+  singleSourceBannerBody:
+    'Firebase is the sole live source of truth. Deleted entries will never be re-uploaded from old tabs or devices. Google Sheet only receives new Admin data one-way and never returns data to the app.',
+  dailyBackupSectionTitle: 'Daily Backup File & Clean Restore',
+  savedSnapshotsTitle: 'Saved Daily & Previous Snapshots (%d)',
+  noSavedSnapshotsMsg: 'No local snapshots found yet on this device.',
+  snapshotDownloadAction: 'Download (.json)',
+  snapshotRestoreAction: 'Restore This',
+  restoreReplaceModeLabel: 'Clean Replace (remove extra entries in Firebase & keep only backup file)',
+  restoreMergeModeLabel: 'Merge (add to existing data)',
+  restoreReplaceConfirmMsg:
+    'Clean Replace will delete entries from Firebase that are not in this backup file so old deleted data stays gone. Continue?',
+  cutoffRecoveryTitle: 'Date-Wise Retrieval & Cleanup (by Entry Date)',
+  cutoffRecoveryHint:
+    'Filters by each entry’s actual Entry Date (even if restored or synced later). A full safety backup downloads automatically before any cleanup.',
+  cutoffDateTimeLabel: 'Select cutoff date & time (e.g. 6 Dec 23:59):',
+  cutoffFoundAfterLabel: 'Entries dated after cutoff: %d entries · %d animals',
+  cutoffFoundBeforeLabel: 'Entries dated on or before cutoff: %d entries · %d animals',
+  cutoffFoundDec6Label: 'Entries dated %s: %d entries · %d animals',
+  cutoffExportDec6Action: 'Download Selected Date (.json)',
+  cutoffExportBeforeAction: 'Download Up To Cutoff (.json)',
+  cutoffCleanAfterAction: 'Remove Entries Dated After Cutoff',
+  cutoffCleanConfirmMsg:
+    'A full safety backup JSON will download first, then %d entries and %d animals dated after the cutoff will be deleted from Firebase and this device. Continue?',
+  cutoffCleanupDoneMsg: 'Cleanup done: removed %d entries and %d animals from Firebase.',
+  cutoffNothingFoundMsg: 'No entries found dated after the selected cutoff.',
+  optionalIntegrationsTitle: 'Optional: Google Sheet (New Data Only) & App Update',
+  googleSheetNewOnlyHint:
+    'One-way append only: new approved Admin entries are added to Google Sheet without overwriting existing rows or returning back into the app. Deleting in Firebase does not erase your Google Sheet.',
   updateAvailableTitle: 'New App Update Available (%s)',
   updateDownloadButton: 'Open Release Page',
   updateSourceLabel: 'App Update Source (GitHub Repo / URL)',
@@ -1297,16 +1391,22 @@ export const englishStrings: AppStrings = {
   budgetPageHint:
     'Track monthly spending caps for Feed and Medicine & Vet. Alerts trigger automatically as expenses approach your limit.',
   budgetThisMonthExpenses: 'This Month Feed & Medicine Entries',
-  reportsPageTitle: 'Reports & A4 Print',
-  openReportsBoldBtn: 'Open Reports & A4 Print',
+  reportsPageTitle: 'Reports & Date-Wise Data',
+  openReportsBoldBtn: 'Reports & Date-Wise Data',
+  filterDaily: 'By Date',
   filterMonthly: 'Monthly',
   filterYearly: 'Yearly',
   filterCategories: 'Categories',
   filterCustom: 'Custom',
+  selectedDateLabel: 'Select Date',
+  previousDayAction: 'Prev Day',
+  nextDayAction: 'Next Day',
   previousMonthAction: 'Prev',
   nextMonthAction: 'Next',
   startDateLabel: 'From Date',
   endDateLabel: 'To Date',
+  dateWiseBreakdownHeading: 'Date-Wise Summary from Firebase (%d days)',
+  exportJsonLabel: 'Export JSON',
   printA4Action: 'Print A4',
   runningBalanceLabel: 'Cash Bal.',
   filteredCountLabel: '%d entries',

@@ -55,7 +55,7 @@ import {
   MonthlyBudgetDialog,
   StorageInfoDialog,
 } from './components/SettingsModals';
-import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallControls';
+import { OfflineIndicator } from './components/PWAInstallControls';
 import { FlockProvider, USER_ALLOWED_ROUTES, useFlock } from './context/FlockContext';
 import { AnimalRegisterScreen } from './pages/AnimalRegisterScreen';
 import { FundflowScreen } from './pages/FundflowScreen';
@@ -307,7 +307,6 @@ const AppContent: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <PWAInstallButton variant="compact" />
             <button
               type="button"
               onClick={() => setShowNotificationsModal(true)}
@@ -464,12 +463,7 @@ const AppContent: React.FC = () => {
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
                 >
                   <CloudUpload className="w-4 h-4 text-[var(--muted)]" />
-                  <span className="truncate">
-                    {s.autoBackupCounter.replace(
-                      '%d',
-                      String(prefs.approvedEntriesSinceBackup),
-                    )}
-                  </span>
+                  <span className="truncate">{s.backupSettingsMenu}</span>
                 </button>
                 <button
                   type="button"
@@ -505,7 +499,6 @@ const AppContent: React.FC = () => {
                 <span>{s.changeMyPinMenu}</span>
               </button>
             )}
-            <PWAInstallButton variant="menu" />
             <button
               type="button"
               onClick={() => setShowStorageModal(true)}
@@ -731,7 +724,6 @@ const AppContent: React.FC = () => {
                     <span>{s.changeMyPinMenu}</span>
                   </button>
                 )}
-                <PWAInstallButton variant="menu" onAfterTrigger={() => setDrawerOpen(false)} />
                 <button
                   type="button"
                   onClick={() => {

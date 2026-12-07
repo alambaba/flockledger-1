@@ -6,7 +6,7 @@ import firebaseRulesPlugin from '@firebase/eslint-plugin-security-rules';
 
 export default [
   {
-    ignores: ['dist/**', 'dev-dist/**', 'app/**', 'node_modules/**', 'firestore.test.js'],
+    ignores: ['dist/**', 'dev-dist/**', 'app/**', 'android/**', 'node_modules/**', 'firestore.test.js'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

@@ -1,12 +1,26 @@
-import React, { useRef, useState } from 'react';
-import { Copy, Download, RefreshCw, Upload, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Database,
+  Download,
+  History,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
 import { firebaseConfigInfo } from '../firebase/config';
 import {
+  getLocalDateKey,
   getSnapshotCount,
   GOOGLE_APPS_SCRIPT_TEMPLATE,
   isSpreadsheetDocumentUrl,
   isValidAppsScriptWebAppUrl,
+  triggerDownload,
 } from '../services/backup';
 
 const ModalShell: React.FC<{
@@ -239,12 +253,18 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
     s,
     prefs,
     activeFarm,
+    entries,
+    animals,
     isAdmin,
     saveBackupConfig,
     triggerManualBackup,
     exportCsv,
     exportSafetyJson,
     restoreSafetyJson,
+    savedSnapshots,
+    refreshSavedSnapshots,
+    exportCutoffData,
+    cleanupAfterCutoff,
     runUpdateCheck,
     showToast,
   } = useFlock();
@@ -252,12 +272,50 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
   const [sheetUrl, setSheetUrl] = useState(
     activeFarm.googleSheetWebhookUrl || prefs.googleSheetWebhookUrl || '',
   );
-  const [siaUrl, setSiaUrl] = useState(prefs.siaEndpointUrl);
-  const [siaBucket, setSiaBucket] = useState(prefs.siaBucket);
-  const [siaToken, setSiaToken] = useState(prefs.siaAuthToken);
   const [updateUrl, setUpdateUrl] = useState(prefs.updateSourceUrl);
+  const [restoreMode, setRestoreMode] = useState<'replace' | 'merge'>('replace');
+  const [pendingRestore, setPendingRestore] = useState<{ label: string; json: string } | null>(
+    null,
+  );
+  const [cutoffInput, setCutoffInput] = useState('2026-12-06T23:59');
+  const [confirmCleanCutoff, setConfirmCleanCutoff] = useState(false);
+  const [showOptional, setShowOptional] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    refreshSavedSnapshots();
+  }, [refreshSavedSnapshots]);
+
+  const cutoffMillis = useMemo(() => {
+    const parsed = Date.parse(cutoffInput);
+    if (!Number.isNaN(parsed) && parsed > 0) return parsed;
+    return Date.parse('2026-12-06T23:59');
+  }, [cutoffInput]);
+
+  const selectedDateKey = useMemo(() => getLocalDateKey(cutoffMillis), [cutoffMillis]);
+
+  const cutoffStats = useMemo(() => {
+    const beforeEntries = entries.filter((e) => e.entryDateMillis <= cutoffMillis).length;
+    const beforeAnimals = animals.filter((a) => a.eventDateMillis <= cutoffMillis).length;
+    const afterEntries = entries.filter((e) => e.entryDateMillis > cutoffMillis).length;
+    const afterAnimals = animals.filter((a) => a.eventDateMillis > cutoffMillis).length;
+    const dateEntriesList = entries.filter(
+      (e) => getLocalDateKey(e.entryDateMillis) === selectedDateKey,
+    );
+    const dateAnimals = animals.filter(
+      (a) => getLocalDateKey(a.eventDateMillis) === selectedDateKey,
+    ).length;
+    return {
+      beforeEntries,
+      beforeAnimals,
+      afterEntries,
+      afterAnimals,
+      dateEntries: dateEntriesList.length,
+      dateAnimals,
+      dateEntriesList,
+    };
+  }, [animals, cutoffMillis, entries, selectedDateKey]);
 
   if (!isAdmin) return null;
 
@@ -271,7 +329,20 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
     if (busy) return;
     setBusy(true);
     try {
-      await saveBackupConfig(sheetUrl, siaUrl, siaBucket, siaToken, updateUrl);
+      await saveBackupConfig(sheetUrl, '', 'flockledger', '', updateUrl);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const triggerRestorePayload = async (label: string, rawJson: string) => {
+    if (restoreMode === 'replace') {
+      setPendingRestore({ label, json: rawJson });
+      return;
+    }
+    setBusy(true);
+    try {
+      await restoreSafetyJson(rawJson, 'merge');
     } finally {
       setBusy(false);
     }
@@ -281,8 +352,35 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
-    await restoreSafetyJson(text);
     e.target.value = '';
+    await triggerRestorePayload(file.name, text);
+  };
+
+  const handleConfirmPendingRestore = async () => {
+    if (!pendingRestore || busy) return;
+    setBusy(true);
+    try {
+      await restoreSafetyJson(pendingRestore.json, restoreMode);
+      setPendingRestore(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCleanupCutoff = async () => {
+    if (busy) return;
+    if (cutoffStats.afterEntries === 0 && cutoffStats.afterAnimals === 0) {
+      showToast(s.cutoffNothingFoundMsg);
+      setConfirmCleanCutoff(false);
+      return;
+    }
+    setBusy(true);
+    try {
+      await cleanupAfterCutoff(cutoffMillis);
+      setConfirmCleanCutoff(false);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleCopyScript = async () => {
@@ -292,190 +390,391 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
 
   return (
     <ModalShell title={s.backupScreenTitle} onClose={onClose}>
-      <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2">
-        <p className="text-xs text-[var(--muted)]">{s.backupEveryFiveRule}</p>
-        <p className="text-xs font-bold tabular-nums">
-          {s.entriesUntilNextBackup.replace('%d', String(prefs.approvedEntriesSinceBackup))}
-        </p>
-        <div className="h-2 rounded-full bg-[var(--card-hi)] overflow-hidden">
-          <div
-            className="h-full bg-[var(--emerald)] transition-all"
-            style={{ width: `${Math.min(100, (prefs.approvedEntriesSinceBackup / 5) * 100)}%` }}
-          />
+      {/* Single Live Source Notice */}
+      <div className="rounded-2xl border border-[var(--emerald)]/35 bg-[var(--emerald-container)]/40 p-3.5 space-y-1.5">
+        <div className="flex items-center gap-2 text-xs font-bold text-[var(--emerald)]">
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          <span>{s.singleSourceBannerTitle}</span>
         </div>
-        <p
-          className={`text-[11px] leading-relaxed ${
-            (prefs.lastBackupStatus || '').includes('Warning:') ||
-            (prefs.lastBackupStatus || '').includes('Error:')
-              ? 'font-semibold text-amber-700 dark:text-amber-300'
-              : 'text-[var(--muted)]'
-          }`}
-        >
+        <p className="text-[11px] text-[var(--ink)]/85 leading-relaxed">
+          {s.singleSourceBannerBody}
+        </p>
+        <p className="text-[11px] text-[var(--muted)] pt-0.5">
           {s.lastBackupLabel}: {prefs.lastBackupStatus || s.noBackupYet}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await triggerManualBackup();
-            } finally {
-              setBusy(false);
-            }
-          }}
-          className="py-2.5 px-3 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-60"
-        >
-          {s.backupNow}
-        </button>
-        <button
-          type="button"
-          onClick={exportCsv}
-          className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
-        >
-          <Download className="w-3.5 h-3.5" />
-          {s.exportCsvShare}
-        </button>
-        <button
-          type="button"
-          onClick={exportSafetyJson}
-          className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
-        >
-          <Download className="w-3.5 h-3.5" />
-          {s.exportBackupFile}
-        </button>
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
-        >
-          <Upload className="w-3.5 h-3.5" />
-          {s.restoreBackupFile}
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,application/json"
-          className="hidden"
-          onChange={handleRestoreFile}
-        />
+      {/* Daily Backup & Restore Actions */}
+      <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-3">
+        <p className="text-xs font-bold">{s.dailyBackupSectionTitle}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await triggerManualBackup();
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="py-2.5 px-3 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-60"
+          >
+            {s.backupNow}
+          </button>
+          <button
+            type="button"
+            onClick={exportSafetyJson}
+            className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {s.exportBackupFile}
+          </button>
+          <button
+            type="button"
+            onClick={() => exportCsv()}
+            className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {s.exportCsvShare}
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            {s.restoreBackupFile}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={handleRestoreFile}
+          />
+        </div>
+
+        {/* Restore Mode Selector */}
+        <div className="space-y-1.5 pt-1">
+          <button
+            type="button"
+            onClick={() => setRestoreMode('replace')}
+            className={`w-full text-start px-3 py-2 rounded-xl border text-[11px] font-semibold cursor-pointer transition ${
+              restoreMode === 'replace'
+                ? 'border-[var(--emerald)] bg-[var(--emerald-container)]/55 text-[var(--ink)]'
+                : 'border-[var(--outline)] bg-[var(--card)] text-[var(--muted)]'
+            }`}
+          >
+            {s.restoreReplaceModeLabel}
+          </button>
+          <button
+            type="button"
+            onClick={() => setRestoreMode('merge')}
+            className={`w-full text-start px-3 py-2 rounded-xl border text-[11px] font-semibold cursor-pointer transition ${
+              restoreMode === 'merge'
+                ? 'border-[var(--emerald)] bg-[var(--emerald-container)]/55 text-[var(--ink)]'
+                : 'border-[var(--outline)] bg-[var(--card)] text-[var(--muted)]'
+            }`}
+          >
+            {s.restoreMergeModeLabel}
+          </button>
+        </div>
+
+        {/* Inline Restore Confirmation */}
+        {pendingRestore && (
+          <div className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-3 space-y-2">
+            <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200">
+              {pendingRestore.label}
+            </p>
+            <p className="text-[11px] text-[var(--ink)] leading-relaxed">
+              {s.restoreReplaceConfirmMsg}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleConfirmPendingRestore}
+                className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+              >
+                {s.snapshotRestoreAction}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingRestore(null)}
+                className="px-3 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer"
+              >
+                {s.cancel}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      <form onSubmit={handleSave} className="space-y-3 border-t border-[var(--outline)] pt-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="block text-xs font-semibold text-[var(--muted)]">
-              {s.googleSheetUrlLabel}
-            </label>
-            <span
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold ${
-                trimmedSheetUrl && !hasInvalidSheetUrl
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-              }`}
-            >
-              {trimmedSheetUrl && !hasInvalidSheetUrl
-                ? s.googleSheetConnectedBadge
-                : s.googleSheetMissingBadge}
-            </span>
+      {/* Saved Daily & Previous Snapshots List */}
+      <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2.5">
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <History className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+          <span>{s.savedSnapshotsTitle.replace('%d', String(savedSnapshots.length))}</span>
+        </div>
+        {savedSnapshots.length === 0 ? (
+          <p className="text-[11px] text-[var(--muted)]">{s.noSavedSnapshotsMsg}</p>
+        ) : (
+          <div className="space-y-2 max-h-48 overflow-y-auto pe-1">
+            {savedSnapshots.map((snap) => (
+              <div
+                key={snap.id}
+                className="rounded-xl border border-[var(--outline)] bg-[var(--card)] p-2.5 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold truncate tabular-nums">
+                    {snap.dateKey} · {snap.entryCount} entries
+                  </p>
+                  <p className="text-[10px] text-[var(--muted)] truncate">
+                    {new Date(snap.timestamp).toLocaleString()} · {snap.farmName}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerDownload(
+                        `FlockLedger_${snap.dateKey}_Snapshot.json`,
+                        snap.json,
+                        'application/json;charset=utf-8;',
+                      )
+                    }
+                    className="px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--surface)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                  >
+                    {s.snapshotDownloadAction}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      triggerRestorePayload(
+                        `${snap.dateKey} (${snap.entryCount})`,
+                        snap.json,
+                      )
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    {s.snapshotRestoreAction}
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
+        )}
+      </div>
+
+      {/* 6th December Data Retrieval & Post-Cutoff Cleanup */}
+      <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2.5">
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <Database className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+          <span>{s.cutoffRecoveryTitle}</span>
+        </div>
+        <p className="text-[11px] text-[var(--muted)] leading-relaxed">{s.cutoffRecoveryHint}</p>
+        <div className="space-y-1">
+          <label className="block text-[11px] font-semibold text-[var(--muted)]">
+            {s.cutoffDateTimeLabel}
+          </label>
           <input
-            type="url"
-            value={sheetUrl}
-            onChange={(e) => setSheetUrl(e.target.value)}
-            placeholder={s.googleSheetHint}
-            className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
+            type="datetime-local"
+            value={cutoffInput}
+            onChange={(e) => {
+              setCutoffInput(e.target.value);
+              setConfirmCleanCutoff(false);
+            }}
+            className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs tabular-nums"
           />
-          {hasInvalidSheetUrl && (
-            <p className="text-[11px] font-semibold text-red-600 dark:text-red-400 leading-relaxed">
-              {s.googleSheetInvalidUrlWarning}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={handleCopyScript}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--emerald)] cursor-pointer pt-1"
-          >
-            <Copy className="w-3.5 h-3.5" />
-            {s.copyAppsScript}
-          </button>
-          <p className="text-[11px] text-[var(--muted)] leading-relaxed">
-            {s.googleSheetSetupHint}
+        </div>
+        <div className="text-[11px] space-y-0.5 text-[var(--ink)] tabular-nums">
+          <p className="font-semibold text-[var(--emerald)]">
+            {s.cutoffFoundDec6Label
+              .replace('%s', selectedDateKey)
+              .replace('%d', String(cutoffStats.dateEntries))
+              .replace('%d', String(cutoffStats.dateAnimals))}
+          </p>
+          <p>
+            {s.cutoffFoundBeforeLabel
+              .replace('%d', String(cutoffStats.beforeEntries))
+              .replace('%d', String(cutoffStats.beforeAnimals))}
+          </p>
+          <p className="font-semibold text-amber-700 dark:text-amber-300">
+            {s.cutoffFoundAfterLabel
+              .replace('%d', String(cutoffStats.afterEntries))
+              .replace('%d', String(cutoffStats.afterAnimals))}
           </p>
         </div>
-
-        <div className="space-y-1">
-          <label className="block text-xs font-semibold text-[var(--muted)]">
-            {s.siaEndpointLabel}
-          </label>
-          <input
-            type="url"
-            value={siaUrl}
-            onChange={(e) => setSiaUrl(e.target.value)}
-            placeholder="https://renterd.example.com"
-            className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-[var(--muted)]">
-              {s.siaBucketLabel}
-            </label>
-            <input
-              type="text"
-              value={siaBucket}
-              onChange={(e) => setSiaBucket(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-[var(--muted)]">
-              {s.siaTokenLabel}
-            </label>
-            <input
-              type="password"
-              value={siaToken}
-              onChange={(e) => setSiaToken(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <label className="block text-xs font-semibold text-[var(--muted)]">
-            {s.updateSourceLabel}
-          </label>
-          <input
-            type="text"
-            value={updateUrl}
-            onChange={(e) => setUpdateUrl(e.target.value)}
-            placeholder={s.updateSourceHint}
-            className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button
-            type="submit"
-            disabled={busy}
-            className="flex-1 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-60"
+            type="button"
+            onClick={() => exportCutoffData(cutoffMillis, selectedDateKey)}
+            className="py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            {s.saveBackupConfig}
+            <Download className="w-3.5 h-3.5" />
+            {s.cutoffExportDec6Action}
           </button>
           <button
             type="button"
-            onClick={runUpdateCheck}
-            className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+            onClick={() =>
+              exportCsv(cutoffStats.dateEntriesList, `flock_ledger_${selectedDateKey}.xlsx`)
+            }
+            className="py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            {s.checkUpdateNow}
+            <Download className="w-3.5 h-3.5" />
+            {selectedDateKey} (Excel)
+          </button>
+          <button
+            type="button"
+            onClick={() => exportCutoffData(cutoffMillis)}
+            className="py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {s.cutoffExportBeforeAction}
           </button>
         </div>
-      </form>
+
+        {!confirmCleanCutoff ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (cutoffStats.afterEntries === 0 && cutoffStats.afterAnimals === 0) {
+                showToast(s.cutoffNothingFoundMsg);
+                return;
+              }
+              setConfirmCleanCutoff(true);
+            }}
+            className="w-full py-2 px-3 rounded-xl border border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300 text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-red-500/15 disabled:opacity-60"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            {s.cutoffCleanAfterAction}
+          </button>
+        ) : (
+          <div className="rounded-xl border border-red-500/45 bg-red-500/10 p-3 space-y-2">
+            <p className="text-[11px] text-[var(--ink)] leading-relaxed">
+              {s.cutoffCleanConfirmMsg
+                .replace('%d', String(cutoffStats.afterEntries))
+                .replace('%d', String(cutoffStats.afterAnimals))}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleCleanupCutoff}
+                className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+              >
+                {s.cutoffCleanAfterAction}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmCleanCutoff(false)}
+                className="px-3 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer"
+              >
+                {s.cancel}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Collapsible Optional Google Sheet (New Data Only) & App Update */}
+      <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowOptional((v) => !v)}
+          className="w-full px-3.5 py-3 flex items-center justify-between text-xs font-bold cursor-pointer hover:bg-[var(--card)]"
+        >
+          <span>{s.optionalIntegrationsTitle}</span>
+          {showOptional ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {showOptional && (
+          <form
+            onSubmit={handleSave}
+            className="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-[var(--outline)]"
+          >
+            <p className="text-[11px] text-[var(--muted)] leading-relaxed">
+              {s.googleSheetNewOnlyHint}
+            </p>
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-[var(--muted)]">
+                  {s.googleSheetUrlLabel}
+                </label>
+                <span
+                  className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold ${
+                    trimmedSheetUrl && !hasInvalidSheetUrl
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  }`}
+                >
+                  {trimmedSheetUrl && !hasInvalidSheetUrl
+                    ? s.googleSheetConnectedBadge
+                    : s.googleSheetMissingBadge}
+                </span>
+              </div>
+              <input
+                type="url"
+                value={sheetUrl}
+                onChange={(e) => setSheetUrl(e.target.value)}
+                placeholder={s.googleSheetHint}
+                className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs"
+              />
+              {hasInvalidSheetUrl && (
+                <p className="text-[11px] font-semibold text-red-600 dark:text-red-400 leading-relaxed">
+                  {s.googleSheetInvalidUrlWarning}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={handleCopyScript}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--emerald)] cursor-pointer pt-1"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                {s.copyAppsScript}
+              </button>
+              <p className="text-[11px] text-[var(--muted)] leading-relaxed">
+                {s.googleSheetSetupHint}
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-[var(--muted)]">
+                {s.updateSourceLabel}
+              </label>
+              <input
+                type="text"
+                value={updateUrl}
+                onChange={(e) => setUpdateUrl(e.target.value)}
+                placeholder={s.updateSourceHint}
+                className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="submit"
+                disabled={busy}
+                className="flex-1 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-60"
+              >
+                {s.saveBackupConfig}
+              </button>
+              <button
+                type="button"
+                onClick={runUpdateCheck}
+                className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                {s.checkUpdateNow}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
     </ModalShell>
   );
 };
@@ -746,24 +1045,24 @@ export const ChangeOwnPinDialog: React.FC<{ onClose: () => void }> = ({ onClose 
 };
 
 export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { s, firebaseUser, entries, exportSafetyJson } = useFlock();
+  const { s, firebaseUser, entries, animals, exportSafetyJson } = useFlock();
   const snapshotCount = getSnapshotCount();
 
   return (
     <ModalShell title={s.storageInfoTitle} onClose={onClose}>
       <div className="space-y-3 text-xs">
         <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
-          <p className="font-semibold text-[var(--muted)]">{s.storageAppFilesDirLabel}</p>
-          <p className="font-mono text-[11px] break-all">
-            localStorage · flockledger_data_v1 ({entries.length} entries)
-          </p>
-        </div>
-        <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
           <p className="font-semibold text-[var(--muted)]">{s.storageDatabasePathLabel}</p>
           <p className="font-mono text-[11px] break-all">
             {firebaseUser
               ? `${firebaseConfigInfo.projectId} / ${firebaseConfigInfo.firestoreDatabaseId}`
               : s.offlineCloudBadge}
+          </p>
+        </div>
+        <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
+          <p className="font-semibold text-[var(--muted)]">{s.storageAppFilesDirLabel}</p>
+          <p className="font-mono text-[11px] break-all">
+            {entries.length} entries · {animals.length} animal records cached offline
           </p>
         </div>
         <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
