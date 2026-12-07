@@ -278,10 +278,10 @@ const AppContent: React.FC = () => {
               <Menu className="w-4 h-4" />
             </button>
             <img
-              src="/flock_icon_art.png?v=5"
+              src="/flock_icon_art.png?v=6"
               alt={s.appTitle}
               referrerPolicy="no-referrer"
-              className="w-9 h-9 rounded-xl object-cover border border-[var(--outline)] shrink-0"
+              className="w-9 h-9 rounded-full object-cover border border-[var(--outline)] shrink-0"
             />
             <div className="min-w-0 flex-1">
               <h1 className="text-sm sm:text-base font-bold truncate leading-tight">
