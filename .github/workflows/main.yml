@@ -85,7 +85,13 @@ jobs:
           echo "version_code=${NEW_CODE}" >> "$GITHUB_OUTPUT"
           echo "version_name=${NEW_NAME}" >> "$GITHUB_OUTPUT"
           echo "tag_name=v${NEW_NAME}" >> "$GITHUB_OUTPUT"
-
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlockLedger-APK
+          path: |
+            **/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
       - name: Build APK
         run: gradle --no-daemon assembleDebug --stacktrace
 
