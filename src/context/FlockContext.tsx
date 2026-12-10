@@ -2396,7 +2396,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         createdByName: existing?.createdByName ?? (isAdmin ? 'Admin' : userLabel),
         createdByUid: existing?.createdByUid ?? (firebaseUser?.uid ?? ''),
         category: draft.category,
-        subCategory: draft.category === EntryCategory.EXPENSE ? draft.subCategory : '',
+        subCategory:
+          draft.category === EntryCategory.EXPENSE ||
+          draft.category === EntryCategory.LAND_EXPENSE
+            ? draft.subCategory
+            : '',
         amount: draft.category === EntryCategory.LIVESTOCK_DEATH ? 0 : draft.amount,
         livestockCount: draft.livestockCount,
         shepherdName: draft.shepherdName.trim(),

@@ -21,9 +21,20 @@ export enum ExpenseSubCategory {
   TREATMENT = 'TREATMENT',
   FEED = 'FEED',
   FOOD = 'FOOD',
+  FUEL = 'FUEL',
+  SHEPHERD_BONUS = 'SHEPHERD_BONUS',
   FARM_MAINTENANCE = 'FARM_MAINTENANCE',
   MACHINERY = 'MACHINERY',
   OTHER = 'OTHER',
+}
+
+export enum LandExpenseSubCategory {
+  TRACTOR = 'TRACTOR',
+  LABOR = 'LABOR',
+  WATER = 'WATER',
+  FERTILIZER = 'FERTILIZER',
+  SEED = 'SEED',
+  SPRAY = 'SPRAY',
 }
 
 export enum PaymentMethod {
@@ -207,6 +218,7 @@ export interface FarmSummary {
   feedExpenses: number;
   operatingFarmExpenses: number;
   farmExpenseSubTotals: Partial<Record<ExpenseSubCategory, number>>;
+  landExpenseSubTotals: Partial<Record<LandExpenseSubCategory, number>>;
   medicineVetExpenses: number;
   livestockBuyCost: number;
   shepherdAdvancesTotal: number;

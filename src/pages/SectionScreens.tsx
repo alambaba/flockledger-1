@@ -12,9 +12,23 @@ import { EntryModalSeed } from '../components/EntryModals';
 import { LedgerEntryCard } from '../components/LedgerEntryCard';
 import { BudgetAlertBanner, MonthlyBudgetCard } from '../components/MonthlyBudgetCard';
 import { useFlock } from '../context/FlockContext';
-import { getCategoryLabel, getSubCategoryLabel } from '../i18n/strings';
-import { EntryCategory, ExpenseSubCategory, LedgerEntry } from '../types/farm';
-import { formatPKR, parseExpenseSubCategory } from '../utils/farmCalculations';
+import {
+  getAnySubCategoryLabel,
+  getCategoryLabel,
+  getLandSubCategoryLabel,
+  getSubCategoryLabel,
+} from '../i18n/strings';
+import {
+  EntryCategory,
+  ExpenseSubCategory,
+  LandExpenseSubCategory,
+  LedgerEntry,
+} from '../types/farm';
+import {
+  formatPKR,
+  parseExpenseSubCategory,
+  parseLandExpenseSubCategory,
+} from '../utils/farmCalculations';
 import { AnimalRegisterScreen } from './AnimalRegisterScreen';
 
 interface SectionCommonProps {
@@ -33,9 +47,7 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
   const { s, isAdmin, entries, approveEntry, rejectEntry } = useFlock();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<EntryCategory | 'ALL'>('ALL');
-  const [selectedSubCategory, setSelectedSubCategory] = useState<ExpenseSubCategory | 'ALL'>(
-    'ALL',
-  );
+  const [selectedSubCategory, setSelectedSubCategory] = useState<string>('ALL');
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -49,14 +61,24 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
       ) {
         return false;
       }
+      if (
+        selectedCategory === EntryCategory.LAND_EXPENSE &&
+        selectedSubCategory !== 'ALL' &&
+        parseLandExpenseSubCategory(entry.subCategory) !== selectedSubCategory
+      ) {
+        return false;
+      }
       if (!q) return true;
+      const subLabel =
+        getAnySubCategoryLabel(entry.category, entry.subCategory, s)?.toLowerCase() ?? '';
       return (
         entry.title.toLowerCase().includes(q) ||
         entry.shepherdName.toLowerCase().includes(q) ||
-        entry.note.toLowerCase().includes(q)
+        entry.note.toLowerCase().includes(q) ||
+        subLabel.includes(q)
       );
     });
-  }, [entries, search, selectedCategory, selectedSubCategory]);
+  }, [entries, search, selectedCategory, selectedSubCategory, s]);
 
   return (
     <div className="space-y-4">
@@ -104,7 +126,7 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
             type="button"
             onClick={() => {
               setSelectedCategory(cat);
-              if (cat !== EntryCategory.EXPENSE) setSelectedSubCategory('ALL');
+              setSelectedSubCategory('ALL');
             }}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
               selectedCategory === cat
@@ -144,6 +166,24 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
               {getSubCategoryLabel(sub, s)}
             </button>
           ))}
+        </div>
+      )}
+
+      {selectedCategory === EntryCategory.LAND_EXPENSE && (
+        <div className="max-w-xs">
+          <select
+            value={selectedSubCategory}
+            onChange={(e) => setSelectedSubCategory(e.target.value)}
+            aria-label={s.fieldLandSubCategory}
+            className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+          >
+            <option value="ALL">{s.catAll}</option>
+            {Object.values(LandExpenseSubCategory).map((sub) => (
+              <option key={sub} value={sub}>
+                {getLandSubCategoryLabel(sub, s)}
+              </option>
+            ))}
+          </select>
         </div>
       )}
 
@@ -544,14 +584,29 @@ export const MedicalScreen: React.FC<SectionCommonProps> = ({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{s.medicineAndVet}</h2>
-        <button
-          type="button"
-          onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.MEDICINE_VET })}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1B6B8A] text-white text-xs font-semibold cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          {s.quickMedicine}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              onOpenEntryModal({
+                initialCategory: EntryCategory.EXPENSE,
+                initialSubCategory: ExpenseSubCategory.TREATMENT,
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+          >
+            <Plus className="w-4 h-4" />
+            {s.subTreatment}
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.MEDICINE_VET })}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1B6B8A] text-white text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            {s.quickMedicine}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">

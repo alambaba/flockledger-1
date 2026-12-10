@@ -16,12 +16,17 @@ import { AdminReviewMode } from '../components/ApprovalAndNotificationModals';
 import { EntryModalSeed } from '../components/EntryModals';
 import { LedgerEntryCard } from '../components/LedgerEntryCard';
 import { useFlock } from '../context/FlockContext';
-import { getCategoryLabel, getSubCategoryLabel } from '../i18n/strings';
+import {
+  getCategoryLabel,
+  getLandSubCategoryLabel,
+  getSubCategoryLabel,
+} from '../i18n/strings';
 import {
   ApprovalStatus,
   CommentStatus,
   EntryCategory,
   ExpenseSubCategory,
+  LandExpenseSubCategory,
   LedgerEntry,
   PaymentMethod,
   ReportFilterMode,
@@ -73,7 +78,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
   const [selectedCategory, setSelectedCategory] = useState<EntryCategory | null>(null);
-  const [selectedSubCategory, setSelectedSubCategory] = useState<ExpenseSubCategory | null>(null);
+  const [selectedSubCategory, setSelectedSubCategory] = useState<string | null>(null);
   const [startDateStr, setStartDateStr] = useState(
     toDateInputValue(new Date(now.getFullYear(), now.getMonth(), 1).getTime()),
   );
@@ -359,7 +364,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                   type="button"
                   onClick={() => {
                     setSelectedCategory(cat);
-                    if (cat !== EntryCategory.EXPENSE) setSelectedSubCategory(null);
+                    setSelectedSubCategory(null);
                   }}
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
                     selectedCategory === cat
@@ -389,6 +394,23 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                     {getSubCategoryLabel(sub, s)}
                   </button>
                 ))}
+              </div>
+            )}
+            {selectedCategory === EntryCategory.LAND_EXPENSE && (
+              <div className="max-w-xs">
+                <select
+                  value={selectedSubCategory ?? ''}
+                  onChange={(e) => setSelectedSubCategory(e.target.value || null)}
+                  aria-label={s.fieldLandSubCategory}
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+                >
+                  <option value="">{s.catAll}</option>
+                  {Object.values(LandExpenseSubCategory).map((sub) => (
+                    <option key={sub} value={sub}>
+                      {getLandSubCategoryLabel(sub, s)}
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
           </div>

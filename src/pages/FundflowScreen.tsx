@@ -30,13 +30,19 @@ import { EntryModalSeed } from '../components/EntryModals';
 import { LedgerEntryCard } from '../components/LedgerEntryCard';
 import { BudgetAlertBanner, MonthlyBudgetCard } from '../components/MonthlyBudgetCard';
 import { useFlock } from '../context/FlockContext';
-import { getCategoryColor, getCategoryLabel, getSubCategoryLabel } from '../i18n/strings';
+import {
+  getCategoryColor,
+  getCategoryLabel,
+  getLandSubCategoryLabel,
+  getSubCategoryLabel,
+} from '../i18n/strings';
 import { compressImageFileToBase64, toImageSrc } from '../services/imageHelper';
 import {
   ApprovalStatus,
   DashboardEntryFilterMode,
   EntryCategory,
   ExpenseSubCategory,
+  LandExpenseSubCategory,
   LedgerEntry,
   NotificationType,
 } from '../types/farm';
@@ -747,6 +753,15 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                 return (
                   <span key={sub}>
                     {getSubCategoryLabel(sub, s)}: {formatPKR(amt, s.currencyPrefix)}
+                  </span>
+                );
+              })}
+              {Object.values(LandExpenseSubCategory).map((sub) => {
+                const amt = summary.landExpenseSubTotals[sub] ?? 0;
+                if (amt <= 0) return null;
+                return (
+                  <span key={`land-${sub}`}>
+                    {getLandSubCategoryLabel(sub, s)}: {formatPKR(amt, s.currencyPrefix)}
                   </span>
                 );
               })}

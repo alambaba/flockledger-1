@@ -3,6 +3,7 @@ import { Camera, ImagePlus, Trash2, X } from 'lucide-react';
 import { EntryDraft, useFlock } from '../context/FlockContext';
 import {
   getCategoryLabel,
+  getLandSubCategoryLabel,
   getSubCategoryLabel,
 } from '../i18n/strings';
 import { compressImageFileToBase64, toImageSrc } from '../services/imageHelper';
@@ -10,12 +11,14 @@ import { getCaretakerAllowedCategories } from '../services/storage';
 import {
   EntryCategory,
   ExpenseSubCategory,
+  LandExpenseSubCategory,
   LedgerEntry,
   PaymentMethod,
 } from '../types/farm';
 import {
   fromDateInputValue,
   parseExpenseSubCategory,
+  parseLandExpenseSubCategory,
   toDateInputValue,
 } from '../utils/farmCalculations';
 
@@ -23,6 +26,7 @@ export interface EntryModalSeed {
   editingEntry?: LedgerEntry | null;
   initialCategory?: EntryCategory;
   initialSubCategory?: ExpenseSubCategory;
+  initialLandSubCategory?: LandExpenseSubCategory | '';
   initialShepherdName?: string;
 }
 
@@ -44,6 +48,11 @@ export const EntryEditorDialog: React.FC<{
     parseExpenseSubCategory(editing?.subCategory) ??
       seed.initialSubCategory ??
       ExpenseSubCategory.FEED,
+  );
+  const [landSubCategory, setLandSubCategory] = useState<LandExpenseSubCategory | ''>(
+    parseLandExpenseSubCategory(editing?.subCategory) ??
+      seed.initialLandSubCategory ??
+      '',
   );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
     editing?.paymentMethod ?? PaymentMethod.CASH,
@@ -164,7 +173,12 @@ export const EntryEditorDialog: React.FC<{
     const draft: EntryDraft = {
       id: editing?.id,
       category,
-      subCategory: category === EntryCategory.EXPENSE ? subCategory : '',
+      subCategory:
+        category === EntryCategory.EXPENSE
+          ? subCategory
+          : category === EntryCategory.LAND_EXPENSE
+            ? landSubCategory
+            : '',
       amount: isDeathCategory ? 0 : parsedAmount,
       livestockCount: isLivestockCategory ? Math.max(0, parsedSheep) : 0,
       shepherdName: shepherdName.trim(),
@@ -277,6 +291,36 @@ export const EntryEditorDialog: React.FC<{
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {category === EntryCategory.LAND_EXPENSE && (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="land-expense-subcategory"
+                className="block text-xs font-semibold text-[var(--muted)]"
+              >
+                {s.fieldLandSubCategory}
+              </label>
+              <select
+                id="land-expense-subcategory"
+                value={landSubCategory}
+                onChange={(e) =>
+                  setLandSubCategory(
+                    (parseLandExpenseSubCategory(e.target.value) ?? '') as
+                      | LandExpenseSubCategory
+                      | '',
+                  )
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--emerald)] cursor-pointer"
+              >
+                <option value="">{s.selectLandSubCategory}</option>
+                {Object.values(LandExpenseSubCategory).map((sub) => (
+                  <option key={sub} value={sub}>
+                    {getLandSubCategoryLabel(sub, s)}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
 

@@ -9,6 +9,7 @@ import {
   ExpenseSubCategory,
   Farm,
   FarmSummary,
+  LandExpenseSubCategory,
   LedgerEntry,
   LoanPartySummary,
   MonthlyBudgetStatus,
@@ -27,6 +28,18 @@ export function parseEntryCategory(raw?: string | null): EntryCategory {
 export function parseExpenseSubCategory(raw?: string | null): ExpenseSubCategory | null {
   if (raw && Object.values(ExpenseSubCategory).includes(raw as ExpenseSubCategory)) {
     return raw as ExpenseSubCategory;
+  }
+  return null;
+}
+
+export function parseLandExpenseSubCategory(
+  raw?: string | null,
+): LandExpenseSubCategory | null {
+  if (
+    raw &&
+    Object.values(LandExpenseSubCategory).includes(raw as LandExpenseSubCategory)
+  ) {
+    return raw as LandExpenseSubCategory;
   }
   return null;
 }
@@ -111,6 +124,7 @@ export function computeFarmSummary(
   let priorSalaries = 0;
 
   const subTotals: Partial<Record<ExpenseSubCategory, number>> = {};
+  const landSubTotals: Partial<Record<LandExpenseSubCategory, number>> = {};
   const shepherdMap = new Map<string, LedgerEntry[]>();
   const loanMap = new Map<string, LedgerEntry[]>();
 
@@ -148,12 +162,17 @@ export function computeFarmSummary(
         }
         break;
       }
-      case EntryCategory.LAND_EXPENSE:
+      case EntryCategory.LAND_EXPENSE: {
         generalExpenses += entry.amount;
         if (isPriorYear) priorGeneralExpenses += entry.amount;
         if (isCash) generalExpensesCash += entry.amount;
         else generalExpensesCredit += entry.amount;
+        const landSub = parseLandExpenseSubCategory(entry.subCategory);
+        if (landSub) {
+          landSubTotals[landSub] = (landSubTotals[landSub] ?? 0) + entry.amount;
+        }
         break;
+      }
       case EntryCategory.MEDICINE_VET:
         medicineVet += entry.amount;
         if (isPriorYear) priorMedicineVet += entry.amount;
@@ -399,6 +418,7 @@ export function computeFarmSummary(
     feedExpenses,
     operatingFarmExpenses,
     farmExpenseSubTotals: subTotals,
+    landExpenseSubTotals: landSubTotals,
     medicineVetExpenses: medicineVet,
     livestockBuyCost,
     shepherdAdvancesTotal: advances,
@@ -560,7 +580,7 @@ export function filterLedgerEntriesForReport(params: {
   monthZeroBased: number;
   selectedDateMillis?: number | null;
   filterCategory?: EntryCategory | null;
-  filterSubCategory?: ExpenseSubCategory | null;
+  filterSubCategory?: string | null;
   customStartMillis?: number | null;
   customEndMillis?: number | null;
   includePending?: boolean;
@@ -616,7 +636,10 @@ export function filterLedgerEntriesForReport(params: {
         const subOk =
           filterSubCategory == null ||
           (entry.category === EntryCategory.EXPENSE &&
-            (parseExpenseSubCategory(entry.subCategory) ?? ExpenseSubCategory.OTHER) === filterSubCategory);
+            (parseExpenseSubCategory(entry.subCategory) ?? ExpenseSubCategory.OTHER) ===
+              filterSubCategory) ||
+          (entry.category === EntryCategory.LAND_EXPENSE &&
+            parseLandExpenseSubCategory(entry.subCategory) === filterSubCategory);
         return catOk && subOk;
       }
       case ReportFilterMode.CUSTOM: {

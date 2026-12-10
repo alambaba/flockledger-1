@@ -2,9 +2,9 @@ import React from 'react';
 import { Check, Edit3, HelpCircle, MessageSquareReply, Receipt, X } from 'lucide-react';
 import {
   AppStrings,
+  getAnySubCategoryLabel,
   getCategoryColor,
   getCategoryLabel,
-  getSubCategoryLabel,
 } from '../i18n/strings';
 import {
   ApprovalStatus,
@@ -15,7 +15,6 @@ import {
 import {
   formatDateShort,
   formatPKR,
-  parseExpenseSubCategory,
 } from '../utils/farmCalculations';
 import { AdminReviewMode } from './ApprovalAndNotificationModals';
 
@@ -45,13 +44,11 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
   runningCashBalance,
 }) => {
   const accentColor = getCategoryColor(entry.category);
-  const subCat = parseExpenseSubCategory(entry.subCategory);
+  const subLabel = getAnySubCategoryLabel(entry.category, entry.subCategory, s);
 
   const metaParts: string[] = [
     getCategoryLabel(entry.category, s),
-    ...(entry.category === EntryCategory.EXPENSE && subCat
-      ? [getSubCategoryLabel(subCat, s)]
-      : []),
+    ...(subLabel ? [subLabel] : []),
     formatDateShort(entry.entryDateMillis),
     entry.paymentMethod === PaymentMethod.CREDIT ? s.methodCredit : s.methodCash,
   ];

@@ -1,4 +1,9 @@
-import { AppLanguage, EntryCategory, ExpenseSubCategory } from '../types/farm';
+import {
+  AppLanguage,
+  EntryCategory,
+  ExpenseSubCategory,
+  LandExpenseSubCategory,
+} from '../types/farm';
 
 export interface AppStrings {
   appTitle: string;
@@ -117,9 +122,19 @@ export interface AppStrings {
   subTreatment: string;
   subFeed: string;
   subFood: string;
+  subFuel: string;
+  subShepherdBonus: string;
   subMaintenance: string;
   subMachinery: string;
   subOther: string;
+  fieldLandSubCategory: string;
+  selectLandSubCategory: string;
+  landSubTractor: string;
+  landSubLabor: string;
+  landSubWater: string;
+  landSubFertilizer: string;
+  landSubSeed: string;
+  landSubSpray: string;
   caretakerHeader: string;
   caretakerHint: string;
   addEntryTitle: string;
@@ -674,9 +689,19 @@ export const sindhiStrings: AppStrings = {
   subTreatment: 'علاج (Treatment)',
   subFeed: 'چارو ۽ داڻو (Feed)',
   subFood: 'ماني خرچ (Food)',
+  subFuel: 'فيوئل (Fuel)',
+  subShepherdBonus: 'شيفرڊ بونس (Shepherd Bonus)',
   subMaintenance: 'فارم مرمت',
   subMachinery: 'مشينري',
   subOther: 'ٻيو خرچ',
+  fieldLandSubCategory: 'زمين خرچ جو ذيلي قسم',
+  selectLandSubCategory: '-- زمين خرچ جو قسم چونڊيو --',
+  landSubTractor: 'ٽريڪٽر',
+  landSubLabor: 'مزدوري',
+  landSubWater: 'پاڻي',
+  landSubFertilizer: 'ڀاڻ',
+  landSubSeed: 'ٻج',
+  landSubSpray: 'اسپري',
   caretakerHeader: 'سنڀاليندڙ داخلا',
   caretakerHint:
     'فارم خرچ، علاج، مال خريد/وڪرو ۽ ڌراڙ پگھار لکو، يا رپورٽس ڏسي غلطي جي درستگي لاءِ ڪمينٽ موڪليو.',
@@ -1252,9 +1277,19 @@ export const englishStrings: AppStrings = {
   subTreatment: 'Treatment',
   subFeed: 'Feed',
   subFood: 'Food / Meals',
+  subFuel: 'Fuel',
+  subShepherdBonus: 'Shepherd Bonus',
   subMaintenance: 'Farm Maintenance',
   subMachinery: 'Machinery',
   subOther: 'Other',
+  fieldLandSubCategory: 'Land Expense Sub-Category',
+  selectLandSubCategory: '-- Select Land Expense Sub-Category --',
+  landSubTractor: 'Tractor',
+  landSubLabor: 'Labor',
+  landSubWater: 'Water',
+  landSubFertilizer: 'Fertilizer',
+  landSubSeed: 'Seed',
+  landSubSpray: 'Spray',
   caretakerHeader: 'Caretaker Entry',
   caretakerHint:
     'Log expenses, medicine, livestock buy/sell, or shepherd salaries. View Reports and comment if any correction is needed.',
@@ -1760,6 +1795,10 @@ export function getSubCategoryLabel(sub: ExpenseSubCategory, s: AppStrings): str
       return s.subFeed;
     case ExpenseSubCategory.FOOD:
       return s.subFood;
+    case ExpenseSubCategory.FUEL:
+      return s.subFuel;
+    case ExpenseSubCategory.SHEPHERD_BONUS:
+      return s.subShepherdBonus;
     case ExpenseSubCategory.FARM_MAINTENANCE:
       return s.subMaintenance;
     case ExpenseSubCategory.MACHINERY:
@@ -1767,6 +1806,47 @@ export function getSubCategoryLabel(sub: ExpenseSubCategory, s: AppStrings): str
     case ExpenseSubCategory.OTHER:
       return s.subOther;
   }
+}
+
+export function getLandSubCategoryLabel(
+  sub: LandExpenseSubCategory,
+  s: AppStrings,
+): string {
+  switch (sub) {
+    case LandExpenseSubCategory.TRACTOR:
+      return s.landSubTractor;
+    case LandExpenseSubCategory.LABOR:
+      return s.landSubLabor;
+    case LandExpenseSubCategory.WATER:
+      return s.landSubWater;
+    case LandExpenseSubCategory.FERTILIZER:
+      return s.landSubFertilizer;
+    case LandExpenseSubCategory.SEED:
+      return s.landSubSeed;
+    case LandExpenseSubCategory.SPRAY:
+      return s.landSubSpray;
+  }
+}
+
+export function getAnySubCategoryLabel(
+  category: EntryCategory,
+  rawSub: string | null | undefined,
+  s: AppStrings,
+): string | null {
+  if (!rawSub) return null;
+  if (
+    category === EntryCategory.EXPENSE &&
+    Object.values(ExpenseSubCategory).includes(rawSub as ExpenseSubCategory)
+  ) {
+    return getSubCategoryLabel(rawSub as ExpenseSubCategory, s);
+  }
+  if (
+    category === EntryCategory.LAND_EXPENSE &&
+    Object.values(LandExpenseSubCategory).includes(rawSub as LandExpenseSubCategory)
+  ) {
+    return getLandSubCategoryLabel(rawSub as LandExpenseSubCategory, s);
+  }
+  return null;
 }
 
 export function getCategoryColor(cat: EntryCategory): string {
