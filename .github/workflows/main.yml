@@ -30,7 +30,8 @@ jobs:
             echo "ERROR: Missing app/google-services.json"
             exit 1
           }
-
+      - name: Get SHA Fingerprints
+        run: ./gradlew signingReport
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
