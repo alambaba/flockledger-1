@@ -91,7 +91,7 @@ export const GoogleSignInScreen: React.FC = () => {
 
         <div className="text-center space-y-2.5">
           <img
-            src="/flock_icon_art.png?v=6"
+            src="/flock_icon_art.png?v=7"
             alt={s.appTitle}
             referrerPolicy="no-referrer"
             className="w-20 h-20 mx-auto rounded-full object-cover border border-[var(--outline)] shadow-sm"

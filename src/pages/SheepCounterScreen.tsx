@@ -5,15 +5,25 @@ import {
   Check,
   ClipboardList,
   Download,
+  Film,
   ImagePlus,
+  Loader2,
   Plus,
   RotateCcw,
   Save,
+  Sunrise,
+  Sunset,
   Trash2,
   Undo2,
+  Video,
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
 import { compressImageFileToBase64, toImageSrc } from '../services/imageHelper';
+import {
+  countFlockVideoRemote,
+  VideoCountSessionType,
+  VideoFlockCountResult,
+} from '../services/videoCounterHelper';
 import { AnimalSex, AnimalStage, SheepMarker } from '../types/farm';
 import {
   formatDateShort,
@@ -24,6 +34,7 @@ import {
 export const SheepCounterScreen: React.FC = () => {
   const {
     s,
+    prefs,
     summary,
     activeFarm,
     isAdmin,
@@ -35,6 +46,7 @@ export const SheepCounterScreen: React.FC = () => {
     deleteAnimal,
     updateOpeningFlockCount,
     setActiveRoute,
+    showToast,
   } = useFlock();
 
   const [counted, setCounted] = useState(0);
@@ -51,12 +63,49 @@ export const SheepCounterScreen: React.FC = () => {
   const [openingInput, setOpeningInput] = useState(String(activeFarm.initialFlockCount));
   const [isSavingOpening, setIsSavingOpening] = useState(false);
 
+  const videoStorageKey = `flockledger_video_counts_v1_${activeFarm.id}`;
+  const [videoResults, setVideoResults] = useState<
+    Partial<Record<VideoCountSessionType, VideoFlockCountResult>>
+  >({});
+  const [analyzingSession, setAnalyzingSession] = useState<VideoCountSessionType | null>(null);
+  const [videoError, setVideoError] = useState<string | null>(null);
+
   useEffect(() => {
     setOpeningInput(String(activeFarm.initialFlockCount));
   }, [activeFarm.initialFlockCount]);
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(videoStorageKey);
+      if (raw) {
+        setVideoResults(
+          JSON.parse(raw) as Partial<Record<VideoCountSessionType, VideoFlockCountResult>>,
+        );
+      } else {
+        setVideoResults({});
+      }
+    } catch {
+      setVideoResults({});
+    }
+  }, [videoStorageKey]);
+
+  const persistVideoResults = (
+    next: Partial<Record<VideoCountSessionType, VideoFlockCountResult>>,
+  ) => {
+    setVideoResults(next);
+    try {
+      localStorage.setItem(videoStorageKey, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const morningPickRef = useRef<HTMLInputElement>(null);
+  const morningCamRef = useRef<HTMLInputElement>(null);
+  const returnPickRef = useRef<HTMLInputElement>(null);
+  const returnCamRef = useRef<HTMLInputElement>(null);
 
   const bornAnimals = useMemo(
     () => animals.filter((a) => a.origin === 'BORN'),
@@ -163,6 +212,48 @@ export const SheepCounterScreen: React.FC = () => {
       setIsSavingOpening(false);
     }
   };
+
+  const handleVideoPick = async (
+    sessionType: VideoCountSessionType,
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || analyzingSession) return;
+    setVideoError(null);
+    setAnalyzingSession(sessionType);
+    try {
+      const result = await countFlockVideoRemote({
+        file,
+        sessionType,
+        expectedFlock: summary.currentFlockCount,
+        language: prefs.language,
+      });
+      const next = { ...videoResults, [sessionType]: result };
+      persistVideoResults(next);
+      showToast(s.counterVideoCountedDoneMsg.replace('%d', String(result.countedSheep)));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to count video.';
+      setVideoError(message);
+      showToast(message);
+    } finally {
+      setAnalyzingSession(null);
+    }
+  };
+
+  const applyVideoCount = (result: VideoFlockCountResult) => {
+    setCounted(result.countedSheep);
+    const label =
+      result.sessionType === 'MORNING_OUT'
+        ? s.counterVideoMorningLabel
+        : s.counterVideoReturnLabel;
+    setNote(`${label}: ${result.countedSheep} (${result.confidence})`);
+  };
+
+  const morningVideo = videoResults.MORNING_OUT;
+  const returnVideo = videoResults.RETURN_IN;
+  const morningReturnDiff =
+    morningVideo && returnVideo ? returnVideo.countedSheep - morningVideo.countedSheep : null;
 
   return (
     <div className="space-y-5">
@@ -457,6 +548,208 @@ export const SheepCounterScreen: React.FC = () => {
             <span className="truncate">{s.counterOpenTradeBtn}</span>
           </button>
         </div>
+      </div>
+
+      {/* AI Video Flock Counter (Morning Exit & Evening Return) */}
+      <div className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-5 space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="space-y-1">
+            <h3 className="text-base font-bold flex items-center gap-2">
+              <Video className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+              <span>{s.counterVideoTitle}</span>
+            </h3>
+            <p className="text-xs text-[var(--muted)] leading-relaxed">{s.counterVideoHint}</p>
+          </div>
+          {(morningVideo || returnVideo) && (
+            <button
+              type="button"
+              onClick={() => {
+                persistVideoResults({});
+                setVideoError(null);
+              }}
+              className="px-2.5 py-1 rounded-lg border border-[var(--outline)] bg-[var(--surface)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
+            >
+              {s.counterVideoClearBtn}
+            </button>
+          )}
+        </div>
+
+        {analyzingSession && (
+          <div className="rounded-2xl border border-[var(--emerald)]/40 bg-[var(--emerald-container)]/40 px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-[var(--ink)]">
+            <Loader2 className="w-4 h-4 animate-spin text-[var(--emerald)] shrink-0" />
+            <span>{s.counterVideoAnalyzing}</span>
+          </div>
+        )}
+
+        {videoError && (
+          <div className="rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300">
+            {videoError}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Morning Exit Video */}
+          <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <Sunrise className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>{s.counterVideoMorningLabel}</span>
+            </div>
+            <input
+              ref={morningPickRef}
+              type="file"
+              accept="video/*"
+              className="hidden"
+              onChange={(e) => void handleVideoPick('MORNING_OUT', e)}
+            />
+            <input
+              ref={morningCamRef}
+              type="file"
+              accept="video/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => void handleVideoPick('MORNING_OUT', e)}
+            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={Boolean(analyzingSession)}
+                onClick={() => morningPickRef.current?.click()}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-50"
+              >
+                <Film className="w-3.5 h-3.5" />
+                {s.counterVideoPickBtn}
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(analyzingSession)}
+                onClick={() => morningCamRef.current?.click()}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                <Video className="w-3.5 h-3.5" />
+                {s.counterVideoRecordBtn}
+              </button>
+            </div>
+            {morningVideo && (
+              <div className="rounded-xl border border-[var(--outline)] bg-[var(--card)] p-3 space-y-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold tabular-nums text-[var(--emerald)]">
+                    {morningVideo.countedSheep} {s.sheepUnit}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--muted)]">
+                    {morningVideo.adultCount}+{morningVideo.lambCount} · {morningVideo.confidence}
+                  </span>
+                </div>
+                {morningVideo.notes && (
+                  <p className="text-[11px] text-[var(--muted)] leading-relaxed">
+                    {morningVideo.notes}
+                  </p>
+                )}
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="text-[10px] text-[var(--muted)] tabular-nums">
+                    {formatDateTime(morningVideo.timestampMillis)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => applyVideoCount(morningVideo)}
+                    className="px-2.5 py-1 rounded-lg bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-[11px] font-bold cursor-pointer"
+                  >
+                    {s.counterVideoUseCountBtn}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Evening Return Video */}
+          <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <Sunset className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
+              <span>{s.counterVideoReturnLabel}</span>
+            </div>
+            <input
+              ref={returnPickRef}
+              type="file"
+              accept="video/*"
+              className="hidden"
+              onChange={(e) => void handleVideoPick('RETURN_IN', e)}
+            />
+            <input
+              ref={returnCamRef}
+              type="file"
+              accept="video/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => void handleVideoPick('RETURN_IN', e)}
+            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={Boolean(analyzingSession)}
+                onClick={() => returnPickRef.current?.click()}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-50"
+              >
+                <Film className="w-3.5 h-3.5" />
+                {s.counterVideoPickBtn}
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(analyzingSession)}
+                onClick={() => returnCamRef.current?.click()}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                <Video className="w-3.5 h-3.5" />
+                {s.counterVideoRecordBtn}
+              </button>
+            </div>
+            {returnVideo && (
+              <div className="rounded-xl border border-[var(--outline)] bg-[var(--card)] p-3 space-y-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold tabular-nums text-[var(--emerald)]">
+                    {returnVideo.countedSheep} {s.sheepUnit}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--muted)]">
+                    {returnVideo.adultCount}+{returnVideo.lambCount} · {returnVideo.confidence}
+                  </span>
+                </div>
+                {returnVideo.notes && (
+                  <p className="text-[11px] text-[var(--muted)] leading-relaxed">
+                    {returnVideo.notes}
+                  </p>
+                )}
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="text-[10px] text-[var(--muted)] tabular-nums">
+                    {formatDateTime(returnVideo.timestampMillis)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => applyVideoCount(returnVideo)}
+                    className="px-2.5 py-1 rounded-lg bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-[11px] font-bold cursor-pointer"
+                  >
+                    {s.counterVideoUseCountBtn}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {morningReturnDiff !== null && (
+          <div
+            className={`rounded-2xl border px-4 py-3 text-xs font-bold ${
+              morningReturnDiff === 0
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                : morningReturnDiff < 0
+                  ? 'border-red-500/45 bg-red-500/10 text-red-700 dark:text-red-300'
+                  : 'border-teal-500/40 bg-teal-500/10 text-teal-800 dark:text-teal-300'
+            }`}
+          >
+            {morningReturnDiff === 0
+              ? s.counterVideoDiffAllReturned
+              : morningReturnDiff < 0
+                ? s.counterVideoDiffMissing.replace('%d', String(Math.abs(morningReturnDiff)))
+                : s.counterVideoDiffExtra.replace('%d', String(morningReturnDiff))}
+          </div>
+        )}
       </div>
 
       {/* Flock Photo Marker Tool */}

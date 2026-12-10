@@ -358,6 +358,19 @@ export interface AppStrings {
   counterBornBatchesTitle: string;
   counterManageAnimalsBtn: string;
   counterOpenTradeBtn: string;
+  counterVideoTitle: string;
+  counterVideoHint: string;
+  counterVideoMorningLabel: string;
+  counterVideoReturnLabel: string;
+  counterVideoPickBtn: string;
+  counterVideoRecordBtn: string;
+  counterVideoAnalyzing: string;
+  counterVideoUseCountBtn: string;
+  counterVideoClearBtn: string;
+  counterVideoDiffAllReturned: string;
+  counterVideoDiffMissing: string;
+  counterVideoDiffExtra: string;
+  counterVideoCountedDoneMsg: string;
   // Strict Role Separation, Question & Notifications
   adminSideTitle: string;
   userSideTitle: string;
@@ -910,6 +923,20 @@ export const sindhiStrings: AppStrings = {
   counterBornBatchesTitle: 'شامل ڪيل ڄاول / واڌو رڍون',
   counterManageAnimalsBtn: 'جانورن جو رجسٽر (وڪرو / فوت / ڊليٽ)',
   counterOpenTradeBtn: 'واپار کاتو (خريد / وڪرو / فوت)',
+  counterVideoTitle: 'وڊيو مان رڍن جي ڳڻپ (صبح نڪرڻ ۽ واپسي)',
+  counterVideoHint:
+    'صبح جو رڍن جي نڪرڻ يا شام جو واپسي جي وڊيو (وڌ ۾ وڌ 24 MB، 20–45 سيڪنڊ) رڪارڊ يا چونڊ ڪريو، ايپ پاڻ ڳڻپ ڪري ٻڌائيندي.',
+  counterVideoMorningLabel: 'صبح جو نڪرڻ جي وڊيو',
+  counterVideoReturnLabel: 'شام جو واپسي (اچڻ) جي وڊيو',
+  counterVideoPickBtn: 'وڊيو چونڊيو',
+  counterVideoRecordBtn: 'وڊيو رڪارڊ ڪريو',
+  counterVideoAnalyzing: 'وڊيو مان رڍون ڳڻجي رھيون آھن...',
+  counterVideoUseCountBtn: 'ھي انگ ڪائونٽر ۾ رکو',
+  counterVideoClearBtn: 'صاف ڪريو',
+  counterVideoDiffAllReturned: 'مڪمل واپسي: سڀ رڍون واپس آيون (0 گھٽ)',
+  counterVideoDiffMissing: 'خبردار: صبح جي مقابلي ۾ %d رڍون گھٽ آھن!',
+  counterVideoDiffExtra: 'صبح جي مقابلي ۾ +%d وڌيڪ رڍون نظر آيون',
+  counterVideoCountedDoneMsg: 'وڊيو مان %d رڍون ڳڻيون ويون',
   adminSideTitle: 'ايڊمن سائڊ (فقط ايڊمن)',
   userSideTitle: 'يوزر سائڊ (داخلا موڊ)',
   adminOnlyRestrictedMsg: 'ايڊمن سائڊ فقط فارم جي ايڊمن لاءِ آھي. توھان جو اڪائونٽ فقط يوزر موڊ لاءِ آھي.',
@@ -1474,6 +1501,20 @@ export const englishStrings: AppStrings = {
   counterBornBatchesTitle: 'Recorded Farm Births & Additions',
   counterManageAnimalsBtn: 'Open Animal Register (Sold / Dead / Delete)',
   counterOpenTradeBtn: 'Open Trade (Buy / Sell / Death)',
+  counterVideoTitle: 'Video Flock Counter (Morning Exit & Return)',
+  counterVideoHint:
+    'Record or pick a short video (up to 24 MB, 20–45 sec) as the flock leaves in the morning or returns, and the app will count the sheep automatically.',
+  counterVideoMorningLabel: 'Morning Going Out Video',
+  counterVideoReturnLabel: 'Evening Return Video',
+  counterVideoPickBtn: 'Pick Video',
+  counterVideoRecordBtn: 'Record Video',
+  counterVideoAnalyzing: 'Counting sheep from video...',
+  counterVideoUseCountBtn: 'Use This Count',
+  counterVideoClearBtn: 'Clear',
+  counterVideoDiffAllReturned: 'All Returned: Matches morning count (0 missing)',
+  counterVideoDiffMissing: 'Alert: %d sheep missing compared to morning!',
+  counterVideoDiffExtra: '+%d extra sheep counted compared to morning',
+  counterVideoCountedDoneMsg: 'Counted %d sheep from video',
   adminSideTitle: 'Admin Side (Admin Only)',
   userSideTitle: 'User Side (Entry Mode)',
   adminOnlyRestrictedMsg: 'Admin Side is restricted to the Farm Admin only. This account is locked to User Side.',
