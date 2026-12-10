@@ -16,3 +16,10 @@ jobs:
           cache: npm
       - run: npm install --no-audit --no-fund
       - run: npm run build
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlockLedger-APK
+          path: |
+            **/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
