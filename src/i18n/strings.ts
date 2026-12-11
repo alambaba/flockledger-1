@@ -510,6 +510,12 @@ export interface AppStrings {
   uploadPendingNowAction: string;
   dualAccountStepAdmin: string;
   dualAccountStepUser: string;
+  keepSingleFarmTitle: string;
+  keepSingleFarmHint: string;
+  todayEntriesCountLabel: string;
+  keepOnlyThisFarmAction: string;
+  keepSingleFarmConfirmMsg: string;
+  singleFarmKeptMsg: string;
   installAndroidAppAction: string;
   installAppGuideTitle: string;
   installAppAndroidSteps: string;
@@ -1138,6 +1144,14 @@ export const sindhiStrings: AppStrings = {
   uploadPendingNowAction: '%d پينڊنگ ڊيٽا هاڻي اپلوڊ ڪريو',
   dualAccountStepAdmin: 'ايڊمن: پنھنجي Gmail سان سائن ان ڪري فارم سيٽنگ ۾ يوزر جي Gmail وجھو.',
   dualAccountStepUser: 'يوزر: ايڊمن جي شامل ڪيل Gmail سان Google سائن ان ڪريو — سڀ ڊيٽا پاڻمرادو سنڪ ٿيندي.',
+  keepSingleFarmTitle: 'ھڪ فارم رکو ۽ اضافي فارم ختم ڪريو',
+  keepSingleFarmHint:
+    'پهريان سڄي ڊيٽا جو JSON بيڪ اپ پاڻمرادو محفوظ ٿيندو، پوءِ باقي مونجهاري وارا فارم Firebase تان ختم ٿي ويندا.',
+  todayEntriesCountLabel: 'اڄ جون %d اينٽريون',
+  keepOnlyThisFarmAction: 'بيڪ اپ محفوظ ڪري صرف ھي ھڪ فارم رکو',
+  keepSingleFarmConfirmMsg:
+    'بيڪ اپ فائيل ڊائونلوڊ ٿيڻ کان پوءِ "%s" کانسواءِ باقي %d اضافي فارم Firebase تان ختم ٿي ويندا. جاري رکون؟',
+  singleFarmKeptMsg: 'بيڪ اپ محفوظ ٿي ويو ۽ هاڻي صرف "%s" استعمال ۾ آهي.',
   installAndroidAppAction: 'اينڊرائڊ ايپ انسٽال ڪريو',
   installAppGuideTitle: 'موبائيل تي ايپ انسٽال ڪريو',
   installAppAndroidSteps:
@@ -1765,6 +1779,14 @@ export const englishStrings: AppStrings = {
   uploadPendingNowAction: 'Upload %d Pending Item(s) Now',
   dualAccountStepAdmin: 'Admin: Sign in with Admin Gmail and add the User Gmail in Farm Settings.',
   dualAccountStepUser: 'User: Sign in with your invited Gmail — entries sync straight to Admin.',
+  keepSingleFarmTitle: 'Keep One Farm & Remove Extra Farms',
+  keepSingleFarmHint:
+    'Saves a full JSON backup file first, then deletes confusing extra farms on Firebase so only one clean farm remains.',
+  todayEntriesCountLabel: '%d today',
+  keepOnlyThisFarmAction: 'Save Backup & Keep Only This Farm',
+  keepSingleFarmConfirmMsg:
+    'A full JSON backup will download first, then %d other farm(s) will be removed from Firebase, keeping "%s". Continue?',
+  singleFarmKeptMsg: 'Backup saved — only "%s" is now active.',
   installAndroidAppAction: 'Install Android App',
   installAppGuideTitle: 'Install FlockLedger on Phone',
   installAppAndroidSteps:

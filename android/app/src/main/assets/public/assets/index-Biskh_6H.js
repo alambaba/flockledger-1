@@ -44394,6 +44394,12 @@ const sindhiStrings = {
   uploadPendingNowAction: "%d پينڊنگ ڊيٽا هاڻي اپلوڊ ڪريو",
   dualAccountStepAdmin: "ايڊمن: پنھنجي Gmail سان سائن ان ڪري فارم سيٽنگ ۾ يوزر جي Gmail وجھو.",
   dualAccountStepUser: "يوزر: ايڊمن جي شامل ڪيل Gmail سان Google سائن ان ڪريو — سڀ ڊيٽا پاڻمرادو سنڪ ٿيندي.",
+  keepSingleFarmTitle: "ھڪ فارم رکو ۽ اضافي فارم ختم ڪريو",
+  keepSingleFarmHint: "پهريان سڄي ڊيٽا جو JSON بيڪ اپ پاڻمرادو محفوظ ٿيندو، پوءِ باقي مونجهاري وارا فارم Firebase تان ختم ٿي ويندا.",
+  todayEntriesCountLabel: "اڄ جون %d اينٽريون",
+  keepOnlyThisFarmAction: "بيڪ اپ محفوظ ڪري صرف ھي ھڪ فارم رکو",
+  keepSingleFarmConfirmMsg: 'بيڪ اپ فائيل ڊائونلوڊ ٿيڻ کان پوءِ "%s" کانسواءِ باقي %d اضافي فارم Firebase تان ختم ٿي ويندا. جاري رکون؟',
+  singleFarmKeptMsg: 'بيڪ اپ محفوظ ٿي ويو ۽ هاڻي صرف "%s" استعمال ۾ آهي.',
   installAndroidAppAction: "اينڊرائڊ ايپ انسٽال ڪريو",
   installAppGuideTitle: "موبائيل تي ايپ انسٽال ڪريو",
   installAppAndroidSteps: '1. هيٺ موجود لنڪ Android Chrome برائوزر ۾ کوليو.\n2. مٿي ساڄي پاسي 3 نقطن (⋮) تي ڪلڪ ڪريو.\n3. "Install app" يا "Add to Home screen" چونڊيو — ايپ آئيڪن موبائيل اسڪرين تي اچي ويندو ۽ مڪمل ايپ وانگر هلندي.',
@@ -44987,6 +44993,12 @@ const englishStrings = {
   uploadPendingNowAction: "Upload %d Pending Item(s) Now",
   dualAccountStepAdmin: "Admin: Sign in with Admin Gmail and add the User Gmail in Farm Settings.",
   dualAccountStepUser: "User: Sign in with your invited Gmail — entries sync straight to Admin.",
+  keepSingleFarmTitle: "Keep One Farm & Remove Extra Farms",
+  keepSingleFarmHint: "Saves a full JSON backup file first, then deletes confusing extra farms on Firebase so only one clean farm remains.",
+  todayEntriesCountLabel: "%d today",
+  keepOnlyThisFarmAction: "Save Backup & Keep Only This Farm",
+  keepSingleFarmConfirmMsg: 'A full JSON backup will download first, then %d other farm(s) will be removed from Firebase, keeping "%s". Continue?',
+  singleFarmKeptMsg: 'Backup saved — only "%s" is now active.',
   installAndroidAppAction: "Install Android App",
   installAppGuideTitle: "Install FlockLedger on Phone",
   installAppAndroidSteps: '1. Open the app in Android Chrome.\n2. Tap the 3-dot menu (⋮) in the top corner.\n3. Tap "Install app" or "Add to Home screen" — FlockLedger will install on your Android home screen like a native app.',
@@ -47582,6 +47594,43 @@ async function saveFarmRemote(ownerId, rawFarm) {
   } catch (err) {
     if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+async function deleteFarmRemote(ownerId, farmId) {
+  const caller = getVerifiedCaller();
+  if (!caller || !ownerId || ownerId === "local_admin" || !farmId) return;
+  const subcollections = ["entries", "comments", "notifications", "animals", "flockPhotos"];
+  for (const sub of subcollections) {
+    try {
+      const snap = await getDocsPreferServer(
+        query(collection(db, "users", ownerId, "farms", farmId, sub), limit(2e3))
+      );
+      const CHUNK_SIZE = 15;
+      for (let i = 0; i < snap.docs.length; i += CHUNK_SIZE) {
+        await Promise.all(
+          snap.docs.slice(i, i + CHUNK_SIZE).map((d) => deleteDoc(d.ref))
+        );
+      }
+    } catch (err) {
+      console.warn(`Could not delete remote ${sub} for farm ${farmId}:`, err);
+    }
+  }
+  try {
+    const accessSnap = await getDocsPreferServer(
+      query(collection(db, "farmAccess"), where("ownerId", "==", ownerId))
+    );
+    await Promise.all(
+      accessSnap.docs.filter((d) => d.data().farmId === farmId).map((d) => deleteDoc(d.ref))
+    );
+  } catch (err) {
+    console.warn(`Could not delete farmAccess links for farm ${farmId}:`, err);
+  }
+  const path = `users/${ownerId}/farms/${farmId}`;
+  try {
+    await deleteDoc(doc(db, "users", ownerId, "farms", farmId));
+  } catch (err) {
+    if (!getVerifiedCaller()) return;
+    handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
 async function saveFarmUserPinRemote(ownerId, farmId, userPinHash, userPinSalt) {
@@ -51011,6 +51060,68 @@ const FlockProvider = ({ children }) => {
     },
     [activeFarm.caretakerEmails, currentUserEmail, firebaseUser, isAdmin, updatePrefs, updateStore]
   );
+  const keepSingleFarmAndDeleteOthers = reactExports.useCallback(
+    async (keepFarmId) => {
+      var _a, _b;
+      if (!isAdmin) return 0;
+      const keepFarm = store.farms.find((f) => f.id === keepFarmId);
+      if (!keepFarm) return 0;
+      const extraFarms = store.farms.filter((f) => f.id !== keepFarmId);
+      if (extraFarms.length === 0) return 0;
+      captureSafetySnapshot(store.farms, store.entries, store.animals ?? [], keepFarmId);
+      downloadFullSafetyBackup(
+        store.farms,
+        store.entries,
+        store.animals ?? [],
+        `flockledger-1_PreCleanup_AllFarms_${getLocalDateKey(Date.now())}.json`
+      );
+      const isCloudOnline = Boolean(
+        firebaseUser && firebaseUser.emailVerified && ((_a = auth.currentUser) == null ? void 0 : _a.uid) === firebaseUser.uid && ((_b = auth.currentUser) == null ? void 0 : _b.emailVerified)
+      );
+      if (isCloudOnline && firebaseUser) {
+        for (const extra of extraFarms) {
+          const ownerToDeleteFrom = extra.ownerId && extra.ownerId !== "local_admin" ? extra.ownerId : activeFarmOwnerId !== "local_admin" ? activeFarmOwnerId : firebaseUser.uid;
+          try {
+            await deleteFarmRemote(ownerToDeleteFrom, extra.id);
+          } catch (err) {
+            console.warn("Cloud delete extra farm warning:", extra.id, err);
+          }
+        }
+      }
+      const removedIds = new Set(extraFarms.map((f) => f.id));
+      updateStore((prev) => ({
+        ...prev,
+        farms: prev.farms.filter((f) => f.id === keepFarmId),
+        entries: prev.entries.filter((e) => !removedIds.has(e.farmId)),
+        comments: prev.comments.filter((c) => !removedIds.has(c.farmId)),
+        notifications: (prev.notifications ?? []).filter((n) => !removedIds.has(n.farmId)),
+        animals: (prev.animals ?? []).filter((a) => !removedIds.has(a.farmId)),
+        deletedEntryIds: (prev.deletedEntryIds ?? []).filter((d) => !removedIds.has(d.farmId)),
+        deletedAnimalIds: (prev.deletedAnimalIds ?? []).filter((d) => !removedIds.has(d.farmId))
+      }));
+      setFlockPhotosState((prev) => {
+        const next = prev.filter((p) => !removedIds.has(p.farmId));
+        saveFlockPhotos(next);
+        return next;
+      });
+      updatePrefs((p) => ({ ...p, selectedFarmId: keepFarmId }));
+      showToast(s.singleFarmKeptMsg.replace("%s", keepFarm.name));
+      return extraFarms.length;
+    },
+    [
+      activeFarmOwnerId,
+      captureSafetySnapshot,
+      firebaseUser,
+      isAdmin,
+      s.singleFarmKeptMsg,
+      showToast,
+      store.animals,
+      store.entries,
+      store.farms,
+      updatePrefs,
+      updateStore
+    ]
+  );
   const addShepherd = reactExports.useCallback(
     async (name2) => {
       var _a, _b;
@@ -52918,6 +53029,7 @@ const FlockProvider = ({ children }) => {
     selectFarm,
     updateFarm,
     createFarm,
+    keepSingleFarmAndDeleteOthers,
     updateOpeningFlockCount,
     addShepherd,
     saveEntry,
@@ -54847,7 +54959,18 @@ const ModalShell = ({ title, onClose, children }) => /* @__PURE__ */ jsxRuntimeE
 );
 const FarmSettingsDialog = ({ onClose }) => {
   var _a;
-  const { s, farms, activeFarm, selectFarm, updateFarm, createFarm, resetUserPin, showToast } = useFlock();
+  const {
+    s,
+    farms,
+    activeFarm,
+    allEntries,
+    selectFarm,
+    updateFarm,
+    createFarm,
+    keepSingleFarmAndDeleteOthers,
+    resetUserPin,
+    showToast
+  } = useFlock();
   const [farmName, setFarmName] = reactExports.useState(activeFarm.name);
   const [initialFlock, setInitialFlock] = reactExports.useState(String(activeFarm.initialFlockCount));
   const [clientUserEmail, setClientUserEmail] = reactExports.useState(
@@ -54859,6 +54982,8 @@ const FarmSettingsDialog = ({ onClose }) => {
   const [newFarmName, setNewFarmName] = reactExports.useState("");
   const [newFarmFlock, setNewFarmFlock] = reactExports.useState("0");
   const [resettingPin, setResettingPin] = reactExports.useState(false);
+  const [confirmCleanupOthers, setConfirmCleanupOthers] = reactExports.useState(false);
+  const [cleaningExtraFarms, setCleaningExtraFarms] = reactExports.useState(false);
   const handleCopyUserGuide = async () => {
     var _a2;
     const emailLabel = clientUserEmail.trim() || ((_a2 = activeFarm.caretakerEmails) == null ? void 0 : _a2[0]) || "(User Gmail)";
@@ -55049,7 +55174,91 @@ const FarmSettingsDialog = ({ onClose }) => {
           children: "Create Farm"
         }
       )
-    ] }) })
+    ] }) }),
+    farms.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-[var(--outline)] pt-4 space-y-2.5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-bold text-amber-800 dark:text-amber-200", children: s.keepSingleFarmTitle }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-[var(--muted)] leading-relaxed", children: s.keepSingleFarmHint }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-1.5", children: farms.map((f) => {
+        const todayKey = getLocalDateKey(Date.now());
+        const totalCount = allEntries.filter((e) => e.farmId === f.id).length;
+        const todayCount = allEntries.filter(
+          (e) => e.farmId === f.id && getLocalDateKey(e.entryDateMillis) === todayKey
+        ).length;
+        const isSelected = f.id === activeFarm.id;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              var _a2;
+              selectFarm(f.id);
+              setFarmName(f.name);
+              setInitialFlock(String(f.initialFlockCount));
+              setClientUserEmail(((_a2 = f.caretakerEmails) == null ? void 0 : _a2[0]) ?? "");
+              setExtraEmailsText((f.caretakerEmails ?? []).slice(1).join(", "));
+              setConfirmCleanupOthers(false);
+            },
+            className: `w-full text-start px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 cursor-pointer ${isSelected ? "border-[var(--emerald)] bg-[var(--emerald-container)]/45 font-bold" : "border-[var(--outline)] bg-[var(--surface)]"}`,
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: f.name }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[11px] tabular-nums shrink-0", children: [
+                totalCount,
+                " entries",
+                todayCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[var(--emerald)] font-bold", children: [
+                  " ",
+                  "· ",
+                  s.todayEntriesCountLabel.replace("%d", String(todayCount))
+                ] })
+              ] })
+            ]
+          },
+          f.id
+        );
+      }) }),
+      !confirmCleanupOthers ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => setConfirmCleanupOthers(true),
+          className: "w-full py-2.5 px-3 rounded-xl border border-amber-500/45 bg-amber-500/12 text-amber-900 dark:text-amber-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-amber-500/20",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "w-3.5 h-3.5" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.keepOnlyThisFarmAction })
+          ]
+        }
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-red-500/45 bg-red-500/10 p-3 space-y-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-[var(--ink)] leading-relaxed", children: s.keepSingleFarmConfirmMsg.replace("%d", String(farms.length - 1)).replace("%s", activeFarm.name) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              disabled: cleaningExtraFarms,
+              onClick: async () => {
+                setCleaningExtraFarms(true);
+                try {
+                  await keepSingleFarmAndDeleteOthers(activeFarm.id);
+                  setConfirmCleanupOthers(false);
+                } finally {
+                  setCleaningExtraFarms(false);
+                }
+              },
+              className: "px-3 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60",
+              children: s.keepOnlyThisFarmAction
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => setConfirmCleanupOthers(false),
+              className: "px-3 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer",
+              children: s.cancel
+            }
+          )
+        ] })
+      ] })
+    ] })
   ] });
 };
 const BackupSettingsDialog = ({ onClose }) => {

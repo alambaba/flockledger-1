@@ -48,6 +48,7 @@ import {
   deleteAnimalRemote,
   deleteCommentRemote,
   deleteEntryRemote,
+  deleteFarmRemote,
   deleteFlockPhotoRemote,
   deleteNotificationRemote,
   getCaretakerAllowedCategories,
@@ -235,6 +236,7 @@ interface FlockContextValue {
     caretakerEmails?: string[],
   ) => Promise<void>;
   createFarm: (name: string, initialFlockCount: number) => Promise<void>;
+  keepSingleFarmAndDeleteOthers: (keepFarmId: string) => Promise<number>;
   updateOpeningFlockCount: (nextCount: number) => Promise<void>;
   addShepherd: (name: string) => Promise<void>;
   // Ledger Entries & Approval / Question Workflow
@@ -2672,6 +2674,79 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [activeFarm.caretakerEmails, currentUserEmail, firebaseUser, isAdmin, updatePrefs, updateStore],
   );
 
+  const keepSingleFarmAndDeleteOthers = useCallback(
+    async (keepFarmId: string): Promise<number> => {
+      if (!isAdmin) return 0;
+      const keepFarm = store.farms.find((f) => f.id === keepFarmId);
+      if (!keepFarm) return 0;
+      const extraFarms = store.farms.filter((f) => f.id !== keepFarmId);
+      if (extraFarms.length === 0) return 0;
+
+      captureSafetySnapshot(store.farms, store.entries, store.animals ?? [], keepFarmId);
+      downloadFullSafetyBackup(
+        store.farms,
+        store.entries,
+        store.animals ?? [],
+        `flockledger-1_PreCleanup_AllFarms_${getLocalDateKey(Date.now())}.json`,
+      );
+
+      const isCloudOnline = Boolean(
+        firebaseUser &&
+          firebaseUser.emailVerified &&
+          auth.currentUser?.uid === firebaseUser.uid &&
+          auth.currentUser?.emailVerified,
+      );
+      if (isCloudOnline && firebaseUser) {
+        for (const extra of extraFarms) {
+          const ownerToDeleteFrom =
+            extra.ownerId && extra.ownerId !== 'local_admin'
+              ? extra.ownerId
+              : activeFarmOwnerId !== 'local_admin'
+                ? activeFarmOwnerId
+                : firebaseUser.uid;
+          try {
+            await deleteFarmRemote(ownerToDeleteFrom, extra.id);
+          } catch (err) {
+            console.warn('Cloud delete extra farm warning:', extra.id, err);
+          }
+        }
+      }
+
+      const removedIds = new Set(extraFarms.map((f) => f.id));
+      updateStore((prev) => ({
+        ...prev,
+        farms: prev.farms.filter((f) => f.id === keepFarmId),
+        entries: prev.entries.filter((e) => !removedIds.has(e.farmId)),
+        comments: prev.comments.filter((c) => !removedIds.has(c.farmId)),
+        notifications: (prev.notifications ?? []).filter((n) => !removedIds.has(n.farmId)),
+        animals: (prev.animals ?? []).filter((a) => !removedIds.has(a.farmId)),
+        deletedEntryIds: (prev.deletedEntryIds ?? []).filter((d) => !removedIds.has(d.farmId)),
+        deletedAnimalIds: (prev.deletedAnimalIds ?? []).filter((d) => !removedIds.has(d.farmId)),
+      }));
+      setFlockPhotosState((prev) => {
+        const next = prev.filter((p) => !removedIds.has(p.farmId));
+        saveFlockPhotos(next);
+        return next;
+      });
+      updatePrefs((p) => ({ ...p, selectedFarmId: keepFarmId }));
+      showToast(s.singleFarmKeptMsg.replace('%s', keepFarm.name));
+      return extraFarms.length;
+    },
+    [
+      activeFarmOwnerId,
+      captureSafetySnapshot,
+      firebaseUser,
+      isAdmin,
+      s.singleFarmKeptMsg,
+      showToast,
+      store.animals,
+      store.entries,
+      store.farms,
+      updatePrefs,
+      updateStore,
+    ],
+  );
+
   const addShepherd = useCallback(
     async (name: string) => {
       if (!isAdmin) return;
@@ -4864,6 +4939,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     selectFarm,
     updateFarm,
     createFarm,
+    keepSingleFarmAndDeleteOthers,
     updateOpeningFlockCount,
     addShepherd,
     saveEntry,

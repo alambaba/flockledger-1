@@ -756,6 +756,46 @@ export async function saveFarmRemote(ownerId: string, rawFarm: Farm): Promise<vo
   }
 }
 
+export async function deleteFarmRemote(ownerId: string, farmId: string): Promise<void> {
+  const caller = getVerifiedCaller();
+  if (!caller || !ownerId || ownerId === 'local_admin' || !farmId) return;
+  const subcollections = ['entries', 'comments', 'notifications', 'animals', 'flockPhotos'] as const;
+  for (const sub of subcollections) {
+    try {
+      const snap = await getDocsPreferServer(
+        query(collection(db, 'users', ownerId, 'farms', farmId, sub), limit(2000)),
+      );
+      const CHUNK_SIZE = 15;
+      for (let i = 0; i < snap.docs.length; i += CHUNK_SIZE) {
+        await Promise.all(
+          snap.docs.slice(i, i + CHUNK_SIZE).map((d) => deleteDoc(d.ref)),
+        );
+      }
+    } catch (err) {
+      console.warn(`Could not delete remote ${sub} for farm ${farmId}:`, err);
+    }
+  }
+  try {
+    const accessSnap = await getDocsPreferServer(
+      query(collection(db, 'farmAccess'), where('ownerId', '==', ownerId)),
+    );
+    await Promise.all(
+      accessSnap.docs
+        .filter((d) => d.data().farmId === farmId)
+        .map((d) => deleteDoc(d.ref)),
+    );
+  } catch (err) {
+    console.warn(`Could not delete farmAccess links for farm ${farmId}:`, err);
+  }
+  const path = `users/${ownerId}/farms/${farmId}`;
+  try {
+    await deleteDoc(doc(db, 'users', ownerId, 'farms', farmId));
+  } catch (err) {
+    if (!getVerifiedCaller()) return;
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
 export async function saveFarmUserPinRemote(
   ownerId: string,
   farmId: string,

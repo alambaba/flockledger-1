@@ -1442,6 +1442,16 @@
     }
   }
 
+  .bg-\[var\(--emerald-container\)\]\/45 {
+    background-color: var(--emerald-container);
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-\[var\(--emerald-container\)\]\/45 {
+      background-color: color-mix(in oklab, var(--emerald-container) 45%, transparent);
+    }
+  }
+
   .bg-\[var\(--emerald-container\)\]\/50 {
     background-color: var(--emerald-container);
   }

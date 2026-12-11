@@ -54,8 +54,18 @@ const ModalShell: React.FC<{
 );
 
 export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { s, farms, activeFarm, selectFarm, updateFarm, createFarm, resetUserPin, showToast } =
-    useFlock();
+  const {
+    s,
+    farms,
+    activeFarm,
+    allEntries,
+    selectFarm,
+    updateFarm,
+    createFarm,
+    keepSingleFarmAndDeleteOthers,
+    resetUserPin,
+    showToast,
+  } = useFlock();
   const [farmName, setFarmName] = useState(activeFarm.name);
   const [initialFlock, setInitialFlock] = useState(String(activeFarm.initialFlockCount));
   const [clientUserEmail, setClientUserEmail] = useState(
@@ -67,6 +77,8 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
   const [newFarmName, setNewFarmName] = useState('');
   const [newFarmFlock, setNewFarmFlock] = useState('0');
   const [resettingPin, setResettingPin] = useState(false);
+  const [confirmCleanupOthers, setConfirmCleanupOthers] = useState(false);
+  const [cleaningExtraFarms, setCleaningExtraFarms] = useState(false);
 
   const handleCopyUserGuide = async () => {
     const emailLabel = clientUserEmail.trim() || activeFarm.caretakerEmails?.[0] || '(User Gmail)';
@@ -269,6 +281,100 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
           </button>
         </form>
       </div>
+
+      {farms.length > 1 && (
+        <div className="border-t border-[var(--outline)] pt-4 space-y-2.5">
+          <p className="text-xs font-bold text-amber-800 dark:text-amber-200">
+            {s.keepSingleFarmTitle}
+          </p>
+          <p className="text-[11px] text-[var(--muted)] leading-relaxed">
+            {s.keepSingleFarmHint}
+          </p>
+          <div className="space-y-1.5">
+            {farms.map((f) => {
+              const todayKey = getLocalDateKey(Date.now());
+              const totalCount = allEntries.filter((e) => e.farmId === f.id).length;
+              const todayCount = allEntries.filter(
+                (e) => e.farmId === f.id && getLocalDateKey(e.entryDateMillis) === todayKey,
+              ).length;
+              const isSelected = f.id === activeFarm.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => {
+                    selectFarm(f.id);
+                    setFarmName(f.name);
+                    setInitialFlock(String(f.initialFlockCount));
+                    setClientUserEmail(f.caretakerEmails?.[0] ?? '');
+                    setExtraEmailsText((f.caretakerEmails ?? []).slice(1).join(', '));
+                    setConfirmCleanupOthers(false);
+                  }}
+                  className={`w-full text-start px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 cursor-pointer ${
+                    isSelected
+                      ? 'border-[var(--emerald)] bg-[var(--emerald-container)]/45 font-bold'
+                      : 'border-[var(--outline)] bg-[var(--surface)]'
+                  }`}
+                >
+                  <span className="truncate">{f.name}</span>
+                  <span className="text-[11px] tabular-nums shrink-0">
+                    {totalCount} entries
+                    {todayCount > 0 && (
+                      <span className="text-[var(--emerald)] font-bold">
+                        {' '}
+                        · {s.todayEntriesCountLabel.replace('%d', String(todayCount))}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {!confirmCleanupOthers ? (
+            <button
+              type="button"
+              onClick={() => setConfirmCleanupOthers(true)}
+              className="w-full py-2.5 px-3 rounded-xl border border-amber-500/45 bg-amber-500/12 text-amber-900 dark:text-amber-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-amber-500/20"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{s.keepOnlyThisFarmAction}</span>
+            </button>
+          ) : (
+            <div className="rounded-xl border border-red-500/45 bg-red-500/10 p-3 space-y-2">
+              <p className="text-[11px] text-[var(--ink)] leading-relaxed">
+                {s.keepSingleFarmConfirmMsg
+                  .replace('%d', String(farms.length - 1))
+                  .replace('%s', activeFarm.name)}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={cleaningExtraFarms}
+                  onClick={async () => {
+                    setCleaningExtraFarms(true);
+                    try {
+                      await keepSingleFarmAndDeleteOthers(activeFarm.id);
+                      setConfirmCleanupOthers(false);
+                    } finally {
+                      setCleaningExtraFarms(false);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  {s.keepOnlyThisFarmAction}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmCleanupOthers(false)}
+                  className="px-3 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer"
+                >
+                  {s.cancel}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </ModalShell>
   );
 };
