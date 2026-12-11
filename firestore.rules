@@ -318,13 +318,15 @@ service cloud.firestore {
 
     match /farmAccess/{accessId} {
       allow get: if isSignedIn() && isValidId(accessId) && (
-        existing().ownerId == request.auth.uid
-        || isBootstrappedAdmin()
-        || (isVerifiedUser() && existing().userEmail == authEmail())
+        isBootstrappedAdmin()
+        || (resource != null && (
+          existing().ownerId == request.auth.uid
+          || (isVerifiedUser() && existing().userEmail == authEmail())
+        ))
       );
       allow list: if isSignedIn() && (
-        existing().ownerId == request.auth.uid
-        || isBootstrappedAdmin()
+        isBootstrappedAdmin()
+        || existing().ownerId == request.auth.uid
         || (isVerifiedUser() && existing().userEmail == authEmail())
       );
       allow create: if isVerifiedUser()
@@ -361,11 +363,11 @@ service cloud.firestore {
         allow get: if isValidId(farmId) && (
           isOwner(userId)
           || isBootstrappedAdmin()
-          || (isVerifiedUser() && ('caretakerEmails' in existing()) && (authEmail() in existing().caretakerEmails))
+          || (isVerifiedUser() && resource != null && ('caretakerEmails' in existing()) && (authEmail() in existing().caretakerEmails))
         );
         allow list: if isOwner(userId)
           || isBootstrappedAdmin()
-          || (isVerifiedUser() && ('caretakerEmails' in existing()) && (authEmail() in existing().caretakerEmails));
+          || (isVerifiedUser() && (authEmail() in existing().caretakerEmails));
         allow create: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
           && isValidId(farmId)
           && isValidFarm(incoming())
@@ -582,7 +584,7 @@ service cloud.firestore {
             && (
               isVerifiedOwner(userId)
               || isBootstrappedAdmin()
-              || (isFarmCaretaker(userId, farmId) && ('createdByUid' in existing()) && existing().createdByUid == request.auth.uid)
+              || (isFarmCaretaker(userId, farmId) && resource != null && ('createdByUid' in existing()) && existing().createdByUid == request.auth.uid)
             );
         }
 

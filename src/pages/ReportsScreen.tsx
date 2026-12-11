@@ -200,7 +200,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => exportCsv(filteredEntries, `flock_ledger_${exportTag}.xlsx`)}
+            onClick={() => exportCsv(filteredEntries, `flockledger-1_${exportTag}.xlsx`)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
           >
             <Download className="w-4 h-4" />
@@ -504,7 +504,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       <button
                         type="button"
                         onClick={() =>
-                          exportCsv(group.entries, `flock_ledger_${group.dateKey}.xlsx`)
+                          exportCsv(group.entries, `flockledger-1_${group.dateKey}.xlsx`)
                         }
                         className="px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card-hi)]"
                       >

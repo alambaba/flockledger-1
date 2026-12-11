@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   apk:
-    name: Build and release FlockLedger APK
+    name: Build and release flockledger-1 APK
     runs-on: ubuntu-latest
 
     steps:
@@ -68,6 +68,7 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
 
       - name: Build APK
         working-directory: android
@@ -80,12 +81,12 @@ jobs:
           mkdir -p release-output
 
           cp android/app/build/outputs/apk/debug/app-debug.apk \
-            "release-output/FlockLedger-v${{ steps.version.outputs.name }}.apk"
+            "release-output/flockledger-1-v${{ steps.version.outputs.name }}.apk"
 
       - name: Upload APK to the run
         uses: actions/upload-artifact@v4
         with:
-          name: FlockLedger-APK
+          name: flockledger-1-APK
           path: release-output/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -101,6 +102,6 @@ jobs:
           else
             gh release create "$TAG" release-output/*.apk \
               --target "${GITHUB_SHA}" \
-              --title "FlockLedger ${TAG}" \
-              --notes "Download the APK on your Android phone and open it to install or update."
+              --title "flockledger-1 ${TAG}" \
+              --notes "Download flockledger-1-v${{ steps.version.outputs.name }}.apk on your Android phone and open it to install or update."
           fi

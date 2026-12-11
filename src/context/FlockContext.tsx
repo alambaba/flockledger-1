@@ -1,14 +1,25 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  createUserWithEmailAndPassword,
+  getRedirectResult,
+  GoogleAuthProvider,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   User,
 } from 'firebase/auth';
-import { auth, googleProvider } from '../firebase/config';
+import { auth, firebaseConfigInfo, googleProvider } from '../firebase/config';
+import {
+  getNativeAppSignatures,
+  isNativeAndroidApp,
+  nativeGoogleSignIn,
+  nativeGoogleSignOut,
+} from '../services/nativeGoogleAuth';
 import { AppStrings, getStrings } from '../i18n/strings';
 import {
   BackupSyncMeta,
@@ -151,6 +162,8 @@ interface FlockContextValue {
   isSigningIn: boolean;
   isSyncing: boolean;
   authError: string | null;
+  cloudSyncError: string | null;
+  androidSha1Hint: string | null;
   prefs: UserPreferences;
   s: AppStrings;
   isRtl: boolean;
@@ -185,6 +198,7 @@ interface FlockContextValue {
   // Auth & Sync
   signInWithGoogle: () => Promise<void>;
   signInWithEmailPassword: (email: string, password: string) => Promise<boolean>;
+  signUpWithEmailPassword: (email: string, password: string) => Promise<boolean>;
   sendPasswordReset: (email: string) => Promise<boolean>;
   resendVerificationEmail: () => Promise<void>;
   refreshAuthUser: () => Promise<void>;
@@ -299,6 +313,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const [androidSha1Hint, setAndroidSha1Hint] = useState<string | null>(null);
   const [unlockedRole, setUnlockedRole] = useState<AppRole | null>(null);
   const [authenticatedAsAdmin, setAuthenticatedAsAdmin] = useState(false);
   const [mustChangeUserPin, setMustChangeUserPin] = useState(false);
@@ -532,26 +548,61 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
+  const pickPreferredFarmId = useCallback(
+    (
+      farms: Farm[],
+      entriesList: LedgerEntry[],
+      animalsList: AnimalRecord[],
+      currentSelectedId: string,
+    ): string => {
+      if (farms.length === 0) return currentSelectedId;
+      const currentFarm = farms.find((f) => f.id === currentSelectedId);
+      const farmHasActivity = (farm: Farm) =>
+        entriesList.some((e) => e.farmId === farm.id) ||
+        animalsList.some((a) => a.farmId === farm.id) ||
+        farm.initialFlockCount > 0 ||
+        farm.shepherds.length > 0 ||
+        farm.caretakerEmails.length > 0;
+      if (currentFarm && (farmHasActivity(currentFarm) || currentFarm.id !== 'farm_default')) {
+        return currentFarm.id;
+      }
+      const populatedFarm = farms.find(farmHasActivity) ?? farms.find((f) => f.id !== 'farm_default');
+      return populatedFarm?.id ?? currentFarm?.id ?? farms[0].id;
+    },
+    [],
+  );
+
   const runCloudSyncForUser = useCallback(
     async (user: User) => {
-      if (!user.emailVerified) {
+      if (!user.emailVerified || auth.currentUser?.uid !== user.uid) {
         setSyncedAuthUid(null);
+        setCloudSyncError(null);
         setIsSyncing(false);
         setAuthReady(true);
         return;
       }
       setSyncedAuthUid(null);
+      setCloudSyncError(null);
       setIsSyncing(true);
       setAuthReady(true);
+      let timeoutId: number | undefined;
       try {
         const currentLocal = loadLocalStore();
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(() => {
+            reject(new Error('Firebase sync timed out. Check internet connection and retry.'));
+          }, 40_000);
+        });
         const {
           merged,
           uploadedCount,
           downloadedCount,
           invitedFarmOwnerId: foreignOwner,
           flockPhotos: syncedPhotos,
-        } = await syncWithCloud(user.uid, user.email, currentLocal);
+        } = await Promise.race([
+          syncWithCloud(user.uid, user.email, currentLocal),
+          timeoutPromise,
+        ]);
         setStore(merged);
         if (syncedPhotos) {
           setFlockPhotosState(syncedPhotos);
@@ -560,8 +611,12 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const userEmailLower = (user.email ?? '').trim().toLowerCase();
         const isCloudAdminUser = !foreignOwner || BOOTSTRAPPED_ADMIN_EMAILS.includes(userEmailLower);
         updatePrefs((p) => {
-          const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
-          const selectedId = hasSelected ? p.selectedFarmId : (merged.farms[0]?.id ?? p.selectedFarmId);
+          const selectedId = pickPreferredFarmId(
+            merged.farms,
+            merged.entries,
+            merged.animals ?? [],
+            p.selectedFarmId,
+          );
           const targetFarm = merged.farms.find((f) => f.id === selectedId) ?? merged.farms[0];
           const syncedSheetUrl = isCloudAdminUser
             ? (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim()
@@ -592,15 +647,55 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           );
         }
       } catch (err) {
+        const readable = extractReadableError(err);
+        const lower = readable.toLowerCase();
+        const friendlyError =
+          lower.includes('timed out') ||
+          lower.includes('client is offline') ||
+          lower.includes('unavailable') ||
+          lower.includes('network-request-failed')
+            ? s.googleAuthNetworkErrorMsg
+            : readable;
         console.warn('Initial cloud sync warning:', err);
-        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        setCloudSyncError(friendlyError);
+        showToast(`${s.cloudSyncErrorPrefix} ${friendlyError}`);
       } finally {
+        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
         setSyncedAuthUid(user.uid);
         setIsSyncing(false);
       }
     },
-    [extractReadableError, s.cloudSyncDoneMsg, s.cloudSyncErrorPrefix, showToast, updatePrefs],
+    [
+      extractReadableError,
+      pickPreferredFarmId,
+      s.cloudSyncDoneMsg,
+      s.cloudSyncErrorPrefix,
+      s.googleAuthNetworkErrorMsg,
+      showToast,
+      updatePrefs,
+    ],
   );
+
+  // Check web redirect sign-in result on startup (for mobile browsers where popups are blocked)
+  useEffect(() => {
+    let active = true;
+    getRedirectResult(auth)
+      .then((res) => {
+        if (!active || !res?.user) return;
+        setOfflineSessionActive(false);
+        setAuthError(null);
+        updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
+      })
+      .catch((err) => {
+        if (!active) return;
+        const msg = extractReadableError(err);
+        console.warn('Google redirect sign-in result warning:', err);
+        setAuthError(msg);
+      });
+    return () => {
+      active = false;
+    };
+  }, [extractReadableError, updatePrefs]);
 
   // Auth listener & initial bidirectional sync
   useEffect(() => {
@@ -609,11 +704,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (user) {
         if (user.emailVerified) {
           setOfflineSessionActive(false);
+          setAuthError(null);
+          setAndroidSha1Hint(null);
         }
         await runCloudSyncForUser(user);
       } else {
         setInvitedFarmOwnerId(null);
         setSyncedAuthUid(null);
+        setCloudSyncError(null);
         setAuthReady(true);
       }
     });
@@ -649,7 +747,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const unsubAccess = subscribeToInvitedFarmAccess(
       cleanEmail,
       async (ownerId) => {
-        if (ownerId === firebaseUser.uid) return;
+        if (
+          ownerId === firebaseUser.uid ||
+          auth.currentUser?.uid !== firebaseUser.uid ||
+          !auth.currentUser?.emailVerified
+        ) {
+          return;
+        }
         try {
           const currentLocal = loadLocalStore();
           const {
@@ -705,15 +809,26 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Live Firestore subscriptions when authenticated (gated until initial sync resolves ownerUid)
   useEffect(() => {
-    if (!authReady || !firebaseUser || !firebaseUser.emailVerified || syncedAuthUid !== firebaseUser.uid) return;
+    if (
+      !authReady ||
+      !firebaseUser ||
+      !firebaseUser.emailVerified ||
+      syncedAuthUid !== firebaseUser.uid ||
+      auth.currentUser?.uid !== firebaseUser.uid ||
+      !auth.currentUser?.emailVerified
+    ) {
+      return;
+    }
     const ownerUid = invitedFarmOwnerId ?? firebaseUser.uid;
     const isSelfOwner = ownerUid === firebaseUser.uid || isBootstrappedAdminEmail;
     const notifySubscriptionError = (label: string, err: Error) => {
       console.warn(`${label} subscription warning:`, err);
+      const readable = extractReadableError(err);
+      setCloudSyncError(readable);
       const now = Date.now();
       if (now - lastSubErrorToastAtRef.current > 10_000) {
         lastSubErrorToastAtRef.current = now;
-        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        showToast(`${s.cloudSyncErrorPrefix} ${readable}`);
       }
     };
     const unsubFarms = subscribeToFarms(
@@ -722,6 +837,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isSelfOwner,
       (remoteFarms) => {
         if (remoteFarms.length === 0) return;
+        setCloudSyncError(null);
         updateStore((prev) => ({
           ...prev,
           farms: remoteFarms,
@@ -754,17 +870,29 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [authReady, extractReadableError, firebaseUser, syncedAuthUid, invitedFarmOwnerId, isBootstrappedAdminEmail, s.cloudSyncErrorPrefix, showToast, updatePrefs, updateStore]);
 
   useEffect(() => {
-    if (!authReady || !firebaseUser || !firebaseUser.emailVerified || syncedAuthUid !== firebaseUser.uid || !activeFarm.id) return;
+    if (
+      !authReady ||
+      !firebaseUser ||
+      !firebaseUser.emailVerified ||
+      auth.currentUser?.uid !== firebaseUser.uid ||
+      !auth.currentUser?.emailVerified ||
+      syncedAuthUid !== firebaseUser.uid ||
+      !activeFarm.id
+    ) {
+      return;
+    }
     const ownerUid = activeFarmOwnerId;
     if (!ownerUid || ownerUid === 'local_admin') return;
     const isSelfOwner = ownerUid === firebaseUser.uid || isBootstrappedAdminEmail;
     const fid = activeFarm.id;
     const notifySubError = (label: string, err: Error) => {
       console.warn(`${label} subscription warning:`, err);
+      const readable = extractReadableError(err);
+      setCloudSyncError(readable);
       const now = Date.now();
       if (now - lastSubErrorToastAtRef.current > 10_000) {
         lastSubErrorToastAtRef.current = now;
-        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        showToast(`${s.cloudSyncErrorPrefix} ${readable}`);
       }
     };
 
@@ -774,6 +902,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       firebaseUser.email,
       isSelfOwner,
       (remoteEntries) => {
+        setCloudSyncError(null);
         const remoteIds = new Set(remoteEntries.map((e) => e.id));
         for (const id of remoteIds) {
           dirtyEntryIdsRef.current.delete(id);
@@ -1373,18 +1502,81 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const signInWithGoogle = useCallback(async () => {
     setIsSigningIn(true);
     setAuthError(null);
+    setAndroidSha1Hint(null);
     try {
+      if (isNativeAndroidApp()) {
+        const nativeRes = await nativeGoogleSignIn(firebaseConfigInfo.oAuthClientId);
+        if (!nativeRes.idToken) {
+          throw new Error('Missing Google ID token from Android sign-in');
+        }
+        const cred = GoogleAuthProvider.credential(nativeRes.idToken);
+        await signInWithCredential(auth, cred);
+        setOfflineSessionActive(false);
+        updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
+        return;
+      }
+
       await signInWithPopup(auth, googleProvider);
       setOfflineSessionActive(false);
       updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Google Sign-In failed';
+      const code = (err as { code?: string })?.code ?? '';
+      const raw = extractReadableError(err);
+
+      if (
+        raw.includes('USER_CANCELLED') ||
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        return;
+      }
+
+      if (
+        !isNativeAndroidApp() &&
+        (code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment' ||
+          raw.includes('popup-blocked'))
+      ) {
+        showToast(s.googlePopupBlockedMsg);
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      }
+
+      if (raw.includes('SHA1_NOT_REGISTERED') || raw.includes('MISSING_ID_TOKEN')) {
+        const sha1Match = raw.match(/sha1=([^|\s]+)/i);
+        let sha1Value = sha1Match ? sha1Match[1] : '';
+        if (!sha1Value) {
+          const sigs = await getNativeAppSignatures();
+          sha1Value = sigs?.sha1 ?? '';
+        }
+        if (sha1Value) setAndroidSha1Hint(sha1Value);
+        const hintMsg = `${s.googleSignInAndroidSha1Hint}${sha1Value ? ` (${sha1Value})` : ''}`;
+        setAuthError(hintMsg);
+        showToast(hintMsg);
+        return;
+      }
+
+      const msg =
+        raw.includes('NETWORK_ERROR') || code === 'auth/network-request-failed'
+          ? s.googleAuthNetworkErrorMsg
+          : code === 'auth/unauthorized-domain'
+            ? s.googleAuthUnauthorizedDomainMsg
+            : raw || 'Google Sign-In failed';
       setAuthError(msg);
       showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
     } finally {
       setIsSigningIn(false);
     }
-  }, [s.cloudSyncErrorPrefix, showToast, updatePrefs]);
+  }, [
+    extractReadableError,
+    s.cloudSyncErrorPrefix,
+    s.googleAuthNetworkErrorMsg,
+    s.googleAuthUnauthorizedDomainMsg,
+    s.googlePopupBlockedMsg,
+    s.googleSignInAndroidSha1Hint,
+    showToast,
+    updatePrefs,
+  ]);
 
   const signInWithEmailPassword = useCallback(
     async (email: string, password: string): Promise<boolean> => {
@@ -1411,12 +1603,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const raw = extractReadableError(err);
         const msg = raw.includes('auth/operation-not-allowed')
           ? s.emailAuthDisabledMsg
-          : raw.includes('auth/invalid-credential') ||
-              raw.includes('auth/wrong-password') ||
-              raw.includes('auth/user-not-found') ||
-              raw.includes('auth/invalid-email')
-            ? s.invalidEmailCredentialMsg
-            : raw;
+          : raw.includes('auth/network-request-failed')
+            ? s.googleAuthNetworkErrorMsg
+            : raw.includes('auth/invalid-credential') ||
+                raw.includes('auth/wrong-password') ||
+                raw.includes('auth/user-not-found') ||
+                raw.includes('auth/invalid-email')
+              ? s.invalidEmailCredentialMsg
+              : raw;
         setAuthError(msg);
         showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
         return false;
@@ -1429,7 +1623,61 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       s.cloudSyncErrorPrefix,
       s.emailAuthDisabledMsg,
       s.emailVerificationNeededMsg,
+      s.googleAuthNetworkErrorMsg,
       s.invalidEmailCredentialMsg,
+      showToast,
+      updatePrefs,
+    ],
+  );
+
+  const signUpWithEmailPassword = useCallback(
+    async (email: string, password: string): Promise<boolean> => {
+      const cleanEmail = email.trim();
+      if (!cleanEmail || !password) return false;
+      setIsSigningIn(true);
+      setAuthError(null);
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        setOfflineSessionActive(false);
+        updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
+        if (cred.user && !cred.user.emailVerified) {
+          try {
+            await sendEmailVerification(cred.user);
+          } catch {
+            // ignore rate limit
+          }
+          showToast(s.verificationEmailSentMsg);
+        }
+        return true;
+      } catch (err) {
+        const raw = extractReadableError(err);
+        const msg = raw.includes('auth/email-already-in-use')
+          ? s.emailAlreadyInUseMsg
+          : raw.includes('auth/weak-password')
+            ? s.weakPasswordMsg
+            : raw.includes('auth/operation-not-allowed')
+              ? s.emailAuthDisabledMsg
+              : raw.includes('auth/network-request-failed')
+                ? s.googleAuthNetworkErrorMsg
+                : raw.includes('auth/invalid-email')
+                  ? s.invalidEmailCredentialMsg
+                  : raw;
+        setAuthError(msg);
+        showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
+        return false;
+      } finally {
+        setIsSigningIn(false);
+      }
+    },
+    [
+      extractReadableError,
+      s.cloudSyncErrorPrefix,
+      s.emailAlreadyInUseMsg,
+      s.emailAuthDisabledMsg,
+      s.googleAuthNetworkErrorMsg,
+      s.invalidEmailCredentialMsg,
+      s.verificationEmailSentMsg,
+      s.weakPasswordMsg,
       showToast,
       updatePrefs,
     ],
@@ -1483,7 +1731,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       await user.reload();
       const reloaded = auth.currentUser;
-      setFirebaseUser(reloaded ? ({ ...reloaded } as User) : null);
+      setFirebaseUser(reloaded ?? null);
       if (reloaded && reloaded.emailVerified) {
         setAuthError(null);
         await runCloudSyncForUser(reloaded);
@@ -1520,11 +1768,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         caretakerActiveEmail: currentUserEmail,
       });
     }
+    await nativeGoogleSignOut();
     await signOut(auth);
     setOfflineSessionActive(false);
     updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
     setInvitedFarmOwnerId(null);
     setSyncedAuthUid(null);
+    setCloudSyncError(null);
+    setAndroidSha1Hint(null);
     setAuthenticatedAsAdmin(false);
     setUnlockedRole(null);
     setMustChangeUserPin(false);
@@ -1542,24 +1793,35 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   ]);
 
   const syncNow = useCallback(async () => {
-    if (!firebaseUser) {
+    const liveUser = auth.currentUser;
+    if (!firebaseUser || !liveUser || liveUser.uid !== firebaseUser.uid) {
       showToast(s.offlineCloudBadge);
       return;
     }
-    if (!firebaseUser.emailVerified) {
+    if (!firebaseUser.emailVerified || !liveUser.emailVerified) {
       showToast(s.emailVerificationNeededMsg);
       return;
     }
     setIsSyncing(true);
+    setCloudSyncError(null);
+    let timeoutId: number | undefined;
     try {
       const currentLocal = loadLocalStore();
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = window.setTimeout(() => {
+          reject(new Error('Firebase sync timed out. Check internet connection and retry.'));
+        }, 40_000);
+      });
       const {
         merged,
         uploadedCount,
         downloadedCount,
         invitedFarmOwnerId: foreignOwner,
         flockPhotos: syncedPhotos,
-      } = await syncWithCloud(firebaseUser.uid, firebaseUser.email, currentLocal);
+      } = await Promise.race([
+        syncWithCloud(firebaseUser.uid, firebaseUser.email, currentLocal),
+        timeoutPromise,
+      ]);
       setStore(merged);
       if (syncedPhotos) {
         setFlockPhotosState(syncedPhotos);
@@ -1569,8 +1831,12 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const userEmailLower = (firebaseUser.email ?? '').trim().toLowerCase();
       const isCloudAdminUser = !foreignOwner || BOOTSTRAPPED_ADMIN_EMAILS.includes(userEmailLower);
       updatePrefs((p) => {
-        const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
-        const selectedId = hasSelected ? p.selectedFarmId : (merged.farms[0]?.id ?? p.selectedFarmId);
+        const selectedId = pickPreferredFarmId(
+          merged.farms,
+          merged.entries,
+          merged.animals ?? [],
+          p.selectedFarmId,
+        );
         const targetFarm = merged.farms.find((f) => f.id === selectedId) ?? merged.farms[0];
         const syncedSheetUrl = isCloudAdminUser
           ? (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim()
@@ -1595,14 +1861,25 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         );
       }
     } catch (err) {
+      const readable = extractReadableError(err);
+      const lower = readable.toLowerCase();
+      const friendlyError =
+        lower.includes('timed out') ||
+        lower.includes('client is offline') ||
+        lower.includes('unavailable') ||
+        lower.includes('network-request-failed')
+          ? s.googleAuthNetworkErrorMsg
+          : readable;
+      setCloudSyncError(friendlyError);
       if (!silentSyncRef.current) {
-        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        showToast(`${s.cloudSyncErrorPrefix} ${friendlyError}`);
       }
     } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       silentSyncRef.current = false;
       setIsSyncing(false);
     }
-  }, [extractReadableError, firebaseUser, s, showToast, updatePrefs]);
+  }, [extractReadableError, firebaseUser, pickPreferredFarmId, s, showToast, updatePrefs]);
 
   // Auto-sync: when the device comes back online or the app becomes visible again, push any
   // entries that were saved offline and pull anything new (throttled, silent unless data moved).
@@ -2093,7 +2370,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const targetOwnerId =
         activeFarmOwnerId !== 'local_admin' ? activeFarmOwnerId : firebaseUser?.uid ?? '';
 
-      if (firebaseUser && targetOwnerId) {
+      if (
+        firebaseUser &&
+        firebaseUser.emailVerified &&
+        auth.currentUser?.uid === firebaseUser.uid &&
+        auth.currentUser?.emailVerified &&
+        targetOwnerId
+      ) {
         try {
           await saveFarmRemote(targetOwnerId, updatedFarm);
         } catch (err) {
@@ -2202,7 +2485,12 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       };
       updateStore((prev) => ({ ...prev, farms: [...prev.farms, newFarm] }));
       updatePrefs((p) => ({ ...p, selectedFarmId: newFarm.id }));
-      if (firebaseUser) {
+      if (
+        firebaseUser &&
+        firebaseUser.emailVerified &&
+        auth.currentUser?.uid === firebaseUser.uid &&
+        auth.currentUser?.emailVerified
+      ) {
         try {
           await saveFarmRemote(firebaseUser.uid, newFarm);
         } catch (err) {
@@ -2230,7 +2518,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...prev,
         farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
       }));
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      if (
+        firebaseUser &&
+        firebaseUser.emailVerified &&
+        auth.currentUser?.uid === firebaseUser.uid &&
+        auth.currentUser?.emailVerified &&
+        activeFarmOwnerId !== 'local_admin'
+      ) {
         try {
           await saveFarmRemote(activeFarmOwnerId, updatedFarm);
         } catch (err) {
@@ -2457,7 +2751,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...prev,
           farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
         }));
-        if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+        if (
+          firebaseUser &&
+          firebaseUser.emailVerified &&
+          auth.currentUser?.uid === firebaseUser.uid &&
+          auth.currentUser?.emailVerified &&
+          activeFarmOwnerId !== 'local_admin'
+        ) {
           try {
             await saveFarmRemote(activeFarmOwnerId, updatedFarm);
           } catch (err) {
@@ -3073,7 +3373,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...prev,
         farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
       }));
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      if (
+        firebaseUser &&
+        firebaseUser.emailVerified &&
+        auth.currentUser?.uid === firebaseUser.uid &&
+        auth.currentUser?.emailVerified &&
+        activeFarmOwnerId !== 'local_admin'
+      ) {
         void saveFarmRemote(activeFarmOwnerId, updatedFarm).catch((err) => {
           console.warn('Cloud budget save warning:', err);
         });
@@ -3127,7 +3433,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           // ignore
         }
       }
-      if (firebaseUser && activeFarmOwnerId !== 'local_admin') {
+      if (
+        firebaseUser &&
+        firebaseUser.emailVerified &&
+        auth.currentUser?.uid === firebaseUser.uid &&
+        auth.currentUser?.emailVerified &&
+        activeFarmOwnerId !== 'local_admin'
+      ) {
         try {
           await saveFarmRemote(activeFarmOwnerId, updatedFarm);
         } catch (err) {
@@ -3224,7 +3536,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const json = buildFullSafetyBackupJson([activeFarm], list, matchingAnimals);
       const safeTag = cleanLabel ? cleanLabel.replace(/[^a-zA-Z0-9_-]+/g, '_') : getLocalDateKey(Date.now());
       triggerDownload(
-        `FlockLedger_${safeTag}_Data.json`,
+        `flockledger-1_${safeTag}_Data.json`,
         json,
         'application/json;charset=utf-8;',
       );
@@ -3259,7 +3571,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         );
         const json = buildFullSafetyBackupJson([activeFarm], matchedEntries, matchedAnimals);
         triggerDownload(
-          `FlockLedger_${onlyDateKey}_Backup.json`,
+          `flockledger-1_${onlyDateKey}_Backup.json`,
           json,
           'application/json;charset=utf-8;',
         );
@@ -3271,7 +3583,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const matchedAnimals = farmAnimals.filter((a) => a.eventDateMillis <= cutoffMillis);
       const json = buildFullSafetyBackupJson([activeFarm], matchedEntries, matchedAnimals);
       triggerDownload(
-        `FlockLedger_Until_${getLocalDateKey(cutoffMillis)}.json`,
+        `flockledger-1_Until_${getLocalDateKey(cutoffMillis)}.json`,
         json,
         'application/json;charset=utf-8;',
       );
@@ -3297,7 +3609,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         store.farms,
         store.entries,
         store.animals ?? [],
-        `FlockLedger_PreCleanup_${getLocalDateKey(Date.now())}.json`,
+        `flockledger-1_PreCleanup_${getLocalDateKey(Date.now())}.json`,
       );
 
       const removeEntryIds = new Set(targetEntries.map((e) => e.id));
@@ -3507,7 +3819,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           updatePrefs((p) => ({ ...p, selectedFarmId: restoredFarms[0].id }));
         }
 
-        if (firebaseUser && targetOwnerId !== 'local_admin') {
+        if (
+          firebaseUser &&
+          firebaseUser.emailVerified &&
+          auth.currentUser?.uid === firebaseUser.uid &&
+          auth.currentUser?.emailVerified &&
+          targetOwnerId !== 'local_admin'
+        ) {
           for (const stale of staleEntryRefs) {
             try {
               await deleteEntryRemote(targetOwnerId, stale.farmId, stale.id);
@@ -3674,7 +3992,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         photoDataUrl: params.photoDataUrl,
         markers: params.markers,
         timestampMillis: now,
-        fileName: `SheepCount_${stamp}.txt`,
+        fileName: `flockledger-1_SheepCount_${stamp}.txt`,
       };
       const next = [record, ...sheepCounts].slice(0, 30);
       setSheepCounts(next);
@@ -4252,6 +4570,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     isSigningIn,
     isSyncing,
     authError,
+    cloudSyncError,
+    androidSha1Hint,
     prefs,
     s,
     isRtl,
@@ -4285,6 +4605,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     dismissUpdate,
     signInWithGoogle,
     signInWithEmailPassword,
+    signUpWithEmailPassword,
     sendPasswordReset,
     resendVerificationEmail,
     refreshAuthUser,

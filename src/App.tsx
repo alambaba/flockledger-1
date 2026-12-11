@@ -91,6 +91,7 @@ const AppContent: React.FC = () => {
     activeRoute,
     setActiveRoute,
     activeFarm,
+    cloudSyncError,
     toastMessage,
     clearToast,
     availableUpdate,
@@ -120,28 +121,49 @@ const AppContent: React.FC = () => {
   } | null>(null);
   const [replyEntry, setReplyEntry] = useState<LedgerEntry | null>(null);
 
-  if (!authReady || (firebaseUser && isSyncing && !unlockedRole)) {
+  const renderActiveContent = () => {
+    if (!authReady || (firebaseUser && isSyncing && !unlockedRole)) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--ink)]">
+          <p className="text-sm font-semibold text-[var(--muted)]">{s.loadingText}</p>
+        </div>
+      );
+    }
+
+    if ((!firebaseUser || !firebaseUser.emailVerified) && !offlineSessionActive) {
+      return <GoogleSignInScreen />;
+    }
+
+    if (!isInvitedUserOnly && isConfirmedAdminAccount && !hasPinsConfigured) {
+      return <PinSetupScreen />;
+    }
+
+    if (!unlockedRole) {
+      return <PinUnlockScreen />;
+    }
+
+    if (mustChangeUserPin && unlockedRole === AppRole.CARETAKER) {
+      return <UserChangePinScreen />;
+    }
+
+    return null;
+  };
+
+  const preWorkspaceScreen = renderActiveContent();
+  if (preWorkspaceScreen) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--ink)]">
-        <p className="text-sm font-semibold text-[var(--muted)]">{s.loadingText}</p>
-      </div>
+      <>
+        {preWorkspaceScreen}
+        {toastMessage && (
+          <div
+            onClick={clearToast}
+            className="no-print fixed bottom-6 inset-x-4 max-w-md mx-auto z-50 rounded-2xl bg-[var(--ink)] text-[var(--bg)] px-4 py-3 text-xs font-semibold shadow-lg text-center cursor-pointer"
+          >
+            {toastMessage}
+          </div>
+        )}
+      </>
     );
-  }
-
-  if ((!firebaseUser || !firebaseUser.emailVerified) && !offlineSessionActive) {
-    return <GoogleSignInScreen />;
-  }
-
-  if (!isInvitedUserOnly && isConfirmedAdminAccount && !hasPinsConfigured) {
-    return <PinSetupScreen />;
-  }
-
-  if (!unlockedRole) {
-    return <PinUnlockScreen />;
-  }
-
-  if (mustChangeUserPin && unlockedRole === AppRole.CARETAKER) {
-    return <UserChangePinScreen />;
   }
 
   const allNavItems: { route: AppRoute; label: string; icon: React.ReactNode }[] = [
@@ -521,6 +543,25 @@ const AppContent: React.FC = () => {
         </aside>
 
         <main className="flex-1 min-w-0 w-full max-w-full p-3 sm:p-6 pb-24 md:pb-10">
+          {firebaseUser && cloudSyncError && (
+            <div className="no-print mb-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">
+                  {s.cloudSyncErrorPrefix} {cloudSyncError}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSyncing}
+                onClick={syncNow}
+                className="px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                <span>{s.cloudSyncRetryAction}</span>
+              </button>
+            </div>
+          )}
+
           {availableUpdate && (
             <div className="no-print mb-4 rounded-2xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>

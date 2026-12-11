@@ -475,6 +475,20 @@ export interface AppStrings {
   invalidEmailCredentialMsg: string;
   googleLoginEasyHint: string;
   emailLoginOptionalToggle: string;
+  signUpWithEmailAction: string;
+  emailSignInTabLabel: string;
+  emailSignUpTabLabel: string;
+  emailAlreadyInUseMsg: string;
+  weakPasswordMsg: string;
+  googleSignInAndroidSha1Hint: string;
+  androidSha1CopyLabel: string;
+  googlePopupBlockedMsg: string;
+  googleAuthNetworkErrorMsg: string;
+  googleAuthUnauthorizedDomainMsg: string;
+  cloudSyncRetryAction: string;
+  testFirebaseConnectionAction: string;
+  firebaseConnectionOkMsg: string;
+  firebaseConnectionFailMsg: string;
   installAndroidAppAction: string;
   installAppGuideTitle: string;
   installAppAndroidSteps: string;
@@ -1062,6 +1076,24 @@ export const sindhiStrings: AppStrings = {
   googleLoginEasyHint:
     'ايڊمن ۽ يوزر (سنڀاليندڙ) ٻئي مٿي Google بٽڻ مان پنھنجي Gmail سان سڌو لاگن ڪريو — يوزر جي هر اينٽري ايڊمن وٽ پاڻمرادو پھچي ويندي.',
   emailLoginOptionalToggle: 'اي ميل ۽ پاسورڊ سان لاگن (متبادل)',
+  signUpWithEmailAction: 'نئون اڪائونٽ ٺاھيو (Sign Up)',
+  emailSignInTabLabel: 'اڳوڻو اڪائونٽ (لاگن)',
+  emailSignUpTabLabel: 'نئون اڪائونٽ ٺاھيو',
+  emailAlreadyInUseMsg: 'ھي اي ميل اڳ ئي رجسٽر ٿيل آھي — "اڳوڻو اڪائونٽ (لاگن)" مان سائن ان ڪريو.',
+  weakPasswordMsg: 'پاسورڊ گھٽ ۾ گھٽ 6 اکرن يا انگن جو ھجڻ گھرجي.',
+  googleSignInAndroidSha1Hint:
+    'ھن Android APK لاءِ Firebase Console (Project settings > Android app: com.flockledger.app) ۾ هي SHA-1 شامل ناهي، يا هيٺ "اي ميل ۽ پاسورڊ" ذريعي فوري لاگن ڪريو:',
+  androidSha1CopyLabel: 'SHA-1 ڪاپي ڪريو',
+  googlePopupBlockedMsg:
+    'برائوزر پاپ اپ بند ڪيو — ٻيهر لاگن لاءِ ري ڊائريڪٽ ٿي رهيو آهي...',
+  googleAuthNetworkErrorMsg:
+    'انٽرنيٽ يا Firebase سرور سان رابطو نه ٿي سگھيو. مھرباني ڪري نيٽ چيڪ ڪري ٻيهر ڪوشش ڪريو.',
+  googleAuthUnauthorizedDomainMsg:
+    'ھي ڊومين يا ائپ Firebase Authentication ۾ اجازت يافتہ ناھي (Authorized domains چيڪ ڪريو).',
+  cloudSyncRetryAction: 'ٻيهر سنڪ ڪريو',
+  testFirebaseConnectionAction: 'Firebase ڪنيڪشن چيڪ ڪريو',
+  firebaseConnectionOkMsg: 'Firebase سرور سان رابطو بلڪل درست آھي.',
+  firebaseConnectionFailMsg: 'Firebase سرور سان رابطو نه ٿي سگھيو:',
   installAndroidAppAction: 'اينڊرائڊ ايپ انسٽال ڪريو',
   installAppGuideTitle: 'موبائيل تي ايپ انسٽال ڪريو',
   installAppAndroidSteps:
@@ -1650,6 +1682,22 @@ export const englishStrings: AppStrings = {
   googleLoginEasyHint:
     'Both Admin and Caretaker sign in directly using the Google button above with their Gmail — all user entries sync straight to Admin.',
   emailLoginOptionalToggle: 'Email & Password Login (Optional)',
+  signUpWithEmailAction: 'Create Account (Sign Up)',
+  emailSignInTabLabel: 'Sign In',
+  emailSignUpTabLabel: 'Create Account',
+  emailAlreadyInUseMsg: 'This email is already registered — switch to Sign In with your password.',
+  weakPasswordMsg: 'Password must be at least 6 characters long.',
+  googleSignInAndroidSha1Hint:
+    'Add this APK SHA-1 fingerprint to Firebase Console (Project Settings > Android app: com.flockledger.app), OR sign in immediately using Email & Password below:',
+  androidSha1CopyLabel: 'Copy SHA-1',
+  googlePopupBlockedMsg: 'Popup was blocked — redirecting to Google Sign-In...',
+  googleAuthNetworkErrorMsg: 'Network error reaching Firebase. Check your connection and try again.',
+  googleAuthUnauthorizedDomainMsg:
+    'This app domain or Android signature is not yet authorized in Firebase Console.',
+  cloudSyncRetryAction: 'Retry Sync',
+  testFirebaseConnectionAction: 'Check Firebase Connection',
+  firebaseConnectionOkMsg: 'Connected to Firebase Firestore server.',
+  firebaseConnectionFailMsg: 'Could not reach Firebase server:',
   installAndroidAppAction: 'Install Android App',
   installAppGuideTitle: 'Install FlockLedger on Phone',
   installAppAndroidSteps:

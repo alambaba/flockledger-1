@@ -771,7 +771,7 @@ export function exportCsvFile(
   ]);
   const blob = buildXlsxBlob(farm.name || 'FlockLedger', [headers, ...rows]);
   triggerDownload(
-    filenameOverride || `flock_ledger_${farm.id.slice(0, 12)}.xlsx`,
+    filenameOverride || `flockledger-1_${farm.id.slice(0, 12)}.xlsx`,
     blob,
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   );
@@ -875,7 +875,7 @@ export function downloadFullSafetyBackup(
   const dateKey = getLocalDateKey(now);
   const json = buildFullSafetyBackupJson(farms, entries, animals, now);
   triggerDownload(
-    filenameOverride || `FlockLedger_Daily_Backup_${dateKey}.json`,
+    filenameOverride || `flockledger-1_Daily_Backup_${dateKey}.json`,
     json,
     'application/json;charset=utf-8;',
   );

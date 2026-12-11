@@ -19,7 +19,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FlockLedger-APK
+          name: flockledger-1-APK
           path: |
             **/build/outputs/apk/debug/*.apk
           if-no-files-found: error

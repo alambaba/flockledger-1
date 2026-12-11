@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
-import { firebaseConfigInfo } from '../firebase/config';
+import { checkFirebaseConnection, firebaseConfigInfo } from '../firebase/config';
 import {
   getLocalDateKey,
   getSnapshotCount,
@@ -540,7 +540,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
                     type="button"
                     onClick={() =>
                       triggerDownload(
-                        `FlockLedger_${snap.dateKey}_Snapshot.json`,
+                        `flockledger-1_${snap.dateKey}_Snapshot.json`,
                         snap.json,
                         'application/json;charset=utf-8;',
                       )
@@ -620,7 +620,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
           <button
             type="button"
             onClick={() =>
-              exportCsv(cutoffStats.dateEntriesList, `flock_ledger_${selectedDateKey}.xlsx`)
+              exportCsv(cutoffStats.dateEntriesList, `flockledger-1_${selectedDateKey}.xlsx`)
             }
             className="py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
           >
@@ -1045,8 +1045,31 @@ export const ChangeOwnPinDialog: React.FC<{ onClose: () => void }> = ({ onClose 
 };
 
 export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { s, firebaseUser, entries, animals, exportSafetyJson } = useFlock();
+  const { s, firebaseUser, entries, animals, exportSafetyJson, syncNow, isSyncing, cloudSyncError } =
+    useFlock();
   const snapshotCount = getSnapshotCount();
+  const [testingConnection, setTestingConnection] = useState(false);
+  const [connCheckResult, setConnCheckResult] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  const handleCheckConnection = async () => {
+    setTestingConnection(true);
+    try {
+      const res = await checkFirebaseConnection();
+      if (res.ok) {
+        setConnCheckResult({ ok: true, message: s.firebaseConnectionOkMsg });
+      } else {
+        setConnCheckResult({
+          ok: false,
+          message: `${s.firebaseConnectionFailMsg} ${res.error ?? s.googleAuthNetworkErrorMsg}`,
+        });
+      }
+    } finally {
+      setTestingConnection(false);
+    }
+  };
 
   return (
     <ModalShell title={s.storageInfoTitle} onClose={onClose}>
@@ -1058,7 +1081,26 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
               ? `${firebaseConfigInfo.projectId} / ${firebaseConfigInfo.firestoreDatabaseId}`
               : s.offlineCloudBadge}
           </p>
+          {firebaseUser && (
+            <p className="text-[11px] text-[var(--muted)] break-all">{firebaseUser.email}</p>
+          )}
         </div>
+        {cloudSyncError && (
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200 break-words">
+            {s.cloudSyncErrorPrefix} {cloudSyncError}
+          </div>
+        )}
+        {connCheckResult && (
+          <div
+            className={`rounded-xl border p-3 text-xs break-words ${
+              connCheckResult.ok
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
+                : 'border-red-500/40 bg-red-500/10 text-red-900 dark:text-red-200'
+            }`}
+          >
+            {connCheckResult.message}
+          </div>
+        )}
         <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
           <p className="font-semibold text-[var(--muted)]">{s.storageAppFilesDirLabel}</p>
           <p className="font-mono text-[11px] break-all">
@@ -1072,7 +1114,27 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
           </p>
         </div>
         <p className="text-[var(--muted)] leading-relaxed">{s.storagePrivateNote}</p>
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <button
+            type="button"
+            disabled={testingConnection}
+            onClick={() => void handleCheckConnection()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${testingConnection ? 'animate-spin' : ''}`} />
+            <span>{s.testFirebaseConnectionAction}</span>
+          </button>
+          {firebaseUser && (
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={() => void syncNow()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--emerald)]/40 bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>{s.cloudSyncRetryAction}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={exportSafetyJson}

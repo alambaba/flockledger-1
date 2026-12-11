@@ -1,4 +1,4 @@
-name: Build FlockLedger APK
+name: Build flockledger-1 APK
 
 on:
   push:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    name: Build & Release FlockLedger APK
+    name: Build & Release flockledger-1 APK
     runs-on: ubuntu-latest
 
     steps:
@@ -49,7 +49,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FlockLedger-APK
+          name: flockledger-1-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Setup Android SDK
@@ -103,7 +103,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FlockLedger-APK
+          name: flockledger-1-APK
           path: |
             **/build/outputs/apk/debug/*.apk
           if-no-files-found: error
@@ -117,13 +117,13 @@ jobs:
           SDK_BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
           "$SDK_BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           mkdir -p release-output
-          cp "$APK" "release-output/FlockLedger-v${{ steps.version.outputs.version_name }}.apk"
+          cp "$APK" "release-output/flockledger-1-v${{ steps.version.outputs.version_name }}.apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FlockLedger-APK
-          path: release-output/FlockLedger-v${{ steps.version.outputs.version_name }}.apk
+          name: flockledger-1-APK
+          path: release-output/flockledger-1-v${{ steps.version.outputs.version_name }}.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -132,11 +132,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.version.outputs.tag_name }}"
-          APK_FILE="release-output/FlockLedger-v${{ steps.version.outputs.version_name }}.apk"
+          APK_FILE="release-output/flockledger-1-v${{ steps.version.outputs.version_name }}.apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_FILE" --clobber
           else
             gh release create "$TAG" "$APK_FILE" \
-              --title "FlockLedger $TAG" \
-              --notes "Download FlockLedger-v${{ steps.version.outputs.version_name }}.apk directly on your Android phone to install or update safely without losing data."
+              --title "flockledger-1 $TAG" \
+              --notes "Download flockledger-1-v${{ steps.version.outputs.version_name }}.apk directly on your Android phone to install or update safely without losing data."
           fi

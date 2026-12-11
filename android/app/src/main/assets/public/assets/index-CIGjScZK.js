@@ -169,7 +169,7 @@ function requireReact_production() {
   function isValidElement(object) {
     return "object" === typeof object && null !== object && object.$$typeof === REACT_ELEMENT_TYPE;
   }
-  function escape(key) {
+  function escape2(key) {
     var escaperLookup = { "=": "=0", ":": "=2" };
     return "$" + key.replace(/[=:]/g, function(match) {
       return escaperLookup[match];
@@ -177,7 +177,7 @@ function requireReact_production() {
   }
   var userProvidedKeyEscapeRegex = /\/+/g;
   function getElementKey(element, index) {
-    return "object" === typeof element && null !== element && null != element.key ? escape("" + element.key) : index.toString(36);
+    return "object" === typeof element && null !== element && null != element.key ? escape2("" + element.key) : index.toString(36);
   }
   function resolveThenable(thenable) {
     switch (thenable.status) {
@@ -12280,8 +12280,8 @@ function requireReactDomClient_production() {
             if (null != pseudoElement && pseudoElement.startsWith("::view-transition")) {
               viewTransitionAnimations.push(animation);
               animation = effect.getKeyframes();
-              for (var height = pseudoElement = void 0, unchangedDimensions = true, j = 0; j < animation.length; j++) {
-                var keyframe = animation[j], w = keyframe.width;
+              for (var height = pseudoElement = void 0, unchangedDimensions = true, j2 = 0; j2 < animation.length; j2++) {
+                var keyframe = animation[j2], w = keyframe.width;
                 if (void 0 === pseudoElement) pseudoElement = w;
                 else if (pseudoElement !== w) {
                   unchangedDimensions = false;
@@ -15406,7 +15406,7 @@ const __iconNode = [
   ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
   ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
 ];
-const X = createLucideIcon("X", __iconNode);
+const X$1 = createLucideIcon("X", __iconNode);
 /**
  * @license
  * Copyright 2025 Google LLC
@@ -16110,6 +16110,9 @@ function isIE() {
 }
 function isSafari() {
   return !isNode() && !!navigator.userAgent && navigator.userAgent.includes("Safari") && !navigator.userAgent.includes("Chrome");
+}
+function isSafariOrWebkit() {
+  return !isNode() && !!navigator.userAgent && (navigator.userAgent.includes("Safari") || navigator.userAgent.includes("WebKit")) && !navigator.userAgent.includes("Chrome");
 }
 function isIndexedDBAvailable() {
   try {
@@ -19313,12 +19316,12 @@ class UserImpl {
     return this.stsTokenManager.refreshToken || "";
   }
   static _fromJSON(auth2, object) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e2, _f, _g, _h;
     const displayName = (_a = object.displayName) !== null && _a !== void 0 ? _a : void 0;
     const email = (_b = object.email) !== null && _b !== void 0 ? _b : void 0;
     const phoneNumber = (_c = object.phoneNumber) !== null && _c !== void 0 ? _c : void 0;
     const photoURL = (_d = object.photoURL) !== null && _d !== void 0 ? _d : void 0;
-    const tenantId = (_e = object.tenantId) !== null && _e !== void 0 ? _e : void 0;
+    const tenantId = (_e2 = object.tenantId) !== null && _e2 !== void 0 ? _e2 : void 0;
     const _redirectEventId = (_f = object._redirectEventId) !== null && _f !== void 0 ? _f : void 0;
     const createdAt = (_g = object.createdAt) !== null && _g !== void 0 ? _g : void 0;
     const lastLoginAt = (_h = object.lastLoginAt) !== null && _h !== void 0 ? _h : void 0;
@@ -19669,8 +19672,8 @@ function _getBrowserName(userAgent) {
   } else if (_isAndroid(ua)) {
     return "Android";
   } else {
-    const re = /([a-zA-Z\d\.]+)\/[a-zA-Z\d\.]*$/;
-    const matches = userAgent.match(re);
+    const re2 = /([a-zA-Z\d\.]+)\/[a-zA-Z\d\.]*$/;
+    const matches = userAgent.match(re2);
     if ((matches === null || matches === void 0 ? void 0 : matches.length) === 2) {
       return matches[1];
     }
@@ -19872,7 +19875,7 @@ class PasswordPolicyImpl {
     this.schemaVersion = response.schemaVersion;
   }
   validatePassword(password) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e2, _f;
     const status = {
       isValid: true,
       passwordPolicy: this
@@ -19883,7 +19886,7 @@ class PasswordPolicyImpl {
     status.isValid && (status.isValid = (_b = status.meetsMaxPasswordLength) !== null && _b !== void 0 ? _b : true);
     status.isValid && (status.isValid = (_c = status.containsLowercaseLetter) !== null && _c !== void 0 ? _c : true);
     status.isValid && (status.isValid = (_d = status.containsUppercaseLetter) !== null && _d !== void 0 ? _d : true);
-    status.isValid && (status.isValid = (_e = status.containsNumericCharacter) !== null && _e !== void 0 ? _e : true);
+    status.isValid && (status.isValid = (_e2 = status.containsNumericCharacter) !== null && _e2 !== void 0 ? _e2 : true);
     status.isValid && (status.isValid = (_f = status.containsNonAlphanumericCharacter) !== null && _f !== void 0 ? _f : true);
     return status;
   }
@@ -21326,7 +21329,7 @@ class ActionCodeURL {
    * @internal
    */
   constructor(actionLink) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e2, _f;
     const searchParams = querystringDecode(extractQuerystring(actionLink));
     const apiKey2 = (_a = searchParams[
       "apiKey"
@@ -21352,10 +21355,10 @@ class ActionCodeURL {
       "continueUrl"
       /* QueryField.CONTINUE_URL */
     ]) !== null && _d !== void 0 ? _d : null;
-    this.languageCode = (_e = searchParams[
+    this.languageCode = (_e2 = searchParams[
       "lang"
       /* QueryField.LANGUAGE_CODE */
-    ]) !== null && _e !== void 0 ? _e : null;
+    ]) !== null && _e2 !== void 0 ? _e2 : null;
     this.tenantId = (_f = searchParams[
       "tenantId"
       /* QueryField.TENANT_ID */
@@ -21859,6 +21862,25 @@ TwitterAuthProvider.PROVIDER_ID = "twitter.com";
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+async function signUp(auth2, request) {
+  return _performSignInRequest(auth2, "POST", "/v1/accounts:signUp", _addTidIfNecessary(auth2, request));
+}
+/**
+ * @license
+ * Copyright 2020 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 class UserCredentialImpl {
   constructor(params) {
     this.user = params.user;
@@ -22066,6 +22088,29 @@ async function sendPasswordResetEmail(auth2, email, actionCodeSettings) {
     /* RecaptchaClientType.WEB */
   };
   await handleRecaptchaFlow(authInternal, request, "getOobCode", sendPasswordResetEmail$1);
+}
+async function createUserWithEmailAndPassword(auth2, email, password) {
+  if (_isFirebaseServerApp(auth2.app)) {
+    return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth2));
+  }
+  const authInternal = _castAuth(auth2);
+  const request = {
+    returnSecureToken: true,
+    email,
+    password,
+    clientType: "CLIENT_TYPE_WEB"
+    /* RecaptchaClientType.WEB */
+  };
+  const signUpResponse = handleRecaptchaFlow(authInternal, request, "signUpPassword", signUp);
+  const response = await signUpResponse.catch((error) => {
+    if (error.code === `auth/${"password-does-not-meet-requirements"}`) {
+      void recachePasswordPolicy(auth2);
+    }
+    throw error;
+  });
+  const userCredential = await UserCredentialImpl._fromIdTokenResponse(authInternal, "signIn", response);
+  await authInternal._updateCurrentUser(userCredential.user);
+  return userCredential;
 }
 function signInWithEmailAndPassword(auth2, email, password) {
   if (_isFirebaseServerApp(auth2.app)) {
@@ -23393,6 +23438,9 @@ async function _getAndClearPendingRedirectStatus(resolver, auth2) {
   await persistence._remove(key);
   return hasPendingRedirect;
 }
+async function _setPendingRedirectStatus(resolver, auth2) {
+  return resolverPersistence(resolver)._set(pendingRedirectKey(auth2), "true");
+}
 function _overrideRedirectResult(auth2, result) {
   redirectOutcomeMap.set(auth2._key(), result);
 }
@@ -23401,6 +23449,45 @@ function resolverPersistence(resolver) {
 }
 function pendingRedirectKey(auth2) {
   return _persistenceKeyName(PENDING_REDIRECT_KEY, auth2.config.apiKey, auth2.name);
+}
+/**
+ * @license
+ * Copyright 2020 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+function signInWithRedirect(auth2, provider, resolver) {
+  return _signInWithRedirect(auth2, provider, resolver);
+}
+async function _signInWithRedirect(auth2, provider, resolver) {
+  if (_isFirebaseServerApp(auth2.app)) {
+    return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth2));
+  }
+  const authInternal = _castAuth(auth2);
+  _assertInstanceOf(auth2, provider, FederatedAuthProvider);
+  await authInternal._initializationPromise;
+  const resolverInternal = _withDefaultResolver(authInternal, resolver);
+  await _setPendingRedirectStatus(resolverInternal, authInternal);
+  return resolverInternal._openRedirect(
+    authInternal,
+    provider,
+    "signInViaRedirect"
+    /* AuthEventType.SIGN_IN_VIA_REDIRECT */
+  );
+}
+async function getRedirectResult(auth2, resolver) {
+  await _castAuth(auth2)._initializationPromise;
+  return _getRedirectResult(auth2, resolver, false);
 }
 async function _getRedirectResult(auth2, resolverExtern, bypassAuthState = false) {
   if (_isFirebaseServerApp(auth2.app)) {
@@ -23591,8 +23678,8 @@ function matchDomain(expected) {
     return hostname === expected;
   }
   const escapedDomainPattern = expected.replace(/\./g, "\\.");
-  const re = new RegExp("^(.+\\." + escapedDomainPattern + "|" + escapedDomainPattern + ")$", "i");
-  return re.test(hostname);
+  const re2 = new RegExp("^(.+\\." + escapedDomainPattern + "|" + escapedDomainPattern + ")$", "i");
+  return re2.test(hostname);
 }
 /**
  * @license
@@ -24648,28 +24735,28 @@ var Md5;
   function G2(f, a) {
     for (; (f[a] & 65535) != f[a]; ) f[a + 1] += f[a] >>> 16, f[a] &= 65535, a++;
   }
-  function H(f, a) {
+  function H2(f, a) {
     this.g = f;
     this.h = a;
   }
   function D(f, a) {
     if (C(a)) throw Error("division by zero");
-    if (C(f)) return new H(w, w);
-    if (B2(f)) return a = D(x2(f), a), new H(x2(a.g), x2(a.h));
-    if (B2(a)) return a = D(f, x2(a)), new H(x2(a.g), a.h);
+    if (C(f)) return new H2(w, w);
+    if (B2(f)) return a = D(x2(f), a), new H2(x2(a.g), x2(a.h));
+    if (B2(a)) return a = D(f, x2(a)), new H2(x2(a.g), a.h);
     if (30 < f.g.length) {
       if (B2(f) || B2(a)) throw Error("slowDivide_ only works with positive integers.");
       for (var c = z2, d = a; 0 >= d.l(f); ) c = I(c), d = I(d);
-      var e = J(c, 1), g = J(d, 1);
-      d = J(d, 2);
-      for (c = J(c, 2); !C(d); ) {
+      var e = J2(c, 1), g = J2(d, 1);
+      d = J2(d, 2);
+      for (c = J2(c, 2); !C(d); ) {
         var b = g.add(d);
         0 >= b.l(f) && (e = e.add(c), g = b);
-        d = J(d, 1);
-        c = J(c, 1);
+        d = J2(d, 1);
+        c = J2(c, 1);
       }
       a = F2(f, e.j(a));
-      return new H(e, a);
+      return new H2(e, a);
     }
     for (e = w; 0 <= f.l(a); ) {
       c = Math.max(1, Math.floor(f.m() / a.m()));
@@ -24681,7 +24768,7 @@ var Md5;
       e = e.add(g);
       f = F2(f, b);
     }
-    return new H(e, f);
+    return new H2(e, f);
   }
   h.A = function(f) {
     return D(this, f).h;
@@ -24702,7 +24789,7 @@ var Md5;
     for (var a = f.g.length + 1, c = [], d = 0; d < a; d++) c[d] = f.i(d) << 1 | f.i(d - 1) >>> 31;
     return new t(c, f.h);
   }
-  function J(f, a) {
+  function J2(f, a) {
     var c = a >> 5;
     a %= 32;
     for (var d = f.g.length - c, e = [], g = 0; g < d; g++) e[g] = 0 < a ? f.i(g + c) >>> a | f.i(g + c + 1) << 32 - a : f.i(g + c);
@@ -25311,7 +25398,7 @@ var createWebChannelTransport;
   }
   function mb() {
   }
-  var H = { OPEN: "a", kb: "b", Ja: "c", wb: "d" };
+  var H2 = { OPEN: "a", kb: "b", Ja: "c", wb: "d" };
   function nb() {
     A.call(this, "d");
   }
@@ -25329,7 +25416,7 @@ var createWebChannelTransport;
     A.call(this, I.La, a);
   }
   r(rb, A);
-  function J(a) {
+  function J2(a) {
     const b = qb();
     F2(b, new rb(b));
   }
@@ -25339,7 +25426,7 @@ var createWebChannelTransport;
     this.stat = b;
   }
   r(sb, A);
-  function K(a) {
+  function K2(a) {
     const b = qb();
     F2(b, new sb(b, a));
   }
@@ -25494,7 +25581,7 @@ var createWebChannelTransport;
       a.m,
       b
     )) : (a.u = "GET", a.g.ea(a.A, a.u, null, b));
-    J();
+    J2();
     wb(a.i, a.u, a.A, a.l, a.R, a.m);
   }
   M2.prototype.ca = function(a) {
@@ -25509,7 +25596,7 @@ var createWebChannelTransport;
         var b = this.g.Ba();
         const O2 = this.g.Z();
         if (!(3 > w) && (3 != w || this.g && (this.h.h || this.g.oa() || Nb(this.g)))) {
-          this.J || 4 != w || 7 == b || (8 == b || 0 >= O2 ? J(3) : J(2));
+          this.J || 4 != w || 7 == b || (8 == b || 0 >= O2 ? J2(3) : J2(2));
           Ob(this);
           var c = this.g.Z();
           this.X = c;
@@ -25550,7 +25637,7 @@ var createWebChannelTransport;
               else {
                 this.o = false;
                 this.s = 3;
-                K(12);
+                K2(12);
                 Q2(this);
                 Qb(this);
                 break a;
@@ -25560,29 +25647,29 @@ var createWebChannelTransport;
               c = true;
               let B2;
               for (; !this.J && this.C < g.length; ) if (B2 = Sb(this, g), B2 == Gb) {
-                4 == w && (this.s = 4, K(14), c = false);
+                4 == w && (this.s = 4, K2(14), c = false);
                 L2(this.i, this.l, null, "[Incomplete Response]");
                 break;
               } else if (B2 == Fb) {
                 this.s = 4;
-                K(15);
+                K2(15);
                 L2(this.i, this.l, g, "[Invalid Chunk]");
                 c = false;
                 break;
               } else L2(this.i, this.l, B2, null), Rb(this, B2);
               Pb(this) && 0 != this.C && (this.h.g = this.h.g.slice(this.C), this.C = 0);
-              4 != w || 0 != g.length || this.h.h || (this.s = 1, K(16), c = false);
+              4 != w || 0 != g.length || this.h.h || (this.s = 1, K2(16), c = false);
               this.o = this.o && c;
               if (!c) L2(this.i, this.l, g, "[Invalid Chunked Response]"), Q2(this), Qb(this);
               else if (0 < g.length && !this.W) {
                 this.W = true;
                 var v = this.j;
-                v.g == this && v.ba && !v.M && (v.j.info("Great, no buffering proxy detected. Bytes received: " + g.length), Tb(v), v.M = true, K(11));
+                v.g == this && v.ba && !v.M && (v.j.info("Great, no buffering proxy detected. Bytes received: " + g.length), Tb(v), v.M = true, K2(11));
               }
             } else L2(this.i, this.l, g, null), Rb(this, g);
             4 == w && Q2(this);
             this.o && !this.J && (4 == w ? Ub(this.j, this) : (this.o = false, Kb(this)));
-          } else Vb(this.g), 400 == c && 0 < g.indexOf("Unknown SID") ? (this.s = 3, K(12)) : (this.s = 0, K(13)), Q2(this), Qb(this);
+          } else Vb(this.g), 400 == c && 0 < g.indexOf("Unknown SID") ? (this.s = 3, K2(12)) : (this.s = 0, K2(13)), Q2(this), Qb(this);
         }
       }
     } catch (w) {
@@ -25621,7 +25708,7 @@ var createWebChannelTransport;
   M2.prototype.ba = function() {
     this.B = null;
     const a = Date.now();
-    0 <= a - this.S ? (zb(this.i, this.A), 2 != this.L && (J(), K(17)), Q2(this), this.s = 2, Qb(this)) : Wb(this, this.S - a);
+    0 <= a - this.S ? (zb(this.i, this.A), 2 != this.L && (J2(), K2(17)), Q2(this), this.s = 2, Qb(this)) : Wb(this, this.S - a);
   };
   function Qb(a) {
     0 == a.j.G || a.J || Ub(a.j, a);
@@ -25651,7 +25738,7 @@ var createWebChannelTransport;
                 if (c.g) if (c.g.F + 3e3 < a.F) Yb(c), Zb(c);
                 else break a;
                 $b(c);
-                K(18);
+                K2(18);
               }
             }
             else c.za = e[1], 0 < c.za - c.T && 37500 > e[2] && c.F && 0 == c.v && !c.C && (c.C = ub(p(c.Za, c), 6e3));
@@ -25707,7 +25794,7 @@ var createWebChannelTransport;
           else 3 == c.G && ("stop" == l[0] || "close" == l[0] ? "stop" == l[0] ? R(c, 7) : gc(c) : "noop" != l[0] && c.l && c.l.ta(l), c.v = 0);
         }
       }
-      J(4);
+      J2(4);
     } catch (l) {
     }
   }
@@ -25878,14 +25965,14 @@ var createWebChannelTransport;
     this.i = a || null;
     this.j = !!b;
   }
-  function U(a) {
+  function U2(a) {
     a.g || (a.g = /* @__PURE__ */ new Map(), a.h = 0, a.i && pc(a.i, function(b, c) {
       a.add(decodeURIComponent(b.replace(/\+/g, " ")), c);
     }));
   }
   h = sc.prototype;
   h.add = function(a, b) {
-    U(this);
+    U2(this);
     this.i = null;
     a = V(this, a);
     var c = this.g.get(a);
@@ -25895,17 +25982,17 @@ var createWebChannelTransport;
     return this;
   };
   function Dc(a, b) {
-    U(a);
+    U2(a);
     b = V(a, b);
     a.g.has(b) && (a.i = null, a.h -= a.g.get(b).length, a.g.delete(b));
   }
   function Ec(a, b) {
-    U(a);
+    U2(a);
     b = V(a, b);
     return a.g.has(b);
   }
   h.forEach = function(a, b) {
-    U(this);
+    U2(this);
     this.g.forEach(function(c, d) {
       c.forEach(function(e) {
         a.call(b, e, d, this);
@@ -25913,7 +26000,7 @@ var createWebChannelTransport;
     }, this);
   };
   h.na = function() {
-    U(this);
+    U2(this);
     const a = Array.from(this.g.values()), b = Array.from(this.g.keys()), c = [];
     for (let d = 0; d < b.length; d++) {
       const e = a[d];
@@ -25922,7 +26009,7 @@ var createWebChannelTransport;
     return c;
   };
   h.V = function(a) {
-    U(this);
+    U2(this);
     let b = [];
     if ("string" === typeof a) Ec(this, a) && (b = b.concat(this.g.get(V(this, a))));
     else {
@@ -25932,7 +26019,7 @@ var createWebChannelTransport;
     return b;
   };
   h.set = function(a, b) {
-    U(this);
+    U2(this);
     this.i = null;
     a = V(this, a);
     Ec(this, a) && (this.h -= this.g.get(a).length);
@@ -25970,7 +26057,7 @@ var createWebChannelTransport;
     return b;
   }
   function Ac(a, b) {
-    b && !a.j && (U(a), a.i = null, a.g.forEach(function(c, d) {
+    b && !a.j && (U2(a), a.i = null, a.g.forEach(function(c, d) {
       var e = d.toLowerCase();
       d != e && (Dc(this, d), Lb(this, e, c));
     }, a));
@@ -25980,10 +26067,10 @@ var createWebChannelTransport;
     const c = new vb();
     if (k2.Image) {
       const d = new Image();
-      d.onload = ka(W, c, "TestLoadImage: loaded", true, b, d);
-      d.onerror = ka(W, c, "TestLoadImage: error", false, b, d);
-      d.onabort = ka(W, c, "TestLoadImage: abort", false, b, d);
-      d.ontimeout = ka(W, c, "TestLoadImage: timeout", false, b, d);
+      d.onload = ka(W2, c, "TestLoadImage: loaded", true, b, d);
+      d.onerror = ka(W2, c, "TestLoadImage: error", false, b, d);
+      d.onabort = ka(W2, c, "TestLoadImage: abort", false, b, d);
+      d.ontimeout = ka(W2, c, "TestLoadImage: timeout", false, b, d);
       k2.setTimeout(function() {
         if (d.ontimeout) d.ontimeout();
       }, 1e4);
@@ -25993,17 +26080,17 @@ var createWebChannelTransport;
   function Gc(a, b) {
     const c = new vb(), d = new AbortController(), e = setTimeout(() => {
       d.abort();
-      W(c, "TestPingServer: timeout", false, b);
+      W2(c, "TestPingServer: timeout", false, b);
     }, 1e4);
     fetch(a, { signal: d.signal }).then((f) => {
       clearTimeout(e);
-      f.ok ? W(c, "TestPingServer: ok", true, b) : W(c, "TestPingServer: server error", false, b);
+      f.ok ? W2(c, "TestPingServer: ok", true, b) : W2(c, "TestPingServer: server error", false, b);
     }).catch(() => {
       clearTimeout(e);
-      W(c, "TestPingServer: error", false, b);
+      W2(c, "TestPingServer: error", false, b);
     });
   }
-  function W(a, b, c, d, e) {
+  function W2(a, b, c, d, e) {
     try {
       e && (e.onload = null, e.onerror = null, e.onabort = null, e.ontimeout = null), d(c);
     } catch (f) {
@@ -26411,7 +26498,7 @@ var createWebChannelTransport;
   h.la = 8;
   h.G = 1;
   h.connect = function(a, b, c, d) {
-    K(0);
+    K2(0);
     this.W = a;
     this.H = b || {};
     c && void 0 !== d && (this.H.OSID = c, this.H.OAID = d);
@@ -26601,7 +26688,7 @@ var createWebChannelTransport;
     }
   };
   h.ab = function() {
-    this.A && (this.A = null, this.j.info("BP detection timeout reached."), this.j.info("Buffering proxy detected and switch to long-polling!"), this.F = false, this.M = true, K(10), Zb(this), fd(this));
+    this.A && (this.A = null, this.j.info("BP detection timeout reached."), this.j.info("Buffering proxy detected and switch to long-polling!"), this.F = false, this.M = true, K2(10), Zb(this), fd(this));
   };
   function Tb(a) {
     null != a.A && (k2.clearTimeout(a.A), a.A = null);
@@ -26629,7 +26716,7 @@ var createWebChannelTransport;
     Jb(c, a);
   }
   h.Za = function() {
-    null != this.C && (this.C = null, Zb(this), $b(this), K(19));
+    null != this.C && (this.C = null, Zb(this), $b(this), K2(19));
   };
   function Yb(a) {
     null != a.C && (k2.clearTimeout(a.C), a.C = null);
@@ -26681,14 +26768,14 @@ var createWebChannelTransport;
       k2.location && "http" == k2.location.protocol || qc(d, "https");
       Ib(d);
       e ? Fc(d.toString(), c) : Gc(d.toString(), c);
-    } else K(2);
+    } else K2(2);
     a.G = 0;
     a.l && a.l.sa(b);
     ad(a);
     Zc(a);
   }
   h.fb = function(a) {
-    a ? (this.j.info("Successfully pinged google.com"), K(2)) : (this.j.info("Failed to ping google.com"), K(1));
+    a ? (this.j.info("Successfully pinged google.com"), K2(2)) : (this.j.info("Failed to ping google.com"), K2(1));
   };
   function ad(a) {
     a.G = 0;
@@ -26749,9 +26836,9 @@ var createWebChannelTransport;
   function hd() {
   }
   hd.prototype.g = function(a, b) {
-    return new Y(a, b);
+    return new Y2(a, b);
   };
-  function Y(a, b) {
+  function Y2(a, b) {
     E.call(this);
     this.g = new Yc(b);
     this.l = a;
@@ -26767,18 +26854,18 @@ var createWebChannelTransport;
     this.v = b && b.supportsCrossDomainXhr || false;
     this.u = b && b.sendRawJson || false;
     (b = b && b.httpSessionIdParam) && !t(b) && (this.g.D = b, a = this.h, null !== a && b in a && (a = this.h, b in a && delete a[b]));
-    this.j = new Z(this);
+    this.j = new Z2(this);
   }
-  r(Y, E);
-  Y.prototype.m = function() {
+  r(Y2, E);
+  Y2.prototype.m = function() {
     this.g.l = this.j;
     this.v && (this.g.J = true);
     this.g.connect(this.l, this.h || void 0);
   };
-  Y.prototype.close = function() {
+  Y2.prototype.close = function() {
     gc(this.g);
   };
-  Y.prototype.o = function(a) {
+  Y2.prototype.o = function(a) {
     var b = this.g;
     if ("string" === typeof a) {
       var c = {};
@@ -26788,12 +26875,12 @@ var createWebChannelTransport;
     b.i.push(new hc(b.Ya++, a));
     3 == b.G && fc(b);
   };
-  Y.prototype.N = function() {
+  Y2.prototype.N = function() {
     this.g.l = null;
     delete this.j;
     gc(this.g);
     delete this.g;
-    Y.aa.N.call(this);
+    Y2.aa.N.call(this);
   };
   function id(a) {
     nb.call(this);
@@ -26817,26 +26904,26 @@ var createWebChannelTransport;
     this.status = 1;
   }
   r(jd, ob);
-  function Z(a) {
+  function Z2(a) {
     this.g = a;
   }
-  r(Z, gd);
-  Z.prototype.ua = function() {
+  r(Z2, gd);
+  Z2.prototype.ua = function() {
     F2(this.g, "a");
   };
-  Z.prototype.ta = function(a) {
+  Z2.prototype.ta = function(a) {
     F2(this.g, new id(a));
   };
-  Z.prototype.sa = function(a) {
+  Z2.prototype.sa = function(a) {
     F2(this.g, new jd());
   };
-  Z.prototype.ra = function() {
+  Z2.prototype.ra = function() {
     F2(this.g, "b");
   };
   hd.prototype.createWebChannel = hd.prototype.g;
-  Y.prototype.send = Y.prototype.o;
-  Y.prototype.open = Y.prototype.m;
-  Y.prototype.close = Y.prototype.close;
+  Y2.prototype.send = Y2.prototype.o;
+  Y2.prototype.open = Y2.prototype.m;
+  Y2.prototype.close = Y2.prototype.close;
   createWebChannelTransport = function() {
     return new hd();
   };
@@ -26851,11 +26938,11 @@ var createWebChannelTransport;
   ErrorCode = Ab;
   Bb.COMPLETE = "complete";
   EventType = Bb;
-  mb.EventType = H;
-  H.OPEN = "a";
-  H.CLOSE = "b";
-  H.ERROR = "c";
-  H.MESSAGE = "d";
+  mb.EventType = H2;
+  H2.OPEN = "a";
+  H2.CLOSE = "b";
+  H2.ERROR = "c";
+  H2.MESSAGE = "d";
   E.prototype.listen = E.prototype.K;
   WebChannel = mb;
   X2.prototype.listenOnce = X2.prototype.L;
@@ -27490,6 +27577,9 @@ function __PRIVATE_compareByteArrays$1(e, t) {
 function __PRIVATE_arrayEquals(e, t, n) {
   return e.length === t.length && e.every(((e2, r) => n(e2, t[r])));
 }
+function __PRIVATE_immediateSuccessor(e) {
+  return e + "\0";
+}
 /**
  * @license
  * Copyright 2017 Google LLC
@@ -28066,6 +28156,32 @@ class SnapshotVersion {
  * limitations under the License.
  */
 const Q = -1;
+class FieldIndex {
+  constructor(e, t, n, r) {
+    this.indexId = e, this.collectionGroup = t, this.fields = n, this.indexState = r;
+  }
+}
+function __PRIVATE_fieldIndexGetArraySegment(e) {
+  return e.fields.find(((e2) => 2 === e2.kind));
+}
+function __PRIVATE_fieldIndexGetDirectionalSegments(e) {
+  return e.fields.filter(((e2) => 2 !== e2.kind));
+}
+FieldIndex.UNKNOWN_ID = -1;
+class IndexSegment {
+  constructor(e, t) {
+    this.fieldPath = e, this.kind = t;
+  }
+}
+class IndexState {
+  constructor(e, t) {
+    this.sequenceNumber = e, this.offset = t;
+  }
+  /** The state of an index that has not yet been backfilled. */
+  static empty() {
+    return new IndexState(0, IndexOffset.min());
+  }
+}
 function __PRIVATE_newIndexOffsetSuccessorFromReadTime(e, t) {
   const n = e.toTimestamp().seconds, r = e.toTimestamp().nanoseconds + 1, i = SnapshotVersion.fromTimestamp(1e9 === r ? new Timestamp(n + 1, 0) : new Timestamp(n, r));
   return new IndexOffset(i, DocumentKey.empty(), t);
@@ -28267,12 +28383,460 @@ class PersistencePromise {
     }));
   }
 }
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+const U = "SimpleDb";
+class __PRIVATE_SimpleDbTransaction {
+  static open(e, t, n, r) {
+    try {
+      return new __PRIVATE_SimpleDbTransaction(t, e.transaction(r, n));
+    } catch (e2) {
+      throw new __PRIVATE_IndexedDbTransactionError(t, e2);
+    }
+  }
+  constructor(e, t) {
+    this.action = e, this.transaction = t, this.aborted = false, /**
+     * A `Promise` that resolves with the result of the IndexedDb transaction.
+     */
+    this.S = new __PRIVATE_Deferred(), this.transaction.oncomplete = () => {
+      this.S.resolve();
+    }, this.transaction.onabort = () => {
+      t.error ? this.S.reject(new __PRIVATE_IndexedDbTransactionError(e, t.error)) : this.S.resolve();
+    }, this.transaction.onerror = (t2) => {
+      const n = __PRIVATE_checkForAndReportiOSError(t2.target.error);
+      this.S.reject(new __PRIVATE_IndexedDbTransactionError(e, n));
+    };
+  }
+  get D() {
+    return this.S.promise;
+  }
+  abort(e) {
+    e && this.S.reject(e), this.aborted || (__PRIVATE_logDebug(U, "Aborting transaction:", e ? e.message : "Client-initiated abort"), this.aborted = true, this.transaction.abort());
+  }
+  v() {
+    const e = this.transaction;
+    this.aborted || "function" != typeof e.commit || e.commit();
+  }
+  /**
+   * Returns a SimpleDbStore<KeyType, ValueType> for the specified store. All
+   * operations performed on the SimpleDbStore happen within the context of this
+   * transaction and it cannot be used anymore once the transaction is
+   * completed.
+   *
+   * Note that we can't actually enforce that the KeyType and ValueType are
+   * correct, but they allow type safety through the rest of the consuming code.
+   */
+  store(e) {
+    const t = this.transaction.objectStore(e);
+    return new __PRIVATE_SimpleDbStore(t);
+  }
+}
+class __PRIVATE_SimpleDb {
+  /** Deletes the specified database. */
+  static delete(e) {
+    __PRIVATE_logDebug(U, "Removing database:", e);
+    return __PRIVATE_wrapRequest(getGlobal().indexedDB.deleteDatabase(e)).toPromise();
+  }
+  /** Returns true if IndexedDB is available in the current environment. */
+  static C() {
+    if (!isIndexedDBAvailable()) return false;
+    if (__PRIVATE_SimpleDb.F()) return true;
+    const e = getUA(), t = __PRIVATE_SimpleDb.M(e), n = 0 < t && t < 10, r = __PRIVATE_getAndroidVersion(e), i = 0 < r && r < 4.5;
+    return !(e.indexOf("MSIE ") > 0 || e.indexOf("Trident/") > 0 || e.indexOf("Edge/") > 0 || n || i);
+  }
+  /**
+   * Returns true if the backing IndexedDB store is the Node IndexedDBShim
+   * (see https://github.com/axemclion/IndexedDBShim).
+   */
+  static F() {
+    var e;
+    return "undefined" != typeof process && "YES" === (null === (e = process.__PRIVATE_env) || void 0 === e ? void 0 : e.O);
+  }
+  /** Helper to get a typed SimpleDbStore from a transaction. */
+  static N(e, t) {
+    return e.store(t);
+  }
+  // visible for testing
+  /** Parse User Agent to determine iOS version. Returns -1 if not found. */
+  static M(e) {
+    const t = e.match(/i(?:phone|pad|pod) os ([\d_]+)/i), n = t ? t[1].split("_").slice(0, 2).join(".") : "-1";
+    return Number(n);
+  }
+  /*
+   * Creates a new SimpleDb wrapper for IndexedDb database `name`.
+   *
+   * Note that `version` must not be a downgrade. IndexedDB does not support
+   * downgrading the schema version. We currently do not support any way to do
+   * versioning outside of IndexedDB's versioning mechanism, as only
+   * version-upgrade transactions are allowed to do things like create
+   * objectstores.
+   */
+  constructor(e, t, n) {
+    this.name = e, this.version = t, this.B = n, this.L = null;
+    12.2 === __PRIVATE_SimpleDb.M(getUA()) && __PRIVATE_logError("Firestore persistence suffers from a bug in iOS 12.2 Safari that may cause your app to stop working. See https://stackoverflow.com/q/56496296/110915 for details and a potential workaround.");
+  }
+  /**
+   * Opens the specified database, creating or upgrading it if necessary.
+   */
+  async k(e) {
+    return this.db || (__PRIVATE_logDebug(U, "Opening database:", this.name), this.db = await new Promise(((t, n) => {
+      const r = indexedDB.open(this.name, this.version);
+      r.onsuccess = (e2) => {
+        const n2 = e2.target.result;
+        t(n2);
+      }, r.onblocked = () => {
+        n(new __PRIVATE_IndexedDbTransactionError(e, "Cannot upgrade IndexedDB schema while another tab is open. Close all tabs that access Firestore and reload this page to proceed."));
+      }, r.onerror = (t2) => {
+        const r2 = t2.target.error;
+        "VersionError" === r2.name ? n(new FirestoreError(N.FAILED_PRECONDITION, "A newer version of the Firestore SDK was previously used and so the persisted data is not compatible with the version of the SDK you are now using. The SDK will operate with persistence disabled. If you need persistence, please re-upgrade to a newer version of the SDK or else clear the persisted IndexedDB data for your app to start fresh.")) : "InvalidStateError" === r2.name ? n(new FirestoreError(N.FAILED_PRECONDITION, "Unable to open an IndexedDB connection. This could be due to running in a private browsing session on a browser whose private browsing sessions do not support IndexedDB: " + r2)) : n(new __PRIVATE_IndexedDbTransactionError(e, r2));
+      }, r.onupgradeneeded = (e2) => {
+        __PRIVATE_logDebug(U, 'Database "' + this.name + '" requires upgrade from version:', e2.oldVersion);
+        const t2 = e2.target.result;
+        if (null !== this.L && this.L !== e2.oldVersion)
+          throw new Error(`refusing to open IndexedDB database due to potential corruption of the IndexedDB database data; this corruption could be caused by clicking the "clear site data" button in a web browser; try reloading the web page to re-initialize the IndexedDB database: lastClosedDbVersion=${this.L}, event.oldVersion=${e2.oldVersion}, event.newVersion=${e2.newVersion}, db.version=${t2.version}`);
+        this.B.q(t2, r.transaction, e2.oldVersion, this.version).next((() => {
+          __PRIVATE_logDebug(U, "Database upgrade to version " + this.version + " complete");
+        }));
+      };
+    })), this.db.addEventListener("close", ((e2) => {
+      const t = e2.target;
+      this.L = t.version;
+    }), {
+      passive: true
+    })), this.db.addEventListener("versionchange", ((e2) => {
+      var t;
+      null === e2.newVersion && (__PRIVATE_logWarn('Received "versionchange" event with newVersion===null; notifying the registered DatabaseDeletedListener, if any'), null === (t = this.databaseDeletedListener) || void 0 === t || t.call(this));
+    }), {
+      passive: true
+    }), this.db;
+  }
+  setDatabaseDeletedListener(e) {
+    if (this.databaseDeletedListener) throw new Error("setDatabaseDeletedListener() may only be called once, and it has already been called");
+    this.databaseDeletedListener = e;
+  }
+  async runTransaction(e, t, n, r) {
+    const i = "readonly" === t;
+    let s = 0;
+    for (; ; ) {
+      ++s;
+      try {
+        this.db = await this.k(e);
+        const t2 = __PRIVATE_SimpleDbTransaction.open(this.db, e, i ? "readonly" : "readwrite", n), s2 = r(t2).next(((e2) => (t2.v(), e2))).catch(((e2) => (
+          // Abort the transaction if there was an error.
+          (t2.abort(e2), PersistencePromise.reject(e2))
+        ))).toPromise();
+        return s2.catch((() => {
+        })), // Wait for the transaction to complete (i.e. IndexedDb's onsuccess event to
+        // fire), but still return the original transactionFnResult back to the
+        // caller.
+        await t2.D, s2;
+      } catch (e2) {
+        const t2 = e2, n2 = "FirebaseError" !== t2.name && s < 3;
+        if (__PRIVATE_logDebug(U, "Transaction failed with error:", t2.message, "Retrying:", n2), this.close(), !n2) return Promise.reject(t2);
+      }
+    }
+  }
+  close() {
+    this.db && this.db.close(), this.db = void 0;
+  }
+}
 function __PRIVATE_getAndroidVersion(e) {
   const t = e.match(/Android ([\d.]+)/i), n = t ? t[1].split(".").slice(0, 2).join(".") : "-1";
   return Number(n);
 }
+class __PRIVATE_IterationController {
+  constructor(e) {
+    this.$ = e, this.U = false, this.K = null;
+  }
+  get isDone() {
+    return this.U;
+  }
+  get W() {
+    return this.K;
+  }
+  set cursor(e) {
+    this.$ = e;
+  }
+  /**
+   * This function can be called to stop iteration at any point.
+   */
+  done() {
+    this.U = true;
+  }
+  /**
+   * This function can be called to skip to that next key, which could be
+   * an index or a primary key.
+   */
+  G(e) {
+    this.K = e;
+  }
+  /**
+   * Delete the current cursor value from the object store.
+   *
+   * NOTE: You CANNOT do this with a keysOnly query.
+   */
+  delete() {
+    return __PRIVATE_wrapRequest(this.$.delete());
+  }
+}
+class __PRIVATE_IndexedDbTransactionError extends FirestoreError {
+  constructor(e, t) {
+    super(N.UNAVAILABLE, `IndexedDB transaction '${e}' failed: ${t}`), this.name = "IndexedDbTransactionError";
+  }
+}
 function __PRIVATE_isIndexedDbTransactionError(e) {
   return "IndexedDbTransactionError" === e.name;
+}
+class __PRIVATE_SimpleDbStore {
+  constructor(e) {
+    this.store = e;
+  }
+  put(e, t) {
+    let n;
+    return void 0 !== t ? (__PRIVATE_logDebug(U, "PUT", this.store.name, e, t), n = this.store.put(t, e)) : (__PRIVATE_logDebug(U, "PUT", this.store.name, "<auto-key>", e), n = this.store.put(e)), __PRIVATE_wrapRequest(n);
+  }
+  /**
+   * Adds a new value into an Object Store and returns the new key. Similar to
+   * IndexedDb's `add()`, this method will fail on primary key collisions.
+   *
+   * @param value - The object to write.
+   * @returns The key of the value to add.
+   */
+  add(e) {
+    __PRIVATE_logDebug(U, "ADD", this.store.name, e, e);
+    return __PRIVATE_wrapRequest(this.store.add(e));
+  }
+  /**
+   * Gets the object with the specified key from the specified store, or null
+   * if no object exists with the specified key.
+   *
+   * @key The key of the object to get.
+   * @returns The object with the specified key or null if no object exists.
+   */
+  get(e) {
+    return __PRIVATE_wrapRequest(this.store.get(e)).next(((t) => (
+      // Normalize nonexistence to null.
+      (void 0 === t && (t = null), __PRIVATE_logDebug(U, "GET", this.store.name, e, t), t)
+    )));
+  }
+  delete(e) {
+    __PRIVATE_logDebug(U, "DELETE", this.store.name, e);
+    return __PRIVATE_wrapRequest(this.store.delete(e));
+  }
+  /**
+   * If we ever need more of the count variants, we can add overloads. For now,
+   * all we need is to count everything in a store.
+   *
+   * Returns the number of rows in the store.
+   */
+  count() {
+    __PRIVATE_logDebug(U, "COUNT", this.store.name);
+    return __PRIVATE_wrapRequest(this.store.count());
+  }
+  j(e, t) {
+    const n = this.options(e, t), r = n.index ? this.store.index(n.index) : this.store;
+    if ("function" == typeof r.getAll) {
+      const e2 = r.getAll(n.range);
+      return new PersistencePromise(((t2, n2) => {
+        e2.onerror = (e3) => {
+          n2(e3.target.error);
+        }, e2.onsuccess = (e3) => {
+          t2(e3.target.result);
+        };
+      }));
+    }
+    {
+      const e2 = this.cursor(n), t2 = [];
+      return this.J(e2, ((e3, n2) => {
+        t2.push(n2);
+      })).next((() => t2));
+    }
+  }
+  /**
+   * Loads the first `count` elements from the provided index range. Loads all
+   * elements if no limit is provided.
+   */
+  H(e, t) {
+    const n = this.store.getAll(e, null === t ? void 0 : t);
+    return new PersistencePromise(((e2, t2) => {
+      n.onerror = (e3) => {
+        t2(e3.target.error);
+      }, n.onsuccess = (t3) => {
+        e2(t3.target.result);
+      };
+    }));
+  }
+  Y(e, t) {
+    __PRIVATE_logDebug(U, "DELETE ALL", this.store.name);
+    const n = this.options(e, t);
+    n.Z = false;
+    const r = this.cursor(n);
+    return this.J(r, ((e2, t2, n2) => n2.delete()));
+  }
+  X(e, t) {
+    let n;
+    t ? n = e : (n = {}, t = e);
+    const r = this.cursor(n);
+    return this.J(r, t);
+  }
+  /**
+   * Iterates over a store, but waits for the given callback to complete for
+   * each entry before iterating the next entry. This allows the callback to do
+   * asynchronous work to determine if this iteration should continue.
+   *
+   * The provided callback should return `true` to continue iteration, and
+   * `false` otherwise.
+   */
+  ee(e) {
+    const t = this.cursor({});
+    return new PersistencePromise(((n, r) => {
+      t.onerror = (e2) => {
+        const t2 = __PRIVATE_checkForAndReportiOSError(e2.target.error);
+        r(t2);
+      }, t.onsuccess = (t2) => {
+        const r2 = t2.target.result;
+        r2 ? e(r2.primaryKey, r2.value).next(((e2) => {
+          e2 ? r2.continue() : n();
+        })) : n();
+      };
+    }));
+  }
+  J(e, t) {
+    const n = [];
+    return new PersistencePromise(((r, i) => {
+      e.onerror = (e2) => {
+        i(e2.target.error);
+      }, e.onsuccess = (e2) => {
+        const i2 = e2.target.result;
+        if (!i2) return void r();
+        const s = new __PRIVATE_IterationController(i2), o = t(i2.primaryKey, i2.value, s);
+        if (o instanceof PersistencePromise) {
+          const e3 = o.catch(((e4) => (s.done(), PersistencePromise.reject(e4))));
+          n.push(e3);
+        }
+        s.isDone ? r() : null === s.W ? i2.continue() : i2.continue(s.W);
+      };
+    })).next((() => PersistencePromise.waitFor(n)));
+  }
+  options(e, t) {
+    let n;
+    return void 0 !== e && ("string" == typeof e ? n = e : t = e), {
+      index: n,
+      range: t
+    };
+  }
+  cursor(e) {
+    let t = "next";
+    if (e.reverse && (t = "prev"), e.index) {
+      const n = this.store.index(e.index);
+      return e.Z ? n.openKeyCursor(e.range, t) : n.openCursor(e.range, t);
+    }
+    return this.store.openCursor(e.range, t);
+  }
+}
+function __PRIVATE_wrapRequest(e) {
+  return new PersistencePromise(((t, n) => {
+    e.onsuccess = (e2) => {
+      const n2 = e2.target.result;
+      t(n2);
+    }, e.onerror = (e2) => {
+      const t2 = __PRIVATE_checkForAndReportiOSError(e2.target.error);
+      n(t2);
+    };
+  }));
+}
+let K = false;
+function __PRIVATE_checkForAndReportiOSError(e) {
+  const t = __PRIVATE_SimpleDb.M(getUA());
+  if (t >= 12.2 && t < 13) {
+    const t2 = "An internal error was encountered in the Indexed Database server";
+    if (e.message.indexOf(t2) >= 0) {
+      const e2 = new FirestoreError("internal", `IOS_INDEXEDDB_BUG1: IndexedDb has thrown '${t2}'. This is likely due to an unavoidable bug in iOS. See https://stackoverflow.com/q/56496296/110915 for details and a potential workaround.`);
+      return K || (K = true, // Throw a global exception outside of this promise chain, for the user to
+      // potentially catch.
+      setTimeout((() => {
+        throw e2;
+      }), 0)), e2;
+    }
+  }
+  return e;
+}
+const W = "IndexBackfiller";
+class __PRIVATE_IndexBackfillerScheduler {
+  constructor(e, t) {
+    this.asyncQueue = e, this.te = t, this.task = null;
+  }
+  start() {
+    this.ne(15e3);
+  }
+  stop() {
+    this.task && (this.task.cancel(), this.task = null);
+  }
+  get started() {
+    return null !== this.task;
+  }
+  ne(e) {
+    __PRIVATE_logDebug(W, `Scheduled in ${e}ms`), this.task = this.asyncQueue.enqueueAfterDelay("index_backfill", e, (async () => {
+      this.task = null;
+      try {
+        const e2 = await this.te.re();
+        __PRIVATE_logDebug(W, `Documents written: ${e2}`);
+      } catch (e2) {
+        __PRIVATE_isIndexedDbTransactionError(e2) ? __PRIVATE_logDebug(W, "Ignoring IndexedDB error during index backfill: ", e2) : await __PRIVATE_ignoreIfPrimaryLeaseLoss(e2);
+      }
+      await this.ne(6e4);
+    }));
+  }
+}
+class __PRIVATE_IndexBackfiller {
+  constructor(e, t) {
+    this.localStore = e, this.persistence = t;
+  }
+  async re(e = 50) {
+    return this.persistence.runTransaction("Backfill Indexes", "readwrite-primary", ((t) => this.ie(t, e)));
+  }
+  /** Writes index entries until the cap is reached. Returns the number of documents processed. */
+  ie(e, t) {
+    const n = /* @__PURE__ */ new Set();
+    let r = t, i = true;
+    return PersistencePromise.doWhile((() => true === i && r > 0), (() => this.localStore.indexManager.getNextCollectionGroupToUpdate(e).next(((t2) => {
+      if (null !== t2 && !n.has(t2)) return __PRIVATE_logDebug(W, `Processing collection: ${t2}`), this.se(e, t2, r).next(((e2) => {
+        r -= e2, n.add(t2);
+      }));
+      i = false;
+    })))).next((() => t - r));
+  }
+  /**
+   * Writes entries for the provided collection group. Returns the number of documents processed.
+   */
+  se(e, t, n) {
+    return this.localStore.indexManager.getMinOffsetFromCollectionGroup(e, t).next(((r) => this.localStore.localDocuments.getNextDocuments(e, t, r, n).next(((n2) => {
+      const i = n2.changes;
+      return this.localStore.indexManager.updateIndexEntries(e, i).next((() => this.oe(r, n2))).next(((n3) => (__PRIVATE_logDebug(W, `Updating offset: ${n3}`), this.localStore.indexManager.updateCollectionGroup(e, t, n3)))).next((() => i.size));
+    }))));
+  }
+  /** Returns the next offset based on the provided documents. */
+  oe(e, t) {
+    let n = e;
+    return t.changes.forEach(((e2, t2) => {
+      const r = __PRIVATE_newIndexOffsetFromDocument(t2);
+      __PRIVATE_indexOffsetComparator(r, n) > 0 && (n = r);
+    })), new IndexOffset(n.readTime, n.documentKey, Math.max(t.batchId, e.largestBatchId));
+  }
 }
 /**
  * @license
@@ -28371,6 +28935,110 @@ function __PRIVATE_encodeSegment(e, t) {
 }
 function __PRIVATE_encodeSeparator(e) {
   return e + z + "";
+}
+function __PRIVATE_decodeResourcePath(e) {
+  const t = e.length;
+  if (__PRIVATE_hardAssert(t >= 2, 64408, {
+    path: e
+  }), 2 === t) return __PRIVATE_hardAssert(e.charAt(0) === z && "" === e.charAt(1), 56145, {
+    path: e
+  }), ResourcePath.emptyPath();
+  const __PRIVATE_lastReasonableEscapeIndex = t - 2, n = [];
+  let r = "";
+  for (let i = 0; i < t; ) {
+    const t2 = e.indexOf(z, i);
+    (t2 < 0 || t2 > __PRIVATE_lastReasonableEscapeIndex) && fail(50515, {
+      path: e
+    });
+    switch (e.charAt(t2 + 1)) {
+      case "":
+        const s = e.substring(i, t2);
+        let o;
+        0 === r.length ? (
+          // Avoid copying for the common case of a segment that excludes \0
+          // and \001
+          o = s
+        ) : (r += s, o = r, r = ""), n.push(o);
+        break;
+      case "":
+        r += e.substring(i, t2), r += "\0";
+        break;
+      case "":
+        r += e.substring(i, t2 + 1);
+        break;
+      default:
+        fail(61167, {
+          path: e
+        });
+    }
+    i = t2 + 2;
+  }
+  return new ResourcePath(n);
+}
+/**
+ * @license
+ * Copyright 2022 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+const j = "remoteDocuments", J = "owner", H = "owner", Y = "mutationQueues", Z = "userId", X = "mutations", ee = "batchId", te = "userMutationsIndex", ne = ["userId", "batchId"];
+/**
+ * @license
+ * Copyright 2022 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+function __PRIVATE_newDbDocumentMutationPrefixForPath(e, t) {
+  return [e, __PRIVATE_encodeResourcePath(t)];
+}
+function __PRIVATE_newDbDocumentMutationKey(e, t, n) {
+  return [e, __PRIVATE_encodeResourcePath(t), n];
+}
+const re = {}, ie = "documentMutations", se = "remoteDocumentsV14", oe = ["prefixPath", "collectionGroup", "readTime", "documentId"], _e = "documentKeyIndex", ae = ["prefixPath", "collectionGroup", "documentId"], ue = "collectionGroupIndex", ce = ["collectionGroup", "readTime", "prefixPath", "documentId"], le = "remoteDocumentGlobal", he = "remoteDocumentGlobalKey", Pe = "targets", Te = "queryTargetsIndex", Ie = ["canonicalId", "targetId"], de = "targetDocuments", Ee = ["targetId", "path"], Ae = "documentTargetsIndex", Re = ["path", "targetId"], Ve = "targetGlobalKey", me = "targetGlobal", fe = "collectionParents", ge = ["collectionId", "parent"], pe = "clientMetadata", ye = "clientId", we = "bundles", Se = "bundleId", be = "namedQueries", De = "name", ve = "indexConfiguration", Ce = "indexId", Fe = "collectionGroupIndex", Me = "collectionGroup", xe = "indexState", Oe = ["indexId", "uid"], Ne = "sequenceNumberIndex", Be = ["uid", "sequenceNumber"], Le = "indexEntries", ke = ["indexId", "uid", "arrayValue", "directionalValue", "orderedDocumentKey", "documentKey"], qe = "documentKeyIndex", Qe = ["indexId", "uid", "orderedDocumentKey"], $e = "documentOverlays", Ue = ["userId", "collectionPath", "documentId"], Ke = "collectionPathOverlayIndex", We = ["userId", "collectionPath", "largestBatchId"], Ge = "collectionGroupOverlayIndex", ze = ["userId", "collectionGroup", "largestBatchId"], je = "globals", Je = "name", He = [...[...[...[...[Y, X, ie, j, Pe, J, me, de], pe], le], fe], we, be], Ye = [...He, $e], Ze = [Y, X, ie, se, Pe, J, me, de, pe, le, fe, we, be, $e], Xe = Ze, et = [...Xe, ve, xe, Le], tt = et, nt = [...et, je], rt = nt;
+/**
+ * @license
+ * Copyright 2020 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+class __PRIVATE_IndexedDbTransaction extends PersistenceTransaction {
+  constructor(e, t) {
+    super(), this.ce = e, this.currentSequenceNumber = t;
+  }
+}
+function __PRIVATE_getStore(e, t) {
+  const n = __PRIVATE_debugCast(e);
+  return __PRIVATE_SimpleDb.N(n.ce, t);
 }
 /**
  * @license
@@ -28830,6 +29498,9 @@ class SortedSetIterator {
     return this.iter.hasNext();
   }
 }
+function __PRIVATE_advanceIterator(e) {
+  return e.hasNext() ? e.getNext() : void 0;
+}
 /**
  * @license
  * Copyright 2020 Google LLC
@@ -29106,8 +29777,16 @@ class DatabaseId {
  * limitations under the License.
  */
 const ct = "__type__", lt = "__max__", ht = {
-  mapValue: {}
-}, Pt = "__vector__", Tt = "value";
+  mapValue: {
+    fields: {
+      __type__: {
+        stringValue: lt
+      }
+    }
+  }
+}, Pt = "__vector__", Tt = "value", It = {
+  nullValue: "NULL_VALUE"
+};
 function __PRIVATE_typeOrder(e) {
   return "nullValue" in e ? 0 : "booleanValue" in e ? 1 : "integerValue" in e || "doubleValue" in e ? 2 : "timestampValue" in e ? 3 : "stringValue" in e ? 5 : "bytesValue" in e ? 6 : "referenceValue" in e ? 7 : "geoPointValue" in e ? 8 : "arrayValue" in e ? 9 : "mapValue" in e ? __PRIVATE_isServerTimestamp(e) ? 4 : __PRIVATE_isMaxValue(e) ? 9007199254740991 : __PRIVATE_isVectorValue(e) ? 10 : 11 : fail(28295, {
     value: e
@@ -29374,6 +30053,78 @@ function __PRIVATE_deepClone(e) {
 }
 function __PRIVATE_isMaxValue(e) {
   return (((e.mapValue || {}).fields || {}).__type__ || {}).stringValue === lt;
+}
+const dt = {
+  mapValue: {
+    fields: {
+      [ct]: {
+        stringValue: Pt
+      },
+      [Tt]: {
+        arrayValue: {}
+      }
+    }
+  }
+};
+function __PRIVATE_valuesGetLowerBound(e) {
+  return "nullValue" in e ? It : "booleanValue" in e ? {
+    booleanValue: false
+  } : "integerValue" in e || "doubleValue" in e ? {
+    doubleValue: NaN
+  } : "timestampValue" in e ? {
+    timestampValue: {
+      seconds: Number.MIN_SAFE_INTEGER
+    }
+  } : "stringValue" in e ? {
+    stringValue: ""
+  } : "bytesValue" in e ? {
+    bytesValue: ""
+  } : "referenceValue" in e ? __PRIVATE_refValue(DatabaseId.empty(), DocumentKey.empty()) : "geoPointValue" in e ? {
+    geoPointValue: {
+      latitude: -90,
+      longitude: -180
+    }
+  } : "arrayValue" in e ? {
+    arrayValue: {}
+  } : "mapValue" in e ? __PRIVATE_isVectorValue(e) ? dt : {
+    mapValue: {}
+  } : fail(35942, {
+    value: e
+  });
+}
+function __PRIVATE_valuesGetUpperBound(e) {
+  return "nullValue" in e ? {
+    booleanValue: false
+  } : "booleanValue" in e ? {
+    doubleValue: NaN
+  } : "integerValue" in e || "doubleValue" in e ? {
+    timestampValue: {
+      seconds: Number.MIN_SAFE_INTEGER
+    }
+  } : "timestampValue" in e ? {
+    stringValue: ""
+  } : "stringValue" in e ? {
+    bytesValue: ""
+  } : "bytesValue" in e ? __PRIVATE_refValue(DatabaseId.empty(), DocumentKey.empty()) : "referenceValue" in e ? {
+    geoPointValue: {
+      latitude: -90,
+      longitude: -180
+    }
+  } : "geoPointValue" in e ? {
+    arrayValue: {}
+  } : "arrayValue" in e ? dt : "mapValue" in e ? __PRIVATE_isVectorValue(e) ? {
+    mapValue: {}
+  } : ht : fail(61959, {
+    value: e
+  });
+}
+function __PRIVATE_lowerBoundCompare(e, t) {
+  const n = __PRIVATE_valueCompare(e.value, t.value);
+  return 0 !== n ? n : e.inclusive && !t.inclusive ? -1 : !e.inclusive && t.inclusive ? 1 : 0;
+}
+function __PRIVATE_upperBoundCompare(e, t) {
+  const n = __PRIVATE_valueCompare(e.value, t.value);
+  return 0 !== n ? n : e.inclusive && !t.inclusive ? 1 : !e.inclusive && t.inclusive ? -1 : 0;
 }
 /**
  * @license
@@ -29817,6 +30568,9 @@ class CompositeFilter extends Filter {
 function __PRIVATE_compositeFilterIsConjunction(e) {
   return "and" === e.op;
 }
+function __PRIVATE_compositeFilterIsDisjunction(e) {
+  return "or" === e.op;
+}
 function __PRIVATE_compositeFilterIsFlatConjunction(e) {
   return __PRIVATE_compositeFilterIsFlat(e) && __PRIVATE_compositeFilterIsConjunction(e);
 }
@@ -29843,6 +30597,10 @@ function __PRIVATE_filterEquals(e, t) {
     }
     return false;
   })(e, t) : void fail(19439);
+}
+function __PRIVATE_compositeFilterWithAddedFilters(e, t) {
+  const n = e.filters.concat(t);
+  return CompositeFilter.create(n, e.op);
 }
 function __PRIVATE_stringifyFilter(e) {
   return e instanceof FieldFilter ? (function __PRIVATE_stringifyFieldFilter(e2) {
@@ -29963,6 +30721,103 @@ function __PRIVATE_targetEquals(e, t) {
 }
 function __PRIVATE_targetIsDocumentTarget(e) {
   return DocumentKey.isDocumentKey(e.path) && null === e.collectionGroup && 0 === e.filters.length;
+}
+function __PRIVATE_targetGetFieldFiltersForPath(e, t) {
+  return e.filters.filter(((e2) => e2 instanceof FieldFilter && e2.field.isEqual(t)));
+}
+function __PRIVATE_targetGetAscendingBound(e, t, n) {
+  let r = It, i = true;
+  for (const n2 of __PRIVATE_targetGetFieldFiltersForPath(e, t)) {
+    let e2 = It, t2 = true;
+    switch (n2.op) {
+      case "<":
+      case "<=":
+        e2 = __PRIVATE_valuesGetLowerBound(n2.value);
+        break;
+      case "==":
+      case "in":
+      case ">=":
+        e2 = n2.value;
+        break;
+      case ">":
+        e2 = n2.value, t2 = false;
+        break;
+      case "!=":
+      case "not-in":
+        e2 = It;
+    }
+    __PRIVATE_lowerBoundCompare({
+      value: r,
+      inclusive: i
+    }, {
+      value: e2,
+      inclusive: t2
+    }) < 0 && (r = e2, i = t2);
+  }
+  if (null !== n) for (let s = 0; s < e.orderBy.length; ++s) {
+    if (e.orderBy[s].field.isEqual(t)) {
+      const e2 = n.position[s];
+      __PRIVATE_lowerBoundCompare({
+        value: r,
+        inclusive: i
+      }, {
+        value: e2,
+        inclusive: n.inclusive
+      }) < 0 && (r = e2, i = n.inclusive);
+      break;
+    }
+  }
+  return {
+    value: r,
+    inclusive: i
+  };
+}
+function __PRIVATE_targetGetDescendingBound(e, t, n) {
+  let r = ht, i = true;
+  for (const n2 of __PRIVATE_targetGetFieldFiltersForPath(e, t)) {
+    let e2 = ht, t2 = true;
+    switch (n2.op) {
+      case ">=":
+      case ">":
+        e2 = __PRIVATE_valuesGetUpperBound(n2.value), t2 = false;
+        break;
+      case "==":
+      case "in":
+      case "<=":
+        e2 = n2.value;
+        break;
+      case "<":
+        e2 = n2.value, t2 = false;
+        break;
+      case "!=":
+      case "not-in":
+        e2 = ht;
+    }
+    __PRIVATE_upperBoundCompare({
+      value: r,
+      inclusive: i
+    }, {
+      value: e2,
+      inclusive: t2
+    }) > 0 && (r = e2, i = t2);
+  }
+  if (null !== n) for (let s = 0; s < e.orderBy.length; ++s) {
+    if (e.orderBy[s].field.isEqual(t)) {
+      const e2 = n.position[s];
+      __PRIVATE_upperBoundCompare({
+        value: r,
+        inclusive: i
+      }, {
+        value: e2,
+        inclusive: n.inclusive
+      }) > 0 && (r = e2, i = n.inclusive);
+      break;
+    }
+  }
+  return {
+    value: r,
+    inclusive: i
+  };
 }
 /**
  * @license
@@ -31448,6 +32303,14 @@ function __PRIVATE_toMutationDocument(e, t, n) {
     fields: n.value.mapValue.fields
   };
 }
+function __PRIVATE_fromDocument(e, t, n) {
+  const r = fromName(e, t.name), i = __PRIVATE_fromVersion(t.updateTime), s = t.createTime ? __PRIVATE_fromVersion(t.createTime) : SnapshotVersion.min(), o = new ObjectValue({
+    mapValue: {
+      fields: t.fields
+    }
+  }), _ = MutableDocument.newFoundDocument(r, i, s, o);
+  return n && _.setHasCommittedMutations(), n ? _.setHasCommittedMutations() : _;
+}
 function __PRIVATE_fromWatchChange(e, t) {
   let n;
   if ("targetChange" in t) {
@@ -31555,6 +32418,54 @@ function toMutation(e, t) {
       exists: t2.exists
     } : fail(27497);
   })(e, t.precondition)), n;
+}
+function __PRIVATE_fromMutation(e, t) {
+  const n = t.currentDocument ? (function __PRIVATE_fromPrecondition(e2) {
+    return void 0 !== e2.updateTime ? Precondition.updateTime(__PRIVATE_fromVersion(e2.updateTime)) : void 0 !== e2.exists ? Precondition.exists(e2.exists) : Precondition.none();
+  })(t.currentDocument) : Precondition.none(), r = t.updateTransforms ? t.updateTransforms.map(((t2) => (function __PRIVATE_fromFieldTransform(e2, t3) {
+    let n2 = null;
+    if ("setToServerValue" in t3) __PRIVATE_hardAssert("REQUEST_TIME" === t3.setToServerValue, 16630, {
+      proto: t3
+    }), n2 = new __PRIVATE_ServerTimestampTransform();
+    else if ("appendMissingElements" in t3) {
+      const e3 = t3.appendMissingElements.values || [];
+      n2 = new __PRIVATE_ArrayUnionTransformOperation(e3);
+    } else if ("removeAllFromArray" in t3) {
+      const e3 = t3.removeAllFromArray.values || [];
+      n2 = new __PRIVATE_ArrayRemoveTransformOperation(e3);
+    } else "increment" in t3 ? n2 = new __PRIVATE_NumericIncrementTransformOperation(e2, t3.increment) : fail(16584, {
+      proto: t3
+    });
+    const r2 = FieldPath$1.fromServerFormat(t3.fieldPath);
+    return new FieldTransform(r2, n2);
+  })(e, t2))) : [];
+  if (t.update) {
+    t.update.name;
+    const i = fromName(e, t.update.name), s = new ObjectValue({
+      mapValue: {
+        fields: t.update.fields
+      }
+    });
+    if (t.updateMask) {
+      const e2 = (function __PRIVATE_fromDocumentMask(e3) {
+        const t2 = e3.fieldPaths || [];
+        return new FieldMask(t2.map(((e4) => FieldPath$1.fromServerFormat(e4))));
+      })(t.updateMask);
+      return new __PRIVATE_PatchMutation(i, s, e2, n, r);
+    }
+    return new __PRIVATE_SetMutation(i, s, n, r);
+  }
+  if (t.delete) {
+    const r2 = fromName(e, t.delete);
+    return new __PRIVATE_DeleteMutation(r2, n);
+  }
+  if (t.verify) {
+    const r2 = fromName(e, t.verify);
+    return new __PRIVATE_VerifyMutation(r2, n);
+  }
+  return fail(1463, {
+    proto: t
+  });
 }
 function __PRIVATE_fromWriteResults(e, t) {
   return e && e.length > 0 ? (__PRIVATE_hardAssert(void 0 !== t, 14353), e.map(((e2) => (function __PRIVATE_fromWriteResult(e3, t2) {
@@ -31915,6 +32826,114 @@ class __PRIVATE_LocalSerializer {
     this.gt = e;
   }
 }
+function __PRIVATE_fromDbRemoteDocument(e, t) {
+  let n;
+  if (t.document) n = __PRIVATE_fromDocument(e.gt, t.document, !!t.hasCommittedMutations);
+  else if (t.noDocument) {
+    const e2 = DocumentKey.fromSegments(t.noDocument.path), r = __PRIVATE_fromDbTimestamp(t.noDocument.readTime);
+    n = MutableDocument.newNoDocument(e2, r), t.hasCommittedMutations && n.setHasCommittedMutations();
+  } else {
+    if (!t.unknownDocument) return fail(56709);
+    {
+      const e2 = DocumentKey.fromSegments(t.unknownDocument.path), r = __PRIVATE_fromDbTimestamp(t.unknownDocument.version);
+      n = MutableDocument.newUnknownDocument(e2, r);
+    }
+  }
+  return t.readTime && n.setReadTime((function __PRIVATE_fromDbTimestampKey(e2) {
+    const t2 = new Timestamp(e2[0], e2[1]);
+    return SnapshotVersion.fromTimestamp(t2);
+  })(t.readTime)), n;
+}
+function __PRIVATE_toDbRemoteDocument(e, t) {
+  const n = t.key, r = {
+    prefixPath: n.getCollectionPath().popLast().toArray(),
+    collectionGroup: n.collectionGroup,
+    documentId: n.path.lastSegment(),
+    readTime: __PRIVATE_toDbTimestampKey(t.readTime),
+    hasCommittedMutations: t.hasCommittedMutations
+  };
+  if (t.isFoundDocument()) r.document = (function __PRIVATE_toDocument(e2, t2) {
+    return {
+      name: __PRIVATE_toName(e2, t2.key),
+      fields: t2.data.value.mapValue.fields,
+      updateTime: toTimestamp(e2, t2.version.toTimestamp()),
+      createTime: toTimestamp(e2, t2.createTime.toTimestamp())
+    };
+  })(e.gt, t);
+  else if (t.isNoDocument()) r.noDocument = {
+    path: n.path.toArray(),
+    readTime: __PRIVATE_toDbTimestamp(t.version)
+  };
+  else {
+    if (!t.isUnknownDocument()) return fail(57904, {
+      document: t
+    });
+    r.unknownDocument = {
+      path: n.path.toArray(),
+      version: __PRIVATE_toDbTimestamp(t.version)
+    };
+  }
+  return r;
+}
+function __PRIVATE_toDbTimestampKey(e) {
+  const t = e.toTimestamp();
+  return [t.seconds, t.nanoseconds];
+}
+function __PRIVATE_toDbTimestamp(e) {
+  const t = e.toTimestamp();
+  return {
+    seconds: t.seconds,
+    nanoseconds: t.nanoseconds
+  };
+}
+function __PRIVATE_fromDbTimestamp(e) {
+  const t = new Timestamp(e.seconds, e.nanoseconds);
+  return SnapshotVersion.fromTimestamp(t);
+}
+function __PRIVATE_fromDbMutationBatch(e, t) {
+  const n = (t.baseMutations || []).map(((t2) => __PRIVATE_fromMutation(e.gt, t2)));
+  for (let e2 = 0; e2 < t.mutations.length - 1; ++e2) {
+    const n2 = t.mutations[e2];
+    if (e2 + 1 < t.mutations.length && void 0 !== t.mutations[e2 + 1].transform) {
+      const r2 = t.mutations[e2 + 1];
+      n2.updateTransforms = r2.transform.fieldTransforms, t.mutations.splice(e2 + 1, 1), ++e2;
+    }
+  }
+  const r = t.mutations.map(((t2) => __PRIVATE_fromMutation(e.gt, t2))), i = Timestamp.fromMillis(t.localWriteTimeMs);
+  return new MutationBatch(t.batchId, i, n, r);
+}
+function __PRIVATE_fromDbTarget(e) {
+  const t = __PRIVATE_fromDbTimestamp(e.readTime), n = void 0 !== e.lastLimboFreeSnapshotVersion ? __PRIVATE_fromDbTimestamp(e.lastLimboFreeSnapshotVersion) : SnapshotVersion.min();
+  let r;
+  return r = /**
+  * A helper function for figuring out what kind of query has been stored.
+  */
+  (function __PRIVATE_isDocumentQuery(e2) {
+    return void 0 !== e2.documents;
+  })(e.query) ? (function __PRIVATE_fromDocumentsTarget(e2) {
+    const t2 = e2.documents.length;
+    return __PRIVATE_hardAssert(1 === t2, 1966, {
+      count: t2
+    }), __PRIVATE_queryToTarget(__PRIVATE_newQueryForPath(__PRIVATE_fromQueryPath(e2.documents[0])));
+  })(e.query) : (function __PRIVATE_fromQueryTarget(e2) {
+    return __PRIVATE_queryToTarget(__PRIVATE_convertQueryTargetToQuery(e2));
+  })(e.query), new TargetData(r, e.targetId, "TargetPurposeListen", e.lastListenSequenceNumber, t, n, ByteString.fromBase64String(e.resumeToken));
+}
+function __PRIVATE_toDbTarget(e, t) {
+  const n = __PRIVATE_toDbTimestamp(t.snapshotVersion), r = __PRIVATE_toDbTimestamp(t.lastLimboFreeSnapshotVersion);
+  let i;
+  i = __PRIVATE_targetIsDocumentTarget(t.target) ? __PRIVATE_toDocumentsTarget(e.gt, t.target) : __PRIVATE_toQueryTarget(e.gt, t.target).Vt;
+  const s = t.resumeToken.toBase64();
+  return {
+    targetId: t.targetId,
+    canonicalId: __PRIVATE_canonifyTarget(t.target),
+    readTime: n,
+    resumeToken: s,
+    lastListenSequenceNumber: t.sequenceNumber,
+    lastLimboFreeSnapshotVersion: r,
+    query: i
+  };
+}
 function __PRIVATE_fromBundledQuery(e) {
   const t = __PRIVATE_convertQueryTargetToQuery({
     parent: e.parent,
@@ -31926,6 +32945,837 @@ function __PRIVATE_fromBundledQuery(e) {
     "L"
     /* LimitType.Last */
   ) : t;
+}
+function __PRIVATE_fromDbDocumentOverlay(e, t) {
+  return new Overlay(t.largestBatchId, __PRIVATE_fromMutation(e.gt, t.overlayMutation));
+}
+function __PRIVATE_toDbDocumentOverlayKey(e, t) {
+  const n = t.path.lastSegment();
+  return [e, __PRIVATE_encodeResourcePath(t.path.popLast()), n];
+}
+function __PRIVATE_toDbIndexState(e, t, n, r) {
+  return {
+    indexId: e,
+    uid: t,
+    sequenceNumber: n,
+    readTime: __PRIVATE_toDbTimestamp(r.readTime),
+    documentKey: __PRIVATE_encodeResourcePath(r.documentKey.path),
+    largestBatchId: r.largestBatchId
+  };
+}
+/**
+ * @license
+ * Copyright 2020 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+class __PRIVATE_IndexedDbBundleCache {
+  getBundleMetadata(e, t) {
+    return __PRIVATE_bundlesStore(e).get(t).next(((e2) => {
+      if (e2) return (function __PRIVATE_fromDbBundle(e3) {
+        return {
+          id: e3.bundleId,
+          createTime: __PRIVATE_fromDbTimestamp(e3.createTime),
+          version: e3.version
+        };
+      })(e2);
+    }));
+  }
+  saveBundleMetadata(e, t) {
+    return __PRIVATE_bundlesStore(e).put((function __PRIVATE_toDbBundle(e2) {
+      return {
+        bundleId: e2.id,
+        createTime: __PRIVATE_toDbTimestamp(__PRIVATE_fromVersion(e2.createTime)),
+        version: e2.version
+      };
+    })(t));
+  }
+  getNamedQuery(e, t) {
+    return __PRIVATE_namedQueriesStore(e).get(t).next(((e2) => {
+      if (e2) return (function __PRIVATE_fromDbNamedQuery(e3) {
+        return {
+          name: e3.name,
+          query: __PRIVATE_fromBundledQuery(e3.bundledQuery),
+          readTime: __PRIVATE_fromDbTimestamp(e3.readTime)
+        };
+      })(e2);
+    }));
+  }
+  saveNamedQuery(e, t) {
+    return __PRIVATE_namedQueriesStore(e).put((function __PRIVATE_toDbNamedQuery(e2) {
+      return {
+        name: e2.name,
+        readTime: __PRIVATE_toDbTimestamp(__PRIVATE_fromVersion(e2.readTime)),
+        bundledQuery: e2.bundledQuery
+      };
+    })(t));
+  }
+}
+function __PRIVATE_bundlesStore(e) {
+  return __PRIVATE_getStore(e, we);
+}
+function __PRIVATE_namedQueriesStore(e) {
+  return __PRIVATE_getStore(e, be);
+}
+/**
+ * @license
+ * Copyright 2022 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+class __PRIVATE_IndexedDbDocumentOverlayCache {
+  /**
+   * @param serializer - The document serializer.
+   * @param userId - The userId for which we are accessing overlays.
+   */
+  constructor(e, t) {
+    this.serializer = e, this.userId = t;
+  }
+  static yt(e, t) {
+    const n = t.uid || "";
+    return new __PRIVATE_IndexedDbDocumentOverlayCache(e, n);
+  }
+  getOverlay(e, t) {
+    return __PRIVATE_documentOverlayStore(e).get(__PRIVATE_toDbDocumentOverlayKey(this.userId, t)).next(((e2) => e2 ? __PRIVATE_fromDbDocumentOverlay(this.serializer, e2) : null));
+  }
+  getOverlays(e, t) {
+    const n = __PRIVATE_newOverlayMap();
+    return PersistencePromise.forEach(t, ((t2) => this.getOverlay(e, t2).next(((e2) => {
+      null !== e2 && n.set(t2, e2);
+    })))).next((() => n));
+  }
+  saveOverlays(e, t, n) {
+    const r = [];
+    return n.forEach(((n2, i) => {
+      const s = new Overlay(t, i);
+      r.push(this.wt(e, s));
+    })), PersistencePromise.waitFor(r);
+  }
+  removeOverlaysForBatchId(e, t, n) {
+    const r = /* @__PURE__ */ new Set();
+    t.forEach(((e2) => r.add(__PRIVATE_encodeResourcePath(e2.getCollectionPath()))));
+    const i = [];
+    return r.forEach(((t2) => {
+      const r2 = IDBKeyRange.bound(
+        [this.userId, t2, n],
+        [this.userId, t2, n + 1],
+        /*lowerOpen=*/
+        false,
+        /*upperOpen=*/
+        true
+      );
+      i.push(__PRIVATE_documentOverlayStore(e).Y(Ke, r2));
+    })), PersistencePromise.waitFor(i);
+  }
+  getOverlaysForCollection(e, t, n) {
+    const r = __PRIVATE_newOverlayMap(), i = __PRIVATE_encodeResourcePath(t), s = IDBKeyRange.bound(
+      [this.userId, i, n],
+      [this.userId, i, Number.POSITIVE_INFINITY],
+      /*lowerOpen=*/
+      true
+    );
+    return __PRIVATE_documentOverlayStore(e).j(Ke, s).next(((e2) => {
+      for (const t2 of e2) {
+        const e3 = __PRIVATE_fromDbDocumentOverlay(this.serializer, t2);
+        r.set(e3.getKey(), e3);
+      }
+      return r;
+    }));
+  }
+  getOverlaysForCollectionGroup(e, t, n, r) {
+    const i = __PRIVATE_newOverlayMap();
+    let s;
+    const o = IDBKeyRange.bound(
+      [this.userId, t, n],
+      [this.userId, t, Number.POSITIVE_INFINITY],
+      /*lowerOpen=*/
+      true
+    );
+    return __PRIVATE_documentOverlayStore(e).X({
+      index: Ge,
+      range: o
+    }, ((e2, t2, n2) => {
+      const o2 = __PRIVATE_fromDbDocumentOverlay(this.serializer, t2);
+      i.size() < r || o2.largestBatchId === s ? (i.set(o2.getKey(), o2), s = o2.largestBatchId) : n2.done();
+    })).next((() => i));
+  }
+  wt(e, t) {
+    return __PRIVATE_documentOverlayStore(e).put((function __PRIVATE_toDbDocumentOverlay(e2, t2, n) {
+      const [r, i, s] = __PRIVATE_toDbDocumentOverlayKey(t2, n.mutation.key);
+      return {
+        userId: t2,
+        collectionPath: i,
+        documentId: s,
+        collectionGroup: n.mutation.key.getCollectionGroup(),
+        largestBatchId: n.largestBatchId,
+        overlayMutation: toMutation(e2.gt, n.mutation)
+      };
+    })(this.serializer, this.userId, t));
+  }
+}
+function __PRIVATE_documentOverlayStore(e) {
+  return __PRIVATE_getStore(e, $e);
+}
+/**
+ * @license
+ * Copyright 2024 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+class __PRIVATE_IndexedDbGlobalsCache {
+  St(e) {
+    return __PRIVATE_getStore(e, je);
+  }
+  getSessionToken(e) {
+    return this.St(e).get("sessionToken").next(((e2) => {
+      const t = null == e2 ? void 0 : e2.value;
+      return t ? ByteString.fromUint8Array(t) : ByteString.EMPTY_BYTE_STRING;
+    }));
+  }
+  setSessionToken(e, t) {
+    return this.St(e).put({
+      name: "sessionToken",
+      value: t.toUint8Array()
+    });
+  }
+}
+/**
+ * @license
+ * Copyright 2021 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+class __PRIVATE_FirestoreIndexValueWriter {
+  constructor() {
+  }
+  // The write methods below short-circuit writing terminators for values
+  // containing a (terminating) truncated value.
+  // As an example, consider the resulting encoding for:
+  // ["bar", [2, "foo"]] -> (STRING, "bar", TERM, ARRAY, NUMBER, 2, STRING, "foo", TERM, TERM, TERM)
+  // ["bar", [2, truncated("foo")]] -> (STRING, "bar", TERM, ARRAY, NUMBER, 2, STRING, "foo", TRUNC)
+  // ["bar", truncated(["foo"])] -> (STRING, "bar", TERM, ARRAY. STRING, "foo", TERM, TRUNC)
+  /** Writes an index value.  */
+  bt(e, t) {
+    this.Dt(e, t), // Write separator to split index values
+    // (see go/firestore-storage-format#encodings).
+    t.vt();
+  }
+  Dt(e, t) {
+    if ("nullValue" in e) this.Ct(t, 5);
+    else if ("booleanValue" in e) this.Ct(t, 10), t.Ft(e.booleanValue ? 1 : 0);
+    else if ("integerValue" in e) this.Ct(t, 15), t.Ft(__PRIVATE_normalizeNumber(e.integerValue));
+    else if ("doubleValue" in e) {
+      const n = __PRIVATE_normalizeNumber(e.doubleValue);
+      isNaN(n) ? this.Ct(t, 13) : (this.Ct(t, 15), __PRIVATE_isNegativeZero(n) ? (
+        // -0.0, 0 and 0.0 are all considered the same
+        t.Ft(0)
+      ) : t.Ft(n));
+    } else if ("timestampValue" in e) {
+      let n = e.timestampValue;
+      this.Ct(t, 20), "string" == typeof n && (n = __PRIVATE_normalizeTimestamp(n)), t.Mt(`${n.seconds || ""}`), t.Ft(n.nanos || 0);
+    } else if ("stringValue" in e) this.xt(e.stringValue, t), this.Ot(t);
+    else if ("bytesValue" in e) this.Ct(t, 30), t.Nt(__PRIVATE_normalizeByteString(e.bytesValue)), this.Ot(t);
+    else if ("referenceValue" in e) this.Bt(e.referenceValue, t);
+    else if ("geoPointValue" in e) {
+      const n = e.geoPointValue;
+      this.Ct(t, 45), t.Ft(n.latitude || 0), t.Ft(n.longitude || 0);
+    } else "mapValue" in e ? __PRIVATE_isMaxValue(e) ? this.Ct(t, Number.MAX_SAFE_INTEGER) : __PRIVATE_isVectorValue(e) ? this.Lt(e.mapValue, t) : (this.kt(e.mapValue, t), this.Ot(t)) : "arrayValue" in e ? (this.qt(e.arrayValue, t), this.Ot(t)) : fail(19022, {
+      Qt: e
+    });
+  }
+  xt(e, t) {
+    this.Ct(t, 25), this.$t(e, t);
+  }
+  $t(e, t) {
+    t.Mt(e);
+  }
+  kt(e, t) {
+    const n = e.fields || {};
+    this.Ct(t, 55);
+    for (const e2 of Object.keys(n)) this.xt(e2, t), this.Dt(n[e2], t);
+  }
+  Lt(e, t) {
+    var n, r;
+    const i = e.fields || {};
+    this.Ct(t, 53);
+    const s = Tt, o = (null === (r = null === (n = i[s].arrayValue) || void 0 === n ? void 0 : n.values) || void 0 === r ? void 0 : r.length) || 0;
+    this.Ct(t, 15), t.Ft(__PRIVATE_normalizeNumber(o)), // Vectors then sort by position value
+    this.xt(s, t), this.Dt(i[s], t);
+  }
+  qt(e, t) {
+    const n = e.values || [];
+    this.Ct(t, 50);
+    for (const e2 of n) this.Dt(e2, t);
+  }
+  Bt(e, t) {
+    this.Ct(t, 37);
+    DocumentKey.fromName(e).path.forEach(((e2) => {
+      this.Ct(t, 60), this.$t(e2, t);
+    }));
+  }
+  Ct(e, t) {
+    e.Ft(t);
+  }
+  Ot(e) {
+    e.Ft(2);
+  }
+}
+__PRIVATE_FirestoreIndexValueWriter.Ut = new __PRIVATE_FirestoreIndexValueWriter();
+/**
+ * @license
+ * Copyright 2021 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law | agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES | CONDITIONS OF ANY KIND, either express | implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+const Dt = 255;
+function __PRIVATE_numberOfLeadingZerosInByte(e) {
+  if (0 === e) return 8;
+  let t = 0;
+  return e >> 4 || // Test if the first four bits are zero.
+  (t += 4, e <<= 4), e >> 6 || // Test if the first two (or next two) bits are zero.
+  (t += 2, e <<= 2), e >> 7 || // Test if the remaining bit is zero.
+  (t += 1), t;
+}
+function __PRIVATE_unsignedNumLength(e) {
+  const t = 64 - (function __PRIVATE_numberOfLeadingZeros(e2) {
+    let t2 = 0;
+    for (let n = 0; n < 8; ++n) {
+      const r = __PRIVATE_numberOfLeadingZerosInByte(255 & e2[n]);
+      if (t2 += r, 8 !== r) break;
+    }
+    return t2;
+  })(e);
+  return Math.ceil(t / 8);
+}
+class __PRIVATE_OrderedCodeWriter {
+  constructor() {
+    this.buffer = new Uint8Array(1024), this.position = 0;
+  }
+  Kt(e) {
+    const t = e[Symbol.iterator]();
+    let n = t.next();
+    for (; !n.done; ) this.Wt(n.value), n = t.next();
+    this.Gt();
+  }
+  zt(e) {
+    const t = e[Symbol.iterator]();
+    let n = t.next();
+    for (; !n.done; ) this.jt(n.value), n = t.next();
+    this.Jt();
+  }
+  /** Writes utf8 bytes into this byte sequence, ascending. */
+  Ht(e) {
+    for (const t of e) {
+      const e2 = t.charCodeAt(0);
+      if (e2 < 128) this.Wt(e2);
+      else if (e2 < 2048) this.Wt(960 | e2 >>> 6), this.Wt(128 | 63 & e2);
+      else if (t < "\uD800" || "\uDBFF" < t) this.Wt(480 | e2 >>> 12), this.Wt(128 | 63 & e2 >>> 6), this.Wt(128 | 63 & e2);
+      else {
+        const e3 = t.codePointAt(0);
+        this.Wt(240 | e3 >>> 18), this.Wt(128 | 63 & e3 >>> 12), this.Wt(128 | 63 & e3 >>> 6), this.Wt(128 | 63 & e3);
+      }
+    }
+    this.Gt();
+  }
+  /** Writes utf8 bytes into this byte sequence, descending */
+  Yt(e) {
+    for (const t of e) {
+      const e2 = t.charCodeAt(0);
+      if (e2 < 128) this.jt(e2);
+      else if (e2 < 2048) this.jt(960 | e2 >>> 6), this.jt(128 | 63 & e2);
+      else if (t < "\uD800" || "\uDBFF" < t) this.jt(480 | e2 >>> 12), this.jt(128 | 63 & e2 >>> 6), this.jt(128 | 63 & e2);
+      else {
+        const e3 = t.codePointAt(0);
+        this.jt(240 | e3 >>> 18), this.jt(128 | 63 & e3 >>> 12), this.jt(128 | 63 & e3 >>> 6), this.jt(128 | 63 & e3);
+      }
+    }
+    this.Jt();
+  }
+  Zt(e) {
+    const t = this.Xt(e), n = __PRIVATE_unsignedNumLength(t);
+    this.en(1 + n), this.buffer[this.position++] = 255 & n;
+    for (let e2 = t.length - n; e2 < t.length; ++e2) this.buffer[this.position++] = 255 & t[e2];
+  }
+  tn(e) {
+    const t = this.Xt(e), n = __PRIVATE_unsignedNumLength(t);
+    this.en(1 + n), this.buffer[this.position++] = ~(255 & n);
+    for (let e2 = t.length - n; e2 < t.length; ++e2) this.buffer[this.position++] = ~(255 & t[e2]);
+  }
+  /**
+   * Writes the "infinity" byte sequence that sorts after all other byte
+   * sequences written in ascending order.
+   */
+  nn() {
+    this.rn(Dt), this.rn(255);
+  }
+  /**
+   * Writes the "infinity" byte sequence that sorts before all other byte
+   * sequences written in descending order.
+   */
+  sn() {
+    this._n(Dt), this._n(255);
+  }
+  /**
+   * Resets the buffer such that it is the same as when it was newly
+   * constructed.
+   */
+  reset() {
+    this.position = 0;
+  }
+  seed(e) {
+    this.en(e.length), this.buffer.set(e, this.position), this.position += e.length;
+  }
+  /** Makes a copy of the encoded bytes in this buffer.  */
+  an() {
+    return this.buffer.slice(0, this.position);
+  }
+  /**
+   * Encodes `val` into an encoding so that the order matches the IEEE 754
+   * floating-point comparison results with the following exceptions:
+   *   -0.0 < 0.0
+   *   all non-NaN < NaN
+   *   NaN = NaN
+   */
+  Xt(e) {
+    const t = (
+      /** Converts a JavaScript number to a byte array (using big endian encoding). */
+      (function __PRIVATE_doubleToLongBits(e2) {
+        const t2 = new DataView(new ArrayBuffer(8));
+        return t2.setFloat64(
+          0,
+          e2,
+          /* littleEndian= */
+          false
+        ), new Uint8Array(t2.buffer);
+      })(e)
+    ), n = !!(128 & t[0]);
+    t[0] ^= n ? 255 : 128;
+    for (let e2 = 1; e2 < t.length; ++e2) t[e2] ^= n ? 255 : 0;
+    return t;
+  }
+  /** Writes a single byte ascending to the buffer. */
+  Wt(e) {
+    const t = 255 & e;
+    0 === t ? (this.rn(0), this.rn(255)) : t === Dt ? (this.rn(Dt), this.rn(0)) : this.rn(t);
+  }
+  /** Writes a single byte descending to the buffer.  */
+  jt(e) {
+    const t = 255 & e;
+    0 === t ? (this._n(0), this._n(255)) : t === Dt ? (this._n(Dt), this._n(0)) : this._n(e);
+  }
+  Gt() {
+    this.rn(0), this.rn(1);
+  }
+  Jt() {
+    this._n(0), this._n(1);
+  }
+  rn(e) {
+    this.en(1), this.buffer[this.position++] = e;
+  }
+  _n(e) {
+    this.en(1), this.buffer[this.position++] = ~e;
+  }
+  en(e) {
+    const t = e + this.position;
+    if (t <= this.buffer.length) return;
+    let n = 2 * this.buffer.length;
+    n < t && (n = t);
+    const r = new Uint8Array(n);
+    r.set(this.buffer), // copy old data
+    this.buffer = r;
+  }
+}
+class __PRIVATE_AscendingIndexByteEncoder {
+  constructor(e) {
+    this.un = e;
+  }
+  Nt(e) {
+    this.un.Kt(e);
+  }
+  Mt(e) {
+    this.un.Ht(e);
+  }
+  Ft(e) {
+    this.un.Zt(e);
+  }
+  vt() {
+    this.un.nn();
+  }
+}
+class __PRIVATE_DescendingIndexByteEncoder {
+  constructor(e) {
+    this.un = e;
+  }
+  Nt(e) {
+    this.un.zt(e);
+  }
+  Mt(e) {
+    this.un.Yt(e);
+  }
+  Ft(e) {
+    this.un.tn(e);
+  }
+  vt() {
+    this.un.sn();
+  }
+}
+class __PRIVATE_IndexByteEncoder {
+  constructor() {
+    this.un = new __PRIVATE_OrderedCodeWriter(), this.cn = new __PRIVATE_AscendingIndexByteEncoder(this.un), this.ln = new __PRIVATE_DescendingIndexByteEncoder(this.un);
+  }
+  seed(e) {
+    this.un.seed(e);
+  }
+  hn(e) {
+    return 0 === e ? this.cn : this.ln;
+  }
+  an() {
+    return this.un.an();
+  }
+  reset() {
+    this.un.reset();
+  }
+}
+/**
+ * @license
+ * Copyright 2022 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+class __PRIVATE_IndexEntry {
+  constructor(e, t, n, r) {
+    this.Pn = e, this.Tn = t, this.In = n, this.dn = r;
+  }
+  /**
+   * Returns an IndexEntry entry that sorts immediately after the current
+   * directional value.
+   */
+  En() {
+    const e = this.dn.length, t = 0 === e || 255 === this.dn[e - 1] ? e + 1 : e, n = new Uint8Array(t);
+    return n.set(this.dn, 0), t !== e ? n.set([0], this.dn.length) : ++n[n.length - 1], new __PRIVATE_IndexEntry(this.Pn, this.Tn, this.In, n);
+  }
+  // Create a representation of the Index Entry as a DbIndexEntry
+  An(e, t, n) {
+    return {
+      indexId: this.Pn,
+      uid: e,
+      arrayValue: __PRIVATE_encodeKeySafeBytes(this.In),
+      directionalValue: __PRIVATE_encodeKeySafeBytes(this.dn),
+      orderedDocumentKey: __PRIVATE_encodeKeySafeBytes(t),
+      documentKey: n.path.toArray()
+    };
+  }
+  // Create a representation of the Index Entry as a DbIndexEntryKey
+  Rn(e, t, n) {
+    const r = this.An(e, t, n);
+    return [r.indexId, r.uid, r.arrayValue, r.directionalValue, r.orderedDocumentKey, r.documentKey];
+  }
+}
+function __PRIVATE_indexEntryComparator(e, t) {
+  let n = e.Pn - t.Pn;
+  return 0 !== n ? n : (n = __PRIVATE_compareByteArrays(e.In, t.In), 0 !== n ? n : (n = __PRIVATE_compareByteArrays(e.dn, t.dn), 0 !== n ? n : DocumentKey.comparator(e.Tn, t.Tn)));
+}
+function __PRIVATE_compareByteArrays(e, t) {
+  for (let n = 0; n < e.length && n < t.length; ++n) {
+    const r = e[n] - t[n];
+    if (0 !== r) return r;
+  }
+  return e.length - t.length;
+}
+function __PRIVATE_encodeKeySafeBytes(e) {
+  return isSafariOrWebkit() ? (
+    /**
+    * Encodes a Uint8Array into a "sortable byte string".
+    * A "sortable byte string" sorts in the same order as the Uint8Array.
+    * This works because JS string comparison sorts strings based on code points.
+    */
+    (function __PRIVATE_encodeUint8ArrayToSortableString(e2) {
+      let t = "";
+      for (let n = 0; n < e2.length; n++) t += String.fromCharCode(e2[n]);
+      return t;
+    })(e)
+  ) : e;
+}
+function __PRIVATE_decodeKeySafeBytes(e) {
+  return "string" != typeof e ? e : (function __PRIVATE_decodeSortableStringToUint8Array(e2) {
+    const t = new Uint8Array(e2.length);
+    for (let n = 0; n < e2.length; n++) t[n] = e2.charCodeAt(n);
+    return t;
+  })(e);
+}
+class __PRIVATE_TargetIndexMatcher {
+  constructor(e) {
+    this.Vn = new SortedSet(((e2, t) => FieldPath$1.comparator(e2.field, t.field))), this.collectionId = null != e.collectionGroup ? e.collectionGroup : e.path.lastSegment(), this.mn = e.orderBy, this.fn = [];
+    for (const t of e.filters) {
+      const e2 = t;
+      e2.isInequality() ? this.Vn = this.Vn.add(e2) : this.fn.push(e2);
+    }
+  }
+  get gn() {
+    return this.Vn.size > 1;
+  }
+  /**
+   * Returns whether the index can be used to serve the TargetIndexMatcher's
+   * target.
+   *
+   * An index is considered capable of serving the target when:
+   * - The target uses all index segments for its filters and orderBy clauses.
+   *   The target can have additional filter and orderBy clauses, but not
+   *   fewer.
+   * - If an ArrayContains/ArrayContainsAnyfilter is used, the index must also
+   *   have a corresponding `CONTAINS` segment.
+   * - All directional index segments can be mapped to the target as a series of
+   *   equality filters, a single inequality filter and a series of orderBy
+   *   clauses.
+   * - The segments that represent the equality filters may appear out of order.
+   * - The optional segment for the inequality filter must appear after all
+   *   equality segments.
+   * - The segments that represent that orderBy clause of the target must appear
+   *   in order after all equality and inequality segments. Single orderBy
+   *   clauses cannot be skipped, but a continuous orderBy suffix may be
+   *   omitted.
+   */
+  pn(e) {
+    if (__PRIVATE_hardAssert(e.collectionGroup === this.collectionId, 49279), this.gn)
+      return false;
+    const t = __PRIVATE_fieldIndexGetArraySegment(e);
+    if (void 0 !== t && !this.yn(t)) return false;
+    const n = __PRIVATE_fieldIndexGetDirectionalSegments(e);
+    let r = /* @__PURE__ */ new Set(), i = 0, s = 0;
+    for (; i < n.length && this.yn(n[i]); ++i) r = r.add(n[i].fieldPath.canonicalString());
+    if (i === n.length) return true;
+    if (this.Vn.size > 0) {
+      const e2 = this.Vn.getIterator().getNext();
+      if (!r.has(e2.field.canonicalString())) {
+        const t2 = n[i];
+        if (!this.wn(e2, t2) || !this.Sn(this.mn[s++], t2)) return false;
+      }
+      ++i;
+    }
+    for (; i < n.length; ++i) {
+      const e2 = n[i];
+      if (s >= this.mn.length || !this.Sn(this.mn[s++], e2)) return false;
+    }
+    return true;
+  }
+  /**
+   * Returns a full matched field index for this target. Currently multiple
+   * inequality query is not supported so function returns null.
+   */
+  bn() {
+    if (this.gn) return null;
+    let e = new SortedSet(FieldPath$1.comparator);
+    const t = [];
+    for (const n of this.fn) {
+      if (n.field.isKeyField()) continue;
+      if ("array-contains" === n.op || "array-contains-any" === n.op) t.push(new IndexSegment(
+        n.field,
+        2
+        /* IndexKind.CONTAINS */
+      ));
+      else {
+        if (e.has(n.field)) continue;
+        e = e.add(n.field), t.push(new IndexSegment(
+          n.field,
+          0
+          /* IndexKind.ASCENDING */
+        ));
+      }
+    }
+    for (const n of this.mn)
+      n.field.isKeyField() || e.has(n.field) || (e = e.add(n.field), t.push(new IndexSegment(
+        n.field,
+        "asc" === n.dir ? 0 : 1
+        /* IndexKind.DESCENDING */
+      )));
+    return new FieldIndex(FieldIndex.UNKNOWN_ID, this.collectionId, t, IndexState.empty());
+  }
+  yn(e) {
+    for (const t of this.fn) if (this.wn(t, e)) return true;
+    return false;
+  }
+  wn(e, t) {
+    if (void 0 === e || !e.field.isEqual(t.fieldPath)) return false;
+    const n = "array-contains" === e.op || "array-contains-any" === e.op;
+    return 2 === t.kind === n;
+  }
+  Sn(e, t) {
+    return !!e.field.isEqual(t.fieldPath) && (0 === t.kind && "asc" === e.dir || 1 === t.kind && "desc" === e.dir);
+  }
+}
+/**
+ * @license
+ * Copyright 2022 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+function __PRIVATE_computeInExpansion(e) {
+  var t, n;
+  if (__PRIVATE_hardAssert(e instanceof FieldFilter || e instanceof CompositeFilter, 20012), e instanceof FieldFilter) {
+    if (e instanceof __PRIVATE_InFilter) {
+      const r2 = (null === (n = null === (t = e.value.arrayValue) || void 0 === t ? void 0 : t.values) || void 0 === n ? void 0 : n.map(((t2) => FieldFilter.create(e.field, "==", t2)))) || [];
+      return CompositeFilter.create(
+        r2,
+        "or"
+        /* CompositeOperator.OR */
+      );
+    }
+    return e;
+  }
+  const r = e.filters.map(((e2) => __PRIVATE_computeInExpansion(e2)));
+  return CompositeFilter.create(r, e.op);
+}
+function __PRIVATE_getDnfTerms(e) {
+  if (0 === e.getFilters().length) return [];
+  const t = __PRIVATE_computeDistributedNormalForm(__PRIVATE_computeInExpansion(e));
+  return __PRIVATE_hardAssert(__PRIVATE_isDisjunctiveNormalForm(t), 7391), __PRIVATE_isSingleFieldFilter(t) || __PRIVATE_isFlatConjunction(t) ? [t] : t.getFilters();
+}
+function __PRIVATE_isSingleFieldFilter(e) {
+  return e instanceof FieldFilter;
+}
+function __PRIVATE_isFlatConjunction(e) {
+  return e instanceof CompositeFilter && __PRIVATE_compositeFilterIsFlatConjunction(e);
+}
+function __PRIVATE_isDisjunctiveNormalForm(e) {
+  return __PRIVATE_isSingleFieldFilter(e) || __PRIVATE_isFlatConjunction(e) || /**
+  * Returns true if the given filter is the disjunction of one or more "flat conjunctions" and
+  * field filters. e.g. (a == 10) || (b==20 && c==30)
+  */
+  (function __PRIVATE_isDisjunctionOfFieldFiltersAndFlatConjunctions(e2) {
+    if (e2 instanceof CompositeFilter && __PRIVATE_compositeFilterIsDisjunction(e2)) {
+      for (const t of e2.getFilters()) if (!__PRIVATE_isSingleFieldFilter(t) && !__PRIVATE_isFlatConjunction(t)) return false;
+      return true;
+    }
+    return false;
+  })(e);
+}
+function __PRIVATE_computeDistributedNormalForm(e) {
+  if (__PRIVATE_hardAssert(e instanceof FieldFilter || e instanceof CompositeFilter, 34018), e instanceof FieldFilter) return e;
+  if (1 === e.filters.length) return __PRIVATE_computeDistributedNormalForm(e.filters[0]);
+  const t = e.filters.map(((e2) => __PRIVATE_computeDistributedNormalForm(e2)));
+  let n = CompositeFilter.create(t, e.op);
+  return n = __PRIVATE_applyAssociation(n), __PRIVATE_isDisjunctiveNormalForm(n) ? n : (__PRIVATE_hardAssert(n instanceof CompositeFilter, 64498), __PRIVATE_hardAssert(__PRIVATE_compositeFilterIsConjunction(n), 40251), __PRIVATE_hardAssert(n.filters.length > 1, 57927), n.filters.reduce(((e2, t2) => __PRIVATE_applyDistribution(e2, t2))));
+}
+function __PRIVATE_applyDistribution(e, t) {
+  let n;
+  return __PRIVATE_hardAssert(e instanceof FieldFilter || e instanceof CompositeFilter, 38388), __PRIVATE_hardAssert(t instanceof FieldFilter || t instanceof CompositeFilter, 25473), // FieldFilter FieldFilter
+  n = e instanceof FieldFilter ? t instanceof FieldFilter ? (function __PRIVATE_applyDistributionFieldFilters(e2, t2) {
+    return CompositeFilter.create(
+      [e2, t2],
+      "and"
+      /* CompositeOperator.AND */
+    );
+  })(e, t) : __PRIVATE_applyDistributionFieldAndCompositeFilters(e, t) : t instanceof FieldFilter ? __PRIVATE_applyDistributionFieldAndCompositeFilters(t, e) : (function __PRIVATE_applyDistributionCompositeFilters(e2, t2) {
+    if (__PRIVATE_hardAssert(e2.filters.length > 0 && t2.filters.length > 0, 48005), __PRIVATE_compositeFilterIsConjunction(e2) && __PRIVATE_compositeFilterIsConjunction(t2)) return __PRIVATE_compositeFilterWithAddedFilters(e2, t2.getFilters());
+    const n2 = __PRIVATE_compositeFilterIsDisjunction(e2) ? e2 : t2, r = __PRIVATE_compositeFilterIsDisjunction(e2) ? t2 : e2, i = n2.filters.map(((e3) => __PRIVATE_applyDistribution(e3, r)));
+    return CompositeFilter.create(
+      i,
+      "or"
+      /* CompositeOperator.OR */
+    );
+  })(e, t), __PRIVATE_applyAssociation(n);
+}
+function __PRIVATE_applyDistributionFieldAndCompositeFilters(e, t) {
+  if (__PRIVATE_compositeFilterIsConjunction(t))
+    return __PRIVATE_compositeFilterWithAddedFilters(t, e.getFilters());
+  {
+    const n = t.filters.map(((t2) => __PRIVATE_applyDistribution(e, t2)));
+    return CompositeFilter.create(
+      n,
+      "or"
+      /* CompositeOperator.OR */
+    );
+  }
+}
+function __PRIVATE_applyAssociation(e) {
+  if (__PRIVATE_hardAssert(e instanceof FieldFilter || e instanceof CompositeFilter, 11850), e instanceof FieldFilter) return e;
+  const t = e.getFilters();
+  if (1 === t.length) return __PRIVATE_applyAssociation(t[0]);
+  if (__PRIVATE_compositeFilterIsFlat(e)) return e;
+  const n = t.map(((e2) => __PRIVATE_applyAssociation(e2))), r = [];
+  return n.forEach(((t2) => {
+    t2 instanceof FieldFilter ? r.push(t2) : t2 instanceof CompositeFilter && (t2.op === e.op ? (
+      // compositeFilter: (A | (B | C))
+      // compositeSubfilter: (B | C)
+      // Result: (A | B | C)
+      r.push(...t2.filters)
+    ) : (
+      // compositeFilter: (A | (B & C))
+      // compositeSubfilter: (B & C)
+      // Result: (A | (B & C))
+      r.push(t2)
+    ));
+  })), 1 === r.length ? r[0] : CompositeFilter.create(r, e.op);
 }
 /**
  * @license
@@ -32012,6 +33862,515 @@ class __PRIVATE_MemoryCollectionParentIndex {
 }
 /**
  * @license
+ * Copyright 2019 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+const vt = "IndexedDbIndexManager", Ct = new Uint8Array(0);
+class __PRIVATE_IndexedDbIndexManager {
+  constructor(e, t) {
+    this.databaseId = t, /**
+     * An in-memory copy of the index entries we've already written since the SDK
+     * launched. Used to avoid re-writing the same entry repeatedly.
+     *
+     * This is *NOT* a complete cache of what's in persistence and so can never be
+     * used to satisfy reads.
+     */
+    this.vn = new __PRIVATE_MemoryCollectionParentIndex(), /**
+     * Maps from a target to its equivalent list of sub-targets. Each sub-target
+     * contains only one term from the target's disjunctive normal form (DNF).
+     */
+    this.Cn = new ObjectMap(((e2) => __PRIVATE_canonifyTarget(e2)), ((e2, t2) => __PRIVATE_targetEquals(e2, t2))), this.uid = e.uid || "";
+  }
+  /**
+   * Adds a new entry to the collection parent index.
+   *
+   * Repeated calls for the same collectionPath should be avoided within a
+   * transaction as IndexedDbIndexManager only caches writes once a transaction
+   * has been committed.
+   */
+  addToCollectionParentIndex(e, t) {
+    if (!this.vn.has(t)) {
+      const n = t.lastSegment(), r = t.popLast();
+      e.addOnCommittedListener((() => {
+        this.vn.add(t);
+      }));
+      const i = {
+        collectionId: n,
+        parent: __PRIVATE_encodeResourcePath(r)
+      };
+      return __PRIVATE_collectionParentsStore(e).put(i);
+    }
+    return PersistencePromise.resolve();
+  }
+  getCollectionParents(e, t) {
+    const n = [], r = IDBKeyRange.bound(
+      [t, ""],
+      [__PRIVATE_immediateSuccessor(t), ""],
+      /*lowerOpen=*/
+      false,
+      /*upperOpen=*/
+      true
+    );
+    return __PRIVATE_collectionParentsStore(e).j(r).next(((e2) => {
+      for (const r2 of e2) {
+        if (r2.collectionId !== t) break;
+        n.push(__PRIVATE_decodeResourcePath(r2.parent));
+      }
+      return n;
+    }));
+  }
+  addFieldIndex(e, t) {
+    const n = __PRIVATE_indexConfigurationStore(e), r = (function __PRIVATE_toDbIndexConfiguration(e2) {
+      return {
+        indexId: e2.indexId,
+        collectionGroup: e2.collectionGroup,
+        fields: e2.fields.map(((e3) => [e3.fieldPath.canonicalString(), e3.kind]))
+      };
+    })(t);
+    delete r.indexId;
+    const i = n.add(r);
+    if (t.indexState) {
+      const n2 = __PRIVATE_indexStateStore(e);
+      return i.next(((e2) => {
+        n2.put(__PRIVATE_toDbIndexState(e2, this.uid, t.indexState.sequenceNumber, t.indexState.offset));
+      }));
+    }
+    return i.next();
+  }
+  deleteFieldIndex(e, t) {
+    const n = __PRIVATE_indexConfigurationStore(e), r = __PRIVATE_indexStateStore(e), i = __PRIVATE_indexEntriesStore(e);
+    return n.delete(t.indexId).next((() => r.delete(IDBKeyRange.bound(
+      [t.indexId],
+      [t.indexId + 1],
+      /*lowerOpen=*/
+      false,
+      /*upperOpen=*/
+      true
+    )))).next((() => i.delete(IDBKeyRange.bound(
+      [t.indexId],
+      [t.indexId + 1],
+      /*lowerOpen=*/
+      false,
+      /*upperOpen=*/
+      true
+    ))));
+  }
+  deleteAllFieldIndexes(e) {
+    const t = __PRIVATE_indexConfigurationStore(e), n = __PRIVATE_indexEntriesStore(e), r = __PRIVATE_indexStateStore(e);
+    return t.Y().next((() => n.Y())).next((() => r.Y()));
+  }
+  createTargetIndexes(e, t) {
+    return PersistencePromise.forEach(this.Fn(t), ((t2) => this.getIndexType(e, t2).next(((n) => {
+      if (0 === n || 1 === n) {
+        const n2 = new __PRIVATE_TargetIndexMatcher(t2).bn();
+        if (null != n2) return this.addFieldIndex(e, n2);
+      }
+    }))));
+  }
+  getDocumentsMatchingTarget(e, t) {
+    const n = __PRIVATE_indexEntriesStore(e);
+    let r = true;
+    const i = /* @__PURE__ */ new Map();
+    return PersistencePromise.forEach(this.Fn(t), ((t2) => this.Mn(e, t2).next(((e2) => {
+      r && (r = !!e2), i.set(t2, e2);
+    })))).next((() => {
+      if (r) {
+        let e2 = __PRIVATE_documentKeySet();
+        const r2 = [];
+        return PersistencePromise.forEach(i, ((i2, s) => {
+          __PRIVATE_logDebug(vt, `Using index ${(function __PRIVATE_fieldIndexToString(e3) {
+            return `id=${e3.indexId}|cg=${e3.collectionGroup}|f=${e3.fields.map(((e4) => `${e4.fieldPath}:${e4.kind}`)).join(",")}`;
+          })(i2)} to execute ${__PRIVATE_canonifyTarget(t)}`);
+          const o = (function __PRIVATE_targetGetArrayValues(e3, t2) {
+            const n2 = __PRIVATE_fieldIndexGetArraySegment(t2);
+            if (void 0 === n2) return null;
+            for (const t3 of __PRIVATE_targetGetFieldFiltersForPath(e3, n2.fieldPath)) switch (t3.op) {
+              case "array-contains-any":
+                return t3.value.arrayValue.values || [];
+              case "array-contains":
+                return [t3.value];
+            }
+            return null;
+          })(s, i2), _ = (function __PRIVATE_targetGetNotInValues(e3, t2) {
+            const n2 = /* @__PURE__ */ new Map();
+            for (const r3 of __PRIVATE_fieldIndexGetDirectionalSegments(t2)) for (const t3 of __PRIVATE_targetGetFieldFiltersForPath(e3, r3.fieldPath)) switch (t3.op) {
+              case "==":
+              case "in":
+                n2.set(r3.fieldPath.canonicalString(), t3.value);
+                break;
+              case "not-in":
+              case "!=":
+                return n2.set(r3.fieldPath.canonicalString(), t3.value), Array.from(n2.values());
+            }
+            return null;
+          })(s, i2), a = (function __PRIVATE_targetGetLowerBound(e3, t2) {
+            const n2 = [];
+            let r3 = true;
+            for (const i3 of __PRIVATE_fieldIndexGetDirectionalSegments(t2)) {
+              const t3 = 0 === i3.kind ? __PRIVATE_targetGetAscendingBound(e3, i3.fieldPath, e3.startAt) : __PRIVATE_targetGetDescendingBound(e3, i3.fieldPath, e3.startAt);
+              n2.push(t3.value), r3 && (r3 = t3.inclusive);
+            }
+            return new Bound(n2, r3);
+          })(s, i2), u = (function __PRIVATE_targetGetUpperBound(e3, t2) {
+            const n2 = [];
+            let r3 = true;
+            for (const i3 of __PRIVATE_fieldIndexGetDirectionalSegments(t2)) {
+              const t3 = 0 === i3.kind ? __PRIVATE_targetGetDescendingBound(e3, i3.fieldPath, e3.endAt) : __PRIVATE_targetGetAscendingBound(e3, i3.fieldPath, e3.endAt);
+              n2.push(t3.value), r3 && (r3 = t3.inclusive);
+            }
+            return new Bound(n2, r3);
+          })(s, i2), c = this.xn(i2, s, a), l = this.xn(i2, s, u), h = this.On(i2, s, _), P = this.Nn(i2.indexId, o, c, a.inclusive, l, u.inclusive, h);
+          return PersistencePromise.forEach(P, ((i3) => n.H(i3, t.limit).next(((t2) => {
+            t2.forEach(((t3) => {
+              const n2 = DocumentKey.fromSegments(t3.documentKey);
+              e2.has(n2) || (e2 = e2.add(n2), r2.push(n2));
+            }));
+          }))));
+        })).next((() => r2));
+      }
+      return PersistencePromise.resolve(null);
+    }));
+  }
+  Fn(e) {
+    let t = this.Cn.get(e);
+    if (t) return t;
+    if (0 === e.filters.length) t = [e];
+    else {
+      t = __PRIVATE_getDnfTerms(CompositeFilter.create(
+        e.filters,
+        "and"
+        /* CompositeOperator.AND */
+      )).map(((t2) => __PRIVATE_newTarget(e.path, e.collectionGroup, e.orderBy, t2.getFilters(), e.limit, e.startAt, e.endAt)));
+    }
+    return this.Cn.set(e, t), t;
+  }
+  /**
+   * Constructs a key range query on `DbIndexEntryStore` that unions all
+   * bounds.
+   */
+  Nn(e, t, n, r, i, s, o) {
+    const _ = (null != t ? t.length : 1) * Math.max(n.length, i.length), a = _ / (null != t ? t.length : 1), u = [];
+    for (let c = 0; c < _; ++c) {
+      const _2 = t ? this.Bn(t[c / a]) : Ct, l = this.Ln(e, _2, n[c % a], r), h = this.kn(e, _2, i[c % a], s), P = o.map(((t2) => this.Ln(
+        e,
+        _2,
+        t2,
+        /* inclusive= */
+        true
+      )));
+      u.push(...this.createRange(l, h, P));
+    }
+    return u;
+  }
+  /** Generates the lower bound for `arrayValue` and `directionalValue`. */
+  Ln(e, t, n, r) {
+    const i = new __PRIVATE_IndexEntry(e, DocumentKey.empty(), t, n);
+    return r ? i : i.En();
+  }
+  /** Generates the upper bound for `arrayValue` and `directionalValue`. */
+  kn(e, t, n, r) {
+    const i = new __PRIVATE_IndexEntry(e, DocumentKey.empty(), t, n);
+    return r ? i.En() : i;
+  }
+  Mn(e, t) {
+    const n = new __PRIVATE_TargetIndexMatcher(t), r = null != t.collectionGroup ? t.collectionGroup : t.path.lastSegment();
+    return this.getFieldIndexes(e, r).next(((e2) => {
+      let t2 = null;
+      for (const r2 of e2) {
+        n.pn(r2) && (!t2 || r2.fields.length > t2.fields.length) && (t2 = r2);
+      }
+      return t2;
+    }));
+  }
+  getIndexType(e, t) {
+    let n = 2;
+    const r = this.Fn(t);
+    return PersistencePromise.forEach(r, ((t2) => this.Mn(e, t2).next(((e2) => {
+      e2 ? 0 !== n && e2.fields.length < (function __PRIVATE_targetGetSegmentCount(e3) {
+        let t3 = new SortedSet(FieldPath$1.comparator), n2 = false;
+        for (const r2 of e3.filters) for (const e4 of r2.getFlattenedFilters())
+          e4.field.isKeyField() || // ARRAY_CONTAINS or ARRAY_CONTAINS_ANY filters must be counted separately.
+          // For instance, it is possible to have an index for "a ARRAY a ASC". Even
+          // though these are on the same field, they should be counted as two
+          // separate segments in an index.
+          ("array-contains" === e4.op || "array-contains-any" === e4.op ? n2 = true : t3 = t3.add(e4.field));
+        for (const n3 of e3.orderBy)
+          n3.field.isKeyField() || (t3 = t3.add(n3.field));
+        return t3.size + (n2 ? 1 : 0);
+      })(t2) && (n = 1) : n = 0;
+    })))).next((() => (
+      // OR queries have more than one sub-target (one sub-target per DNF term). We currently consider
+      // OR queries that have a `limit` to have a partial index. For such queries we perform sorting
+      // and apply the limit in memory as a post-processing step.
+      (function __PRIVATE_targetHasLimit(e2) {
+        return null !== e2.limit;
+      })(t) && r.length > 1 && 2 === n ? 1 : n
+    )));
+  }
+  /**
+   * Returns the byte encoded form of the directional values in the field index.
+   * Returns `null` if the document does not have all fields specified in the
+   * index.
+   */
+  qn(e, t) {
+    const n = new __PRIVATE_IndexByteEncoder();
+    for (const r of __PRIVATE_fieldIndexGetDirectionalSegments(e)) {
+      const e2 = t.data.field(r.fieldPath);
+      if (null == e2) return null;
+      const i = n.hn(r.kind);
+      __PRIVATE_FirestoreIndexValueWriter.Ut.bt(e2, i);
+    }
+    return n.an();
+  }
+  /** Encodes a single value to the ascending index format. */
+  Bn(e) {
+    const t = new __PRIVATE_IndexByteEncoder();
+    return __PRIVATE_FirestoreIndexValueWriter.Ut.bt(e, t.hn(
+      0
+      /* IndexKind.ASCENDING */
+    )), t.an();
+  }
+  /**
+   * Returns an encoded form of the document key that sorts based on the key
+   * ordering of the field index.
+   */
+  Qn(e, t) {
+    const n = new __PRIVATE_IndexByteEncoder();
+    return __PRIVATE_FirestoreIndexValueWriter.Ut.bt(__PRIVATE_refValue(this.databaseId, t), n.hn((function __PRIVATE_fieldIndexGetKeyOrder(e2) {
+      const t2 = __PRIVATE_fieldIndexGetDirectionalSegments(e2);
+      return 0 === t2.length ? 0 : t2[t2.length - 1].kind;
+    })(e))), n.an();
+  }
+  /**
+   * Encodes the given field values according to the specification in `target`.
+   * For IN queries, a list of possible values is returned.
+   */
+  On(e, t, n) {
+    if (null === n) return [];
+    let r = [];
+    r.push(new __PRIVATE_IndexByteEncoder());
+    let i = 0;
+    for (const s of __PRIVATE_fieldIndexGetDirectionalSegments(e)) {
+      const e2 = n[i++];
+      for (const n2 of r) if (this.$n(t, s.fieldPath) && isArray(e2)) r = this.Un(r, s, e2);
+      else {
+        const t2 = n2.hn(s.kind);
+        __PRIVATE_FirestoreIndexValueWriter.Ut.bt(e2, t2);
+      }
+    }
+    return this.Kn(r);
+  }
+  /**
+   * Encodes the given bounds according to the specification in `target`. For IN
+   * queries, a list of possible values is returned.
+   */
+  xn(e, t, n) {
+    return this.On(e, t, n.position);
+  }
+  /** Returns the byte representation for the provided encoders. */
+  Kn(e) {
+    const t = [];
+    for (let n = 0; n < e.length; ++n) t[n] = e[n].an();
+    return t;
+  }
+  /**
+   * Creates a separate encoder for each element of an array.
+   *
+   * The method appends each value to all existing encoders (e.g. filter("a",
+   * "==", "a1").filter("b", "in", ["b1", "b2"]) becomes ["a1,b1", "a1,b2"]). A
+   * list of new encoders is returned.
+   */
+  Un(e, t, n) {
+    const r = [...e], i = [];
+    for (const e2 of n.arrayValue.values || []) for (const n2 of r) {
+      const r2 = new __PRIVATE_IndexByteEncoder();
+      r2.seed(n2.an()), __PRIVATE_FirestoreIndexValueWriter.Ut.bt(e2, r2.hn(t.kind)), i.push(r2);
+    }
+    return i;
+  }
+  $n(e, t) {
+    return !!e.filters.find(((e2) => e2 instanceof FieldFilter && e2.field.isEqual(t) && ("in" === e2.op || "not-in" === e2.op)));
+  }
+  getFieldIndexes(e, t) {
+    const n = __PRIVATE_indexConfigurationStore(e), r = __PRIVATE_indexStateStore(e);
+    return (t ? n.j(Fe, IDBKeyRange.bound(t, t)) : n.j()).next(((e2) => {
+      const t2 = [];
+      return PersistencePromise.forEach(e2, ((e3) => r.get([e3.indexId, this.uid]).next(((n2) => {
+        t2.push((function __PRIVATE_fromDbIndexConfiguration(e4, t3) {
+          const n3 = t3 ? new IndexState(t3.sequenceNumber, new IndexOffset(__PRIVATE_fromDbTimestamp(t3.readTime), new DocumentKey(__PRIVATE_decodeResourcePath(t3.documentKey)), t3.largestBatchId)) : IndexState.empty(), r2 = e4.fields.map((([e5, t4]) => new IndexSegment(FieldPath$1.fromServerFormat(e5), t4)));
+          return new FieldIndex(e4.indexId, e4.collectionGroup, r2, n3);
+        })(e3, n2));
+      })))).next((() => t2));
+    }));
+  }
+  getNextCollectionGroupToUpdate(e) {
+    return this.getFieldIndexes(e).next(((e2) => 0 === e2.length ? null : (e2.sort(((e3, t) => {
+      const n = e3.indexState.sequenceNumber - t.indexState.sequenceNumber;
+      return 0 !== n ? n : __PRIVATE_primitiveComparator(e3.collectionGroup, t.collectionGroup);
+    })), e2[0].collectionGroup)));
+  }
+  updateCollectionGroup(e, t, n) {
+    const r = __PRIVATE_indexConfigurationStore(e), i = __PRIVATE_indexStateStore(e);
+    return this.Wn(e).next(((e2) => r.j(Fe, IDBKeyRange.bound(t, t)).next(((t2) => PersistencePromise.forEach(t2, ((t3) => i.put(__PRIVATE_toDbIndexState(t3.indexId, this.uid, e2, n))))))));
+  }
+  updateIndexEntries(e, t) {
+    const n = /* @__PURE__ */ new Map();
+    return PersistencePromise.forEach(t, ((t2, r) => {
+      const i = n.get(t2.collectionGroup);
+      return (i ? PersistencePromise.resolve(i) : this.getFieldIndexes(e, t2.collectionGroup)).next(((i2) => (n.set(t2.collectionGroup, i2), PersistencePromise.forEach(i2, ((n2) => this.Gn(e, t2, n2).next(((t3) => {
+        const i3 = this.zn(r, n2);
+        return t3.isEqual(i3) ? PersistencePromise.resolve() : this.jn(e, r, n2, t3, i3);
+      })))))));
+    }));
+  }
+  Jn(e, t, n, r) {
+    return __PRIVATE_indexEntriesStore(e).put(r.An(this.uid, this.Qn(n, t.key), t.key));
+  }
+  Hn(e, t, n, r) {
+    return __PRIVATE_indexEntriesStore(e).delete(r.Rn(this.uid, this.Qn(n, t.key), t.key));
+  }
+  Gn(e, t, n) {
+    const r = __PRIVATE_indexEntriesStore(e);
+    let i = new SortedSet(__PRIVATE_indexEntryComparator);
+    return r.X({
+      index: qe,
+      range: IDBKeyRange.only([n.indexId, this.uid, __PRIVATE_encodeKeySafeBytes(this.Qn(n, t))])
+    }, ((e2, r2) => {
+      i = i.add(new __PRIVATE_IndexEntry(n.indexId, t, __PRIVATE_decodeKeySafeBytes(r2.arrayValue), __PRIVATE_decodeKeySafeBytes(r2.directionalValue)));
+    })).next((() => i));
+  }
+  /** Creates the index entries for the given document. */
+  zn(e, t) {
+    let n = new SortedSet(__PRIVATE_indexEntryComparator);
+    const r = this.qn(t, e);
+    if (null == r) return n;
+    const i = __PRIVATE_fieldIndexGetArraySegment(t);
+    if (null != i) {
+      const s = e.data.field(i.fieldPath);
+      if (isArray(s)) for (const i2 of s.arrayValue.values || []) n = n.add(new __PRIVATE_IndexEntry(t.indexId, e.key, this.Bn(i2), r));
+    } else n = n.add(new __PRIVATE_IndexEntry(t.indexId, e.key, Ct, r));
+    return n;
+  }
+  /**
+   * Updates the index entries for the provided document by deleting entries
+   * that are no longer referenced in `newEntries` and adding all newly added
+   * entries.
+   */
+  jn(e, t, n, r, i) {
+    __PRIVATE_logDebug(vt, "Updating index entries for document '%s'", t.key);
+    const s = [];
+    return (function __PRIVATE_diffSortedSets(e2, t2, n2, r2, i2) {
+      const s2 = e2.getIterator(), o = t2.getIterator();
+      let _ = __PRIVATE_advanceIterator(s2), a = __PRIVATE_advanceIterator(o);
+      for (; _ || a; ) {
+        let e3 = false, t3 = false;
+        if (_ && a) {
+          const r3 = n2(_, a);
+          r3 < 0 ? (
+            // The element was removed if the next element in our ordered
+            // walkthrough is only in `before`.
+            t3 = true
+          ) : r3 > 0 && // The element was added if the next element in our ordered walkthrough
+          // is only in `after`.
+          (e3 = true);
+        } else null != _ ? t3 = true : e3 = true;
+        e3 ? (r2(a), a = __PRIVATE_advanceIterator(o)) : t3 ? (i2(_), _ = __PRIVATE_advanceIterator(s2)) : (_ = __PRIVATE_advanceIterator(s2), a = __PRIVATE_advanceIterator(o));
+      }
+    })(
+      r,
+      i,
+      __PRIVATE_indexEntryComparator,
+      /* onAdd= */
+      ((r2) => {
+        s.push(this.Jn(e, t, n, r2));
+      }),
+      /* onRemove= */
+      ((r2) => {
+        s.push(this.Hn(e, t, n, r2));
+      })
+    ), PersistencePromise.waitFor(s);
+  }
+  Wn(e) {
+    let t = 1;
+    return __PRIVATE_indexStateStore(e).X({
+      index: Ne,
+      reverse: true,
+      range: IDBKeyRange.upperBound([this.uid, Number.MAX_SAFE_INTEGER])
+    }, ((e2, n, r) => {
+      r.done(), t = n.sequenceNumber + 1;
+    })).next((() => t));
+  }
+  /**
+   * Returns a new set of IDB ranges that splits the existing range and excludes
+   * any values that match the `notInValue` from these ranges. As an example,
+   * '[foo > 2 && foo != 3]` becomes  `[foo > 2 && < 3, foo > 3]`.
+   */
+  createRange(e, t, n) {
+    n = n.sort(((e2, t2) => __PRIVATE_indexEntryComparator(e2, t2))).filter(((e2, t2, n2) => !t2 || 0 !== __PRIVATE_indexEntryComparator(e2, n2[t2 - 1])));
+    const r = [];
+    r.push(e);
+    for (const i2 of n) {
+      const n2 = __PRIVATE_indexEntryComparator(i2, e), s = __PRIVATE_indexEntryComparator(i2, t);
+      if (0 === n2)
+        r[0] = e.En();
+      else if (n2 > 0 && s < 0)
+        r.push(i2), r.push(i2.En());
+      else if (s > 0)
+        break;
+    }
+    r.push(t);
+    const i = [];
+    for (let e2 = 0; e2 < r.length; e2 += 2) {
+      if (this.Yn(r[e2], r[e2 + 1])) return [];
+      const t2 = r[e2].Rn(this.uid, Ct, DocumentKey.empty()), n2 = r[e2 + 1].Rn(this.uid, Ct, DocumentKey.empty());
+      i.push(IDBKeyRange.bound(t2, n2));
+    }
+    return i;
+  }
+  Yn(e, t) {
+    return __PRIVATE_indexEntryComparator(e, t) > 0;
+  }
+  getMinOffsetFromCollectionGroup(e, t) {
+    return this.getFieldIndexes(e, t).next(__PRIVATE_getMinOffsetFromFieldIndexes);
+  }
+  getMinOffset(e, t) {
+    return PersistencePromise.mapArray(this.Fn(t), ((t2) => this.Mn(e, t2).next(((e2) => e2 || fail(44426))))).next(__PRIVATE_getMinOffsetFromFieldIndexes);
+  }
+}
+function __PRIVATE_collectionParentsStore(e) {
+  return __PRIVATE_getStore(e, fe);
+}
+function __PRIVATE_indexEntriesStore(e) {
+  return __PRIVATE_getStore(e, Le);
+}
+function __PRIVATE_indexConfigurationStore(e) {
+  return __PRIVATE_getStore(e, ve);
+}
+function __PRIVATE_indexStateStore(e) {
+  return __PRIVATE_getStore(e, xe);
+}
+function __PRIVATE_getMinOffsetFromFieldIndexes(e) {
+  __PRIVATE_hardAssert(0 !== e.length, 28825);
+  let t = e[0].indexState.offset, n = t.largestBatchId;
+  for (let r = 1; r < e.length; r++) {
+    const i = e[r].indexState.offset;
+    __PRIVATE_indexOffsetComparator(i, t) < 0 && (t = i), n < i.largestBatchId && (n = i.largestBatchId);
+  }
+  return new IndexOffset(t.readTime, t.documentKey, n);
+}
+/**
+ * @license
  * Copyright 2018 Google LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -32042,6 +34401,51 @@ class LruParams {
 }
 /**
  * @license
+ * Copyright 2020 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+function removeMutationBatch(e, t, n) {
+  const r = e.store(X), i = e.store(ie), s = [], o = IDBKeyRange.only(n.batchId);
+  let _ = 0;
+  const a = r.X({
+    range: o
+  }, ((e2, t2, n2) => (_++, n2.delete())));
+  s.push(a.next((() => {
+    __PRIVATE_hardAssert(1 === _, 47070, {
+      batchId: n.batchId
+    });
+  })));
+  const u = [];
+  for (const e2 of n.mutations) {
+    const r2 = __PRIVATE_newDbDocumentMutationKey(t, e2.key.path, n.batchId);
+    s.push(i.delete(r2)), u.push(e2.key);
+  }
+  return PersistencePromise.waitFor(s).next((() => u));
+}
+function __PRIVATE_dbDocumentSize(e) {
+  if (!e) return 0;
+  let t;
+  if (e.document) t = e.document;
+  else if (e.unknownDocument) t = e.unknownDocument;
+  else {
+    if (!e.noDocument) throw fail(14731);
+    t = e.noDocument;
+  }
+  return JSON.stringify(t).length;
+}
+/**
+ * @license
  * Copyright 2017 Google LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -32057,6 +34461,262 @@ class LruParams {
  * limitations under the License.
  */
 LruParams.DEFAULT_COLLECTION_PERCENTILE = 10, LruParams.DEFAULT_MAX_SEQUENCE_NUMBERS_TO_COLLECT = 1e3, LruParams.DEFAULT = new LruParams(Mt, LruParams.DEFAULT_COLLECTION_PERCENTILE, LruParams.DEFAULT_MAX_SEQUENCE_NUMBERS_TO_COLLECT), LruParams.DISABLED = new LruParams(-1, 0, 0);
+class __PRIVATE_IndexedDbMutationQueue {
+  constructor(e, t, n, r) {
+    this.userId = e, this.serializer = t, this.indexManager = n, this.referenceDelegate = r, /**
+     * Caches the document keys for pending mutation batches. If the mutation
+     * has been removed from IndexedDb, the cached value may continue to
+     * be used to retrieve the batch's document keys. To remove a cached value
+     * locally, `removeCachedMutationKeys()` should be invoked either directly
+     * or through `removeMutationBatches()`.
+     *
+     * With multi-tab, when the primary client acknowledges or rejects a mutation,
+     * this cache is used by secondary clients to invalidate the local
+     * view of the documents that were previously affected by the mutation.
+     */
+    // PORTING NOTE: Multi-tab only.
+    this.Zn = {};
+  }
+  /**
+   * Creates a new mutation queue for the given user.
+   * @param user - The user for which to create a mutation queue.
+   * @param serializer - The serializer to use when persisting to IndexedDb.
+   */
+  static yt(e, t, n, r) {
+    __PRIVATE_hardAssert("" !== e.uid, 64387);
+    const i = e.isAuthenticated() ? e.uid : "";
+    return new __PRIVATE_IndexedDbMutationQueue(i, t, n, r);
+  }
+  checkEmpty(e) {
+    let t = true;
+    const n = IDBKeyRange.bound([this.userId, Number.NEGATIVE_INFINITY], [this.userId, Number.POSITIVE_INFINITY]);
+    return __PRIVATE_mutationsStore(e).X({
+      index: te,
+      range: n
+    }, ((e2, n2, r) => {
+      t = false, r.done();
+    })).next((() => t));
+  }
+  addMutationBatch(e, t, n, r) {
+    const i = __PRIVATE_documentMutationsStore(e), s = __PRIVATE_mutationsStore(e);
+    return s.add({}).next(((o) => {
+      __PRIVATE_hardAssert("number" == typeof o, 49019);
+      const _ = new MutationBatch(o, t, n, r), a = (function __PRIVATE_toDbMutationBatch(e2, t2, n2) {
+        const r2 = n2.baseMutations.map(((t3) => toMutation(e2.gt, t3))), i2 = n2.mutations.map(((t3) => toMutation(e2.gt, t3)));
+        return {
+          userId: t2,
+          batchId: n2.batchId,
+          localWriteTimeMs: n2.localWriteTime.toMillis(),
+          baseMutations: r2,
+          mutations: i2
+        };
+      })(this.serializer, this.userId, _), u = [];
+      let c = new SortedSet(((e2, t2) => __PRIVATE_primitiveComparator(e2.canonicalString(), t2.canonicalString())));
+      for (const e2 of r) {
+        const t2 = __PRIVATE_newDbDocumentMutationKey(this.userId, e2.key.path, o);
+        c = c.add(e2.key.path.popLast()), u.push(s.put(a)), u.push(i.put(t2, re));
+      }
+      return c.forEach(((t2) => {
+        u.push(this.indexManager.addToCollectionParentIndex(e, t2));
+      })), e.addOnCommittedListener((() => {
+        this.Zn[o] = _.keys();
+      })), PersistencePromise.waitFor(u).next((() => _));
+    }));
+  }
+  lookupMutationBatch(e, t) {
+    return __PRIVATE_mutationsStore(e).get(t).next(((e2) => e2 ? (__PRIVATE_hardAssert(e2.userId === this.userId, 48, "Unexpected user for mutation batch", {
+      userId: e2.userId,
+      batchId: t
+    }), __PRIVATE_fromDbMutationBatch(this.serializer, e2)) : null));
+  }
+  /**
+   * Returns the document keys for the mutation batch with the given batchId.
+   * For primary clients, this method returns `null` after
+   * `removeMutationBatches()` has been called. Secondary clients return a
+   * cached result until `removeCachedMutationKeys()` is invoked.
+   */
+  // PORTING NOTE: Multi-tab only.
+  Xn(e, t) {
+    return this.Zn[t] ? PersistencePromise.resolve(this.Zn[t]) : this.lookupMutationBatch(e, t).next(((e2) => {
+      if (e2) {
+        const n = e2.keys();
+        return this.Zn[t] = n, n;
+      }
+      return null;
+    }));
+  }
+  getNextMutationBatchAfterBatchId(e, t) {
+    const n = t + 1, r = IDBKeyRange.lowerBound([this.userId, n]);
+    let i = null;
+    return __PRIVATE_mutationsStore(e).X({
+      index: te,
+      range: r
+    }, ((e2, t2, r2) => {
+      t2.userId === this.userId && (__PRIVATE_hardAssert(t2.batchId >= n, 47524, {
+        er: n
+      }), i = __PRIVATE_fromDbMutationBatch(this.serializer, t2)), r2.done();
+    })).next((() => i));
+  }
+  getHighestUnacknowledgedBatchId(e) {
+    const t = IDBKeyRange.upperBound([this.userId, Number.POSITIVE_INFINITY]);
+    let n = G;
+    return __PRIVATE_mutationsStore(e).X({
+      index: te,
+      range: t,
+      reverse: true
+    }, ((e2, t2, r) => {
+      n = t2.batchId, r.done();
+    })).next((() => n));
+  }
+  getAllMutationBatches(e) {
+    const t = IDBKeyRange.bound([this.userId, G], [this.userId, Number.POSITIVE_INFINITY]);
+    return __PRIVATE_mutationsStore(e).j(te, t).next(((e2) => e2.map(((e3) => __PRIVATE_fromDbMutationBatch(this.serializer, e3)))));
+  }
+  getAllMutationBatchesAffectingDocumentKey(e, t) {
+    const n = __PRIVATE_newDbDocumentMutationPrefixForPath(this.userId, t.path), r = IDBKeyRange.lowerBound(n), i = [];
+    return __PRIVATE_documentMutationsStore(e).X({
+      range: r
+    }, ((n2, r2, s) => {
+      const [o, _, a] = n2, u = __PRIVATE_decodeResourcePath(_);
+      if (o === this.userId && t.path.isEqual(u))
+        return __PRIVATE_mutationsStore(e).get(a).next(((e2) => {
+          if (!e2) throw fail(61480, {
+            tr: n2,
+            batchId: a
+          });
+          __PRIVATE_hardAssert(e2.userId === this.userId, 10503, "Unexpected user for mutation batch", {
+            userId: e2.userId,
+            batchId: a
+          }), i.push(__PRIVATE_fromDbMutationBatch(this.serializer, e2));
+        }));
+      s.done();
+    })).next((() => i));
+  }
+  getAllMutationBatchesAffectingDocumentKeys(e, t) {
+    let n = new SortedSet(__PRIVATE_primitiveComparator);
+    const r = [];
+    return t.forEach(((t2) => {
+      const i = __PRIVATE_newDbDocumentMutationPrefixForPath(this.userId, t2.path), s = IDBKeyRange.lowerBound(i), o = __PRIVATE_documentMutationsStore(e).X({
+        range: s
+      }, ((e2, r2, i2) => {
+        const [s2, o2, _] = e2, a = __PRIVATE_decodeResourcePath(o2);
+        s2 === this.userId && t2.path.isEqual(a) ? n = n.add(_) : i2.done();
+      }));
+      r.push(o);
+    })), PersistencePromise.waitFor(r).next((() => this.nr(e, n)));
+  }
+  getAllMutationBatchesAffectingQuery(e, t) {
+    const n = t.path, r = n.length + 1, i = __PRIVATE_newDbDocumentMutationPrefixForPath(this.userId, n), s = IDBKeyRange.lowerBound(i);
+    let o = new SortedSet(__PRIVATE_primitiveComparator);
+    return __PRIVATE_documentMutationsStore(e).X({
+      range: s
+    }, ((e2, t2, i2) => {
+      const [s2, _, a] = e2, u = __PRIVATE_decodeResourcePath(_);
+      s2 === this.userId && n.isPrefixOf(u) ? (
+        // Rows with document keys more than one segment longer than the
+        // query path can't be matches. For example, a query on 'rooms'
+        // can't match the document /rooms/abc/messages/xyx.
+        // TODO(mcg): we'll need a different scanner when we implement
+        // ancestor queries.
+        u.length === r && (o = o.add(a))
+      ) : i2.done();
+    })).next((() => this.nr(e, o)));
+  }
+  nr(e, t) {
+    const n = [], r = [];
+    return t.forEach(((t2) => {
+      r.push(__PRIVATE_mutationsStore(e).get(t2).next(((e2) => {
+        if (null === e2) throw fail(35274, {
+          batchId: t2
+        });
+        __PRIVATE_hardAssert(e2.userId === this.userId, 9748, "Unexpected user for mutation batch", {
+          userId: e2.userId,
+          batchId: t2
+        }), n.push(__PRIVATE_fromDbMutationBatch(this.serializer, e2));
+      })));
+    })), PersistencePromise.waitFor(r).next((() => n));
+  }
+  removeMutationBatch(e, t) {
+    return removeMutationBatch(e.ce, this.userId, t).next(((n) => (e.addOnCommittedListener((() => {
+      this.rr(t.batchId);
+    })), PersistencePromise.forEach(n, ((t2) => this.referenceDelegate.markPotentiallyOrphaned(e, t2))))));
+  }
+  /**
+   * Clears the cached keys for a mutation batch. This method should be
+   * called by secondary clients after they process mutation updates.
+   *
+   * Note that this method does not have to be called from primary clients as
+   * the corresponding cache entries are cleared when an acknowledged or
+   * rejected batch is removed from the mutation queue.
+   */
+  // PORTING NOTE: Multi-tab only
+  rr(e) {
+    delete this.Zn[e];
+  }
+  performConsistencyCheck(e) {
+    return this.checkEmpty(e).next(((t) => {
+      if (!t) return PersistencePromise.resolve();
+      const n = IDBKeyRange.lowerBound(
+        /**
+        * Creates a [userId] key for use in the DbDocumentMutations index to iterate
+        * over all of a user's document mutations.
+        */
+        /* @__PURE__ */ (function __PRIVATE_newDbDocumentMutationPrefixForUser(e2) {
+          return [e2];
+        })(this.userId)
+      ), r = [];
+      return __PRIVATE_documentMutationsStore(e).X({
+        range: n
+      }, ((e2, t2, n2) => {
+        if (e2[0] === this.userId) {
+          const t3 = __PRIVATE_decodeResourcePath(e2[1]);
+          r.push(t3);
+        } else n2.done();
+      })).next((() => {
+        __PRIVATE_hardAssert(0 === r.length, 56720, {
+          ir: r.map(((e2) => e2.canonicalString()))
+        });
+      }));
+    }));
+  }
+  containsKey(e, t) {
+    return __PRIVATE_mutationQueueContainsKey(e, this.userId, t);
+  }
+  // PORTING NOTE: Multi-tab only (state is held in memory in other clients).
+  /** Returns the mutation queue's metadata from IndexedDb. */
+  sr(e) {
+    return __PRIVATE_mutationQueuesStore(e).get(this.userId).next(((e2) => e2 || {
+      userId: this.userId,
+      lastAcknowledgedBatchId: G,
+      lastStreamToken: ""
+    }));
+  }
+}
+function __PRIVATE_mutationQueueContainsKey(e, t, n) {
+  const r = __PRIVATE_newDbDocumentMutationPrefixForPath(t, n.path), i = r[1], s = IDBKeyRange.lowerBound(r);
+  let o = false;
+  return __PRIVATE_documentMutationsStore(e).X({
+    range: s,
+    Z: true
+  }, ((e2, n2, r2) => {
+    const [
+      s2,
+      _,
+      /*batchID*/
+      a
+    ] = e2;
+    s2 === t && _ === i && (o = true), r2.done();
+  })).next((() => o));
+}
+function __PRIVATE_mutationsStore(e) {
+  return __PRIVATE_getStore(e, X);
+}
+function __PRIVATE_documentMutationsStore(e) {
+  return __PRIVATE_getStore(e, ie);
+}
+function __PRIVATE_mutationQueuesStore(e) {
+  return __PRIVATE_getStore(e, Y);
+}
 /**
  * @license
  * Copyright 2017 Google LLC
@@ -32086,6 +34746,195 @@ class __PRIVATE_TargetIdGenerator {
   static ur() {
     return new __PRIVATE_TargetIdGenerator(-1);
   }
+}
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+class __PRIVATE_IndexedDbTargetCache {
+  constructor(e, t) {
+    this.referenceDelegate = e, this.serializer = t;
+  }
+  // PORTING NOTE: We don't cache global metadata for the target cache, since
+  // some of it (in particular `highestTargetId`) can be modified by secondary
+  // tabs. We could perhaps be more granular (and e.g. still cache
+  // `lastRemoteSnapshotVersion` in memory) but for simplicity we currently go
+  // to IndexedDb whenever we need to read metadata. We can revisit if it turns
+  // out to have a meaningful performance impact.
+  allocateTargetId(e) {
+    return this.cr(e).next(((t) => {
+      const n = new __PRIVATE_TargetIdGenerator(t.highestTargetId);
+      return t.highestTargetId = n.next(), this.lr(e, t).next((() => t.highestTargetId));
+    }));
+  }
+  getLastRemoteSnapshotVersion(e) {
+    return this.cr(e).next(((e2) => SnapshotVersion.fromTimestamp(new Timestamp(e2.lastRemoteSnapshotVersion.seconds, e2.lastRemoteSnapshotVersion.nanoseconds))));
+  }
+  getHighestSequenceNumber(e) {
+    return this.cr(e).next(((e2) => e2.highestListenSequenceNumber));
+  }
+  setTargetsMetadata(e, t, n) {
+    return this.cr(e).next(((r) => (r.highestListenSequenceNumber = t, n && (r.lastRemoteSnapshotVersion = n.toTimestamp()), t > r.highestListenSequenceNumber && (r.highestListenSequenceNumber = t), this.lr(e, r))));
+  }
+  addTargetData(e, t) {
+    return this.hr(e, t).next((() => this.cr(e).next(((n) => (n.targetCount += 1, this.Pr(t, n), this.lr(e, n))))));
+  }
+  updateTargetData(e, t) {
+    return this.hr(e, t);
+  }
+  removeTargetData(e, t) {
+    return this.removeMatchingKeysForTargetId(e, t.targetId).next((() => __PRIVATE_targetsStore(e).delete(t.targetId))).next((() => this.cr(e))).next(((t2) => (__PRIVATE_hardAssert(t2.targetCount > 0, 8065), t2.targetCount -= 1, this.lr(e, t2))));
+  }
+  /**
+   * Drops any targets with sequence number less than or equal to the upper bound, excepting those
+   * present in `activeTargetIds`. Document associations for the removed targets are also removed.
+   * Returns the number of targets removed.
+   */
+  removeTargets(e, t, n) {
+    let r = 0;
+    const i = [];
+    return __PRIVATE_targetsStore(e).X(((s, o) => {
+      const _ = __PRIVATE_fromDbTarget(o);
+      _.sequenceNumber <= t && null === n.get(_.targetId) && (r++, i.push(this.removeTargetData(e, _)));
+    })).next((() => PersistencePromise.waitFor(i))).next((() => r));
+  }
+  /**
+   * Call provided function with each `TargetData` that we have cached.
+   */
+  forEachTarget(e, t) {
+    return __PRIVATE_targetsStore(e).X(((e2, n) => {
+      const r = __PRIVATE_fromDbTarget(n);
+      t(r);
+    }));
+  }
+  cr(e) {
+    return __PRIVATE_globalTargetStore(e).get(Ve).next(((e2) => (__PRIVATE_hardAssert(null !== e2, 2888), e2)));
+  }
+  lr(e, t) {
+    return __PRIVATE_globalTargetStore(e).put(Ve, t);
+  }
+  hr(e, t) {
+    return __PRIVATE_targetsStore(e).put(__PRIVATE_toDbTarget(this.serializer, t));
+  }
+  /**
+   * In-place updates the provided metadata to account for values in the given
+   * TargetData. Saving is done separately. Returns true if there were any
+   * changes to the metadata.
+   */
+  Pr(e, t) {
+    let n = false;
+    return e.targetId > t.highestTargetId && (t.highestTargetId = e.targetId, n = true), e.sequenceNumber > t.highestListenSequenceNumber && (t.highestListenSequenceNumber = e.sequenceNumber, n = true), n;
+  }
+  getTargetCount(e) {
+    return this.cr(e).next(((e2) => e2.targetCount));
+  }
+  getTargetData(e, t) {
+    const n = __PRIVATE_canonifyTarget(t), r = IDBKeyRange.bound([n, Number.NEGATIVE_INFINITY], [n, Number.POSITIVE_INFINITY]);
+    let i = null;
+    return __PRIVATE_targetsStore(e).X({
+      range: r,
+      index: Te
+    }, ((e2, n2, r2) => {
+      const s = __PRIVATE_fromDbTarget(n2);
+      __PRIVATE_targetEquals(t, s.target) && (i = s, r2.done());
+    })).next((() => i));
+  }
+  addMatchingKeys(e, t, n) {
+    const r = [], i = __PRIVATE_documentTargetStore(e);
+    return t.forEach(((t2) => {
+      const s = __PRIVATE_encodeResourcePath(t2.path);
+      r.push(i.put({
+        targetId: n,
+        path: s
+      })), r.push(this.referenceDelegate.addReference(e, n, t2));
+    })), PersistencePromise.waitFor(r);
+  }
+  removeMatchingKeys(e, t, n) {
+    const r = __PRIVATE_documentTargetStore(e);
+    return PersistencePromise.forEach(t, ((t2) => {
+      const i = __PRIVATE_encodeResourcePath(t2.path);
+      return PersistencePromise.waitFor([r.delete([n, i]), this.referenceDelegate.removeReference(e, n, t2)]);
+    }));
+  }
+  removeMatchingKeysForTargetId(e, t) {
+    const n = __PRIVATE_documentTargetStore(e), r = IDBKeyRange.bound(
+      [t],
+      [t + 1],
+      /*lowerOpen=*/
+      false,
+      /*upperOpen=*/
+      true
+    );
+    return n.delete(r);
+  }
+  getMatchingKeysForTargetId(e, t) {
+    const n = IDBKeyRange.bound(
+      [t],
+      [t + 1],
+      /*lowerOpen=*/
+      false,
+      /*upperOpen=*/
+      true
+    ), r = __PRIVATE_documentTargetStore(e);
+    let i = __PRIVATE_documentKeySet();
+    return r.X({
+      range: n,
+      Z: true
+    }, ((e2, t2, n2) => {
+      const r2 = __PRIVATE_decodeResourcePath(e2[1]), s = new DocumentKey(r2);
+      i = i.add(s);
+    })).next((() => i));
+  }
+  containsKey(e, t) {
+    const n = __PRIVATE_encodeResourcePath(t.path), r = IDBKeyRange.bound(
+      [n],
+      [__PRIVATE_immediateSuccessor(n)],
+      /*lowerOpen=*/
+      false,
+      /*upperOpen=*/
+      true
+    );
+    let i = 0;
+    return __PRIVATE_documentTargetStore(e).X({
+      index: Ae,
+      Z: true,
+      range: r
+    }, (([e2, t2], n2, r2) => {
+      0 !== e2 && (i++, r2.done());
+    })).next((() => i > 0));
+  }
+  /**
+   * Looks up a TargetData entry by target ID.
+   *
+   * @param targetId - The target ID of the TargetData entry to look up.
+   * @returns The cached TargetData entry, or null if the cache has no entry for
+   * the target.
+   */
+  // PORTING NOTE: Multi-tab only.
+  Et(e, t) {
+    return __PRIVATE_targetsStore(e).get(t).next(((e2) => e2 ? __PRIVATE_fromDbTarget(e2) : null));
+  }
+}
+function __PRIVATE_targetsStore(e) {
+  return __PRIVATE_getStore(e, Pe);
+}
+function __PRIVATE_globalTargetStore(e) {
+  return __PRIVATE_getStore(e, me);
+}
+function __PRIVATE_documentTargetStore(e) {
+  return __PRIVATE_getStore(e, de);
 }
 /**
  * @license
@@ -32205,6 +35054,130 @@ function __PRIVATE_newLruGarbageCollector(e, t) {
 }
 /**
  * @license
+ * Copyright 2020 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+class __PRIVATE_IndexedDbLruDelegateImpl {
+  constructor(e, t) {
+    this.db = e, this.garbageCollector = __PRIVATE_newLruGarbageCollector(this, t);
+  }
+  mr(e) {
+    const t = this.yr(e);
+    return this.db.getTargetCache().getTargetCount(e).next(((e2) => t.next(((t2) => e2 + t2))));
+  }
+  yr(e) {
+    let t = 0;
+    return this.gr(e, ((e2) => {
+      t++;
+    })).next((() => t));
+  }
+  forEachTarget(e, t) {
+    return this.db.getTargetCache().forEachTarget(e, t);
+  }
+  gr(e, t) {
+    return this.wr(e, ((e2, n) => t(n)));
+  }
+  addReference(e, t, n) {
+    return __PRIVATE_writeSentinelKey(e, n);
+  }
+  removeReference(e, t, n) {
+    return __PRIVATE_writeSentinelKey(e, n);
+  }
+  removeTargets(e, t, n) {
+    return this.db.getTargetCache().removeTargets(e, t, n);
+  }
+  markPotentiallyOrphaned(e, t) {
+    return __PRIVATE_writeSentinelKey(e, t);
+  }
+  /**
+   * Returns true if anything would prevent this document from being garbage
+   * collected, given that the document in question is not present in any
+   * targets and has a sequence number less than or equal to the upper bound for
+   * the collection run.
+   */
+  Sr(e, t) {
+    return (function __PRIVATE_mutationQueuesContainKey(e2, t2) {
+      let n = false;
+      return __PRIVATE_mutationQueuesStore(e2).ee(((r) => __PRIVATE_mutationQueueContainsKey(e2, r, t2).next(((e3) => (e3 && (n = true), PersistencePromise.resolve(!e3)))))).next((() => n));
+    })(e, t);
+  }
+  removeOrphanedDocuments(e, t) {
+    const n = this.db.getRemoteDocumentCache().newChangeBuffer(), r = [];
+    let i = 0;
+    return this.wr(e, ((s, o) => {
+      if (o <= t) {
+        const t2 = this.Sr(e, s).next(((t3) => {
+          if (!t3)
+            return i++, n.getEntry(e, s).next((() => (n.removeEntry(s, SnapshotVersion.min()), __PRIVATE_documentTargetStore(e).delete((function __PRIVATE_sentinelKey$1(e2) {
+              return [0, __PRIVATE_encodeResourcePath(e2.path)];
+            })(s)))));
+        }));
+        r.push(t2);
+      }
+    })).next((() => PersistencePromise.waitFor(r))).next((() => n.apply(e))).next((() => i));
+  }
+  removeTarget(e, t) {
+    const n = t.withSequenceNumber(e.currentSequenceNumber);
+    return this.db.getTargetCache().updateTargetData(e, n);
+  }
+  updateLimboDocument(e, t) {
+    return __PRIVATE_writeSentinelKey(e, t);
+  }
+  /**
+   * Call provided function for each document in the cache that is 'orphaned'. Orphaned
+   * means not a part of any target, so the only entry in the target-document index for
+   * that document will be the sentinel row (targetId 0), which will also have the sequence
+   * number for the last time the document was accessed.
+   */
+  wr(e, t) {
+    const n = __PRIVATE_documentTargetStore(e);
+    let r, i = __PRIVATE_ListenSequence.ue;
+    return n.X({
+      index: Ae
+    }, (([e2, n2], { path: s, sequenceNumber: o }) => {
+      0 === e2 ? (
+        // if nextToReport is valid, report it, this is a new key so the
+        // last one must not be a member of any targets.
+        (i !== __PRIVATE_ListenSequence.ue && t(new DocumentKey(__PRIVATE_decodeResourcePath(r)), i), // set nextToReport to be this sequence number. It's the next one we
+        // might report, if we don't find any targets for this document.
+        // Note that the sequence number must be defined when the targetId
+        // is 0.
+        i = o, r = s)
+      ) : (
+        // set nextToReport to be invalid, we know we don't need to report
+        // this one since we found a target for it.
+        i = __PRIVATE_ListenSequence.ue
+      );
+    })).next((() => {
+      i !== __PRIVATE_ListenSequence.ue && t(new DocumentKey(__PRIVATE_decodeResourcePath(r)), i);
+    }));
+  }
+  getCacheSize(e) {
+    return this.db.getRemoteDocumentCache().getSize(e);
+  }
+}
+function __PRIVATE_writeSentinelKey(e, t) {
+  return __PRIVATE_documentTargetStore(e).put((function __PRIVATE_sentinelRow(e2, t2) {
+    return {
+      targetId: 0,
+      path: __PRIVATE_encodeResourcePath(e2.path),
+      sequenceNumber: t2
+    };
+  })(t, e.currentSequenceNumber));
+}
+/**
+ * @license
  * Copyright 2017 Google LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -32280,6 +35253,281 @@ class RemoteDocumentChangeBuffer {
   /** Helper to assert this.changes is not null  */
   assertNotApplied() {
   }
+}
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+class __PRIVATE_IndexedDbRemoteDocumentCacheImpl {
+  constructor(e) {
+    this.serializer = e;
+  }
+  setIndexManager(e) {
+    this.indexManager = e;
+  }
+  /**
+   * Adds the supplied entries to the cache.
+   *
+   * All calls of `addEntry` are required to go through the RemoteDocumentChangeBuffer
+   * returned by `newChangeBuffer()` to ensure proper accounting of metadata.
+   */
+  addEntry(e, t, n) {
+    return __PRIVATE_remoteDocumentsStore(e).put(n);
+  }
+  /**
+   * Removes a document from the cache.
+   *
+   * All calls of `removeEntry`  are required to go through the RemoteDocumentChangeBuffer
+   * returned by `newChangeBuffer()` to ensure proper accounting of metadata.
+   */
+  removeEntry(e, t, n) {
+    return __PRIVATE_remoteDocumentsStore(e).delete(
+      /**
+      * Returns a key that can be used for document lookups via the primary key of
+      * the DbRemoteDocument object store.
+      */
+      (function __PRIVATE_dbReadTimeKey(e2, t2) {
+        const n2 = e2.path.toArray();
+        return [
+          /* prefix path */
+          n2.slice(0, n2.length - 2),
+          /* collection id */
+          n2[n2.length - 2],
+          __PRIVATE_toDbTimestampKey(t2),
+          /* document id */
+          n2[n2.length - 1]
+        ];
+      })(t, n)
+    );
+  }
+  /**
+   * Updates the current cache size.
+   *
+   * Callers to `addEntry()` and `removeEntry()` *must* call this afterwards to update the
+   * cache's metadata.
+   */
+  updateMetadata(e, t) {
+    return this.getMetadata(e).next(((n) => (n.byteSize += t, this.br(e, n))));
+  }
+  getEntry(e, t) {
+    let n = MutableDocument.newInvalidDocument(t);
+    return __PRIVATE_remoteDocumentsStore(e).X({
+      index: _e,
+      range: IDBKeyRange.only(__PRIVATE_dbKey(t))
+    }, ((e2, r) => {
+      n = this.Dr(t, r);
+    })).next((() => n));
+  }
+  /**
+   * Looks up an entry in the cache.
+   *
+   * @param documentKey - The key of the entry to look up.
+   * @returns The cached document entry and its size.
+   */
+  vr(e, t) {
+    let n = {
+      size: 0,
+      document: MutableDocument.newInvalidDocument(t)
+    };
+    return __PRIVATE_remoteDocumentsStore(e).X({
+      index: _e,
+      range: IDBKeyRange.only(__PRIVATE_dbKey(t))
+    }, ((e2, r) => {
+      n = {
+        document: this.Dr(t, r),
+        size: __PRIVATE_dbDocumentSize(r)
+      };
+    })).next((() => n));
+  }
+  getEntries(e, t) {
+    let n = __PRIVATE_mutableDocumentMap();
+    return this.Cr(e, t, ((e2, t2) => {
+      const r = this.Dr(e2, t2);
+      n = n.insert(e2, r);
+    })).next((() => n));
+  }
+  /**
+   * Looks up several entries in the cache.
+   *
+   * @param documentKeys - The set of keys entries to look up.
+   * @returns A map of documents indexed by key and a map of sizes indexed by
+   *     key (zero if the document does not exist).
+   */
+  Fr(e, t) {
+    let n = __PRIVATE_mutableDocumentMap(), r = new SortedMap(DocumentKey.comparator);
+    return this.Cr(e, t, ((e2, t2) => {
+      const i = this.Dr(e2, t2);
+      n = n.insert(e2, i), r = r.insert(e2, __PRIVATE_dbDocumentSize(t2));
+    })).next((() => ({
+      documents: n,
+      Mr: r
+    })));
+  }
+  Cr(e, t, n) {
+    if (t.isEmpty()) return PersistencePromise.resolve();
+    let r = new SortedSet(__PRIVATE_dbKeyComparator);
+    t.forEach(((e2) => r = r.add(e2)));
+    const i = IDBKeyRange.bound(__PRIVATE_dbKey(r.first()), __PRIVATE_dbKey(r.last())), s = r.getIterator();
+    let o = s.getNext();
+    return __PRIVATE_remoteDocumentsStore(e).X({
+      index: _e,
+      range: i
+    }, ((e2, t2, r2) => {
+      const i2 = DocumentKey.fromSegments([...t2.prefixPath, t2.collectionGroup, t2.documentId]);
+      for (; o && __PRIVATE_dbKeyComparator(o, i2) < 0; ) n(o, null), o = s.getNext();
+      o && o.isEqual(i2) && // Key found in cache.
+      (n(o, t2), o = s.hasNext() ? s.getNext() : null), // Skip to the next key (if there is one).
+      o ? r2.G(__PRIVATE_dbKey(o)) : r2.done();
+    })).next((() => {
+      for (; o; ) n(o, null), o = s.hasNext() ? s.getNext() : null;
+    }));
+  }
+  getDocumentsMatchingQuery(e, t, n, r, i) {
+    const s = t.path, o = [s.popLast().toArray(), s.lastSegment(), __PRIVATE_toDbTimestampKey(n.readTime), n.documentKey.path.isEmpty() ? "" : n.documentKey.path.lastSegment()], _ = [s.popLast().toArray(), s.lastSegment(), [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER], ""];
+    return __PRIVATE_remoteDocumentsStore(e).j(IDBKeyRange.bound(o, _, true)).next(((e2) => {
+      null == i || i.incrementDocumentReadCount(e2.length);
+      let n2 = __PRIVATE_mutableDocumentMap();
+      for (const i2 of e2) {
+        const e3 = this.Dr(DocumentKey.fromSegments(i2.prefixPath.concat(i2.collectionGroup, i2.documentId)), i2);
+        e3.isFoundDocument() && (__PRIVATE_queryMatches(t, e3) || r.has(e3.key)) && // Either the document matches the given query, or it is mutated.
+        (n2 = n2.insert(e3.key, e3));
+      }
+      return n2;
+    }));
+  }
+  getAllFromCollectionGroup(e, t, n, r) {
+    let i = __PRIVATE_mutableDocumentMap();
+    const s = __PRIVATE_dbCollectionGroupKey(t, n), o = __PRIVATE_dbCollectionGroupKey(t, IndexOffset.max());
+    return __PRIVATE_remoteDocumentsStore(e).X({
+      index: ue,
+      range: IDBKeyRange.bound(s, o, true)
+    }, ((e2, t2, n2) => {
+      const s2 = this.Dr(DocumentKey.fromSegments(t2.prefixPath.concat(t2.collectionGroup, t2.documentId)), t2);
+      i = i.insert(s2.key, s2), i.size === r && n2.done();
+    })).next((() => i));
+  }
+  newChangeBuffer(e) {
+    return new __PRIVATE_IndexedDbRemoteDocumentChangeBuffer(this, !!e && e.trackRemovals);
+  }
+  getSize(e) {
+    return this.getMetadata(e).next(((e2) => e2.byteSize));
+  }
+  getMetadata(e) {
+    return __PRIVATE_documentGlobalStore(e).get(he).next(((e2) => (__PRIVATE_hardAssert(!!e2, 20021), e2)));
+  }
+  br(e, t) {
+    return __PRIVATE_documentGlobalStore(e).put(he, t);
+  }
+  /**
+   * Decodes `dbRemoteDoc` and returns the document (or an invalid document if
+   * the document corresponds to the format used for sentinel deletes).
+   */
+  Dr(e, t) {
+    if (t) {
+      const e2 = __PRIVATE_fromDbRemoteDocument(this.serializer, t);
+      if (!(e2.isNoDocument() && e2.version.isEqual(SnapshotVersion.min()))) return e2;
+    }
+    return MutableDocument.newInvalidDocument(e);
+  }
+}
+function __PRIVATE_newIndexedDbRemoteDocumentCache(e) {
+  return new __PRIVATE_IndexedDbRemoteDocumentCacheImpl(e);
+}
+class __PRIVATE_IndexedDbRemoteDocumentChangeBuffer extends RemoteDocumentChangeBuffer {
+  /**
+   * @param documentCache - The IndexedDbRemoteDocumentCache to apply the changes to.
+   * @param trackRemovals - Whether to create sentinel deletes that can be tracked by
+   * `getNewDocumentChanges()`.
+   */
+  constructor(e, t) {
+    super(), this.Or = e, this.trackRemovals = t, // A map of document sizes and read times prior to applying the changes in
+    // this buffer.
+    this.Nr = new ObjectMap(((e2) => e2.toString()), ((e2, t2) => e2.isEqual(t2)));
+  }
+  applyChanges(e) {
+    const t = [];
+    let n = 0, r = new SortedSet(((e2, t2) => __PRIVATE_primitiveComparator(e2.canonicalString(), t2.canonicalString())));
+    return this.changes.forEach(((i, s) => {
+      const o = this.Nr.get(i);
+      if (t.push(this.Or.removeEntry(e, i, o.readTime)), s.isValidDocument()) {
+        const _ = __PRIVATE_toDbRemoteDocument(this.Or.serializer, s);
+        r = r.add(i.path.popLast());
+        const a = __PRIVATE_dbDocumentSize(_);
+        n += a - o.size, t.push(this.Or.addEntry(e, i, _));
+      } else if (n -= o.size, this.trackRemovals) {
+        const n2 = __PRIVATE_toDbRemoteDocument(this.Or.serializer, s.convertToNoDocument(SnapshotVersion.min()));
+        t.push(this.Or.addEntry(e, i, n2));
+      }
+    })), r.forEach(((n2) => {
+      t.push(this.Or.indexManager.addToCollectionParentIndex(e, n2));
+    })), t.push(this.Or.updateMetadata(e, n)), PersistencePromise.waitFor(t);
+  }
+  getFromCache(e, t) {
+    return this.Or.vr(e, t).next(((e2) => (this.Nr.set(t, {
+      size: e2.size,
+      readTime: e2.document.readTime
+    }), e2.document)));
+  }
+  getAllFromCache(e, t) {
+    return this.Or.Fr(e, t).next((({ documents: e2, Mr: t2 }) => (
+      // Note: `getAllFromCache` returns two maps instead of a single map from
+      // keys to `DocumentSizeEntry`s. This is to allow returning the
+      // `MutableDocumentMap` directly, without a conversion.
+      (t2.forEach(((t3, n) => {
+        this.Nr.set(t3, {
+          size: n,
+          readTime: e2.get(t3).readTime
+        });
+      })), e2)
+    )));
+  }
+}
+function __PRIVATE_documentGlobalStore(e) {
+  return __PRIVATE_getStore(e, le);
+}
+function __PRIVATE_remoteDocumentsStore(e) {
+  return __PRIVATE_getStore(e, se);
+}
+function __PRIVATE_dbKey(e) {
+  const t = e.path.toArray();
+  return [
+    /* prefix path */
+    t.slice(0, t.length - 2),
+    /* collection id */
+    t[t.length - 2],
+    /* document id */
+    t[t.length - 1]
+  ];
+}
+function __PRIVATE_dbCollectionGroupKey(e, t) {
+  const n = t.documentKey.path.toArray();
+  return [
+    /* collection id */
+    e,
+    __PRIVATE_toDbTimestampKey(t.readTime),
+    /* prefix path */
+    n.slice(0, n.length - 2),
+    /* document id */
+    n.length > 0 ? n[n.length - 1] : ""
+  ];
+}
+function __PRIVATE_dbKeyComparator(e, t) {
+  const n = e.path.toArray(), r = t.path.toArray();
+  let i = 0;
+  for (let e2 = 0; e2 < n.length - 2 && e2 < r.length - 2; ++e2) if (i = __PRIVATE_primitiveComparator(n[e2], r[e2]), i) return i;
+  return i = __PRIVATE_primitiveComparator(n.length, r.length), i || (i = __PRIVATE_primitiveComparator(n[n.length - 2], r[r.length - 2]), i || __PRIVATE_primitiveComparator(n[n.length - 1], r[r.length - 1]));
 }
 /**
  * @license
@@ -33330,6 +36578,629 @@ class __PRIVATE_MemoryLruDelegate {
 }
 /**
  * @license
+ * Copyright 2020 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+class __PRIVATE_SchemaConverter {
+  constructor(e) {
+    this.serializer = e;
+  }
+  /**
+   * Performs database creation and schema upgrades.
+   *
+   * Note that in production, this method is only ever used to upgrade the schema
+   * to SCHEMA_VERSION. Different values of toVersion are only used for testing
+   * and local feature development.
+   */
+  q(e, t, n, r) {
+    const i = new __PRIVATE_SimpleDbTransaction("createOrUpgrade", t);
+    n < 1 && r >= 1 && (!(function __PRIVATE_createPrimaryClientStore(e2) {
+      e2.createObjectStore(J);
+    })(e), (function __PRIVATE_createMutationQueue(e2) {
+      e2.createObjectStore(Y, {
+        keyPath: Z
+      });
+      const t2 = e2.createObjectStore(X, {
+        keyPath: ee,
+        autoIncrement: true
+      });
+      t2.createIndex(te, ne, {
+        unique: true
+      }), e2.createObjectStore(ie);
+    })(e), __PRIVATE_createQueryCache(e), (function __PRIVATE_createLegacyRemoteDocumentCache(e2) {
+      e2.createObjectStore(j);
+    })(e));
+    let s = PersistencePromise.resolve();
+    return n < 3 && r >= 3 && // Brand new clients don't need to drop and recreate--only clients that
+    // potentially have corrupt data.
+    (0 !== n && (!(function __PRIVATE_dropQueryCache(e2) {
+      e2.deleteObjectStore(de), e2.deleteObjectStore(Pe), e2.deleteObjectStore(me);
+    })(e), __PRIVATE_createQueryCache(e)), s = s.next((() => (
+      /**
+      * Creates the target global singleton row.
+      *
+      * @param txn - The version upgrade transaction for indexeddb
+      */
+      (function __PRIVATE_writeEmptyTargetGlobalEntry(e2) {
+        const t2 = e2.store(me), n2 = {
+          highestTargetId: 0,
+          highestListenSequenceNumber: 0,
+          lastRemoteSnapshotVersion: SnapshotVersion.min().toTimestamp(),
+          targetCount: 0
+        };
+        return t2.put(Ve, n2);
+      })(i)
+    )))), n < 4 && r >= 4 && (0 !== n && // Schema version 3 uses auto-generated keys to generate globally unique
+    // mutation batch IDs (this was previously ensured internally by the
+    // client). To migrate to the new schema, we have to read all mutations
+    // and write them back out. We preserve the existing batch IDs to guarantee
+    // consistency with other object stores. Any further mutation batch IDs will
+    // be auto-generated.
+    (s = s.next((() => (function __PRIVATE_upgradeMutationBatchSchemaAndMigrateData(e2, t2) {
+      const n2 = t2.store(X);
+      return n2.j().next(((n3) => {
+        e2.deleteObjectStore(X);
+        e2.createObjectStore(X, {
+          keyPath: ee,
+          autoIncrement: true
+        }).createIndex(te, ne, {
+          unique: true
+        });
+        const r2 = t2.store(X), i2 = n3.map(((e3) => r2.put(e3)));
+        return PersistencePromise.waitFor(i2);
+      }));
+    })(e, i)))), s = s.next((() => {
+      !(function __PRIVATE_createClientMetadataStore(e2) {
+        e2.createObjectStore(pe, {
+          keyPath: ye
+        });
+      })(e);
+    }))), n < 5 && r >= 5 && (s = s.next((() => this.pi(i)))), n < 6 && r >= 6 && (s = s.next((() => ((function __PRIVATE_createDocumentGlobalStore(e2) {
+      e2.createObjectStore(le);
+    })(e), this.yi(i))))), n < 7 && r >= 7 && (s = s.next((() => this.wi(i)))), n < 8 && r >= 8 && (s = s.next((() => this.Si(e, i)))), n < 9 && r >= 9 && (s = s.next((() => {
+      !(function __PRIVATE_dropRemoteDocumentChangesStore(e2) {
+        e2.objectStoreNames.contains("remoteDocumentChanges") && e2.deleteObjectStore("remoteDocumentChanges");
+      })(e);
+    }))), n < 10 && r >= 10 && (s = s.next((() => this.bi(i)))), n < 11 && r >= 11 && (s = s.next((() => {
+      !(function __PRIVATE_createBundlesStore(e2) {
+        e2.createObjectStore(we, {
+          keyPath: Se
+        });
+      })(e), (function __PRIVATE_createNamedQueriesStore(e2) {
+        e2.createObjectStore(be, {
+          keyPath: De
+        });
+      })(e);
+    }))), n < 12 && r >= 12 && (s = s.next((() => {
+      !(function __PRIVATE_createDocumentOverlayStore(e2) {
+        const t2 = e2.createObjectStore($e, {
+          keyPath: Ue
+        });
+        t2.createIndex(Ke, We, {
+          unique: false
+        }), t2.createIndex(Ge, ze, {
+          unique: false
+        });
+      })(e);
+    }))), n < 13 && r >= 13 && (s = s.next((() => (function __PRIVATE_createRemoteDocumentCache(e2) {
+      const t2 = e2.createObjectStore(se, {
+        keyPath: oe
+      });
+      t2.createIndex(_e, ae), t2.createIndex(ue, ce);
+    })(e))).next((() => this.Di(e, i))).next((() => e.deleteObjectStore(j)))), n < 14 && r >= 14 && (s = s.next((() => this.Ci(e, i)))), n < 15 && r >= 15 && (s = s.next((() => (function __PRIVATE_createFieldIndex(e2) {
+      const t2 = e2.createObjectStore(ve, {
+        keyPath: Ce,
+        autoIncrement: true
+      });
+      t2.createIndex(Fe, Me, {
+        unique: false
+      });
+      const n2 = e2.createObjectStore(xe, {
+        keyPath: Oe
+      });
+      n2.createIndex(Ne, Be, {
+        unique: false
+      });
+      const r2 = e2.createObjectStore(Le, {
+        keyPath: ke
+      });
+      r2.createIndex(qe, Qe, {
+        unique: false
+      });
+    })(e)))), n < 16 && r >= 16 && // Clear the object stores to remove possibly corrupted index entries
+    (s = s.next((() => {
+      t.objectStore(xe).clear();
+    })).next((() => {
+      t.objectStore(Le).clear();
+    }))), n < 17 && r >= 17 && (s = s.next((() => {
+      !(function __PRIVATE_createGlobalsStore(e2) {
+        e2.createObjectStore(je, {
+          keyPath: Je
+        });
+      })(e);
+    }))), n < 18 && r >= 18 && isSafariOrWebkit() && (s = s.next((() => {
+      t.objectStore(xe).clear();
+    })).next((() => {
+      t.objectStore(Le).clear();
+    }))), s;
+  }
+  yi(e) {
+    let t = 0;
+    return e.store(j).X(((e2, n) => {
+      t += __PRIVATE_dbDocumentSize(n);
+    })).next((() => {
+      const n = {
+        byteSize: t
+      };
+      return e.store(le).put(he, n);
+    }));
+  }
+  pi(e) {
+    const t = e.store(Y), n = e.store(X);
+    return t.j().next(((t2) => PersistencePromise.forEach(t2, ((t3) => {
+      const r = IDBKeyRange.bound([t3.userId, G], [t3.userId, t3.lastAcknowledgedBatchId]);
+      return n.j(te, r).next(((n2) => PersistencePromise.forEach(n2, ((n3) => {
+        __PRIVATE_hardAssert(n3.userId === t3.userId, 18650, "Cannot process batch from unexpected user", {
+          batchId: n3.batchId
+        });
+        const r2 = __PRIVATE_fromDbMutationBatch(this.serializer, n3);
+        return removeMutationBatch(e, t3.userId, r2).next((() => {
+        }));
+      }))));
+    }))));
+  }
+  /**
+   * Ensures that every document in the remote document cache has a corresponding sentinel row
+   * with a sequence number. Missing rows are given the most recently used sequence number.
+   */
+  wi(e) {
+    const t = e.store(de), n = e.store(j);
+    return e.store(me).get(Ve).next(((e2) => {
+      const r = [];
+      return n.X(((n2, i) => {
+        const s = new ResourcePath(n2), o = (function __PRIVATE_sentinelKey(e3) {
+          return [0, __PRIVATE_encodeResourcePath(e3)];
+        })(s);
+        r.push(t.get(o).next(((n3) => n3 ? PersistencePromise.resolve() : ((n4) => t.put({
+          targetId: 0,
+          path: __PRIVATE_encodeResourcePath(n4),
+          sequenceNumber: e2.highestListenSequenceNumber
+        }))(s))));
+      })).next((() => PersistencePromise.waitFor(r)));
+    }));
+  }
+  Si(e, t) {
+    e.createObjectStore(fe, {
+      keyPath: ge
+    });
+    const n = t.store(fe), r = new __PRIVATE_MemoryCollectionParentIndex(), addEntry = (e2) => {
+      if (r.add(e2)) {
+        const t2 = e2.lastSegment(), r2 = e2.popLast();
+        return n.put({
+          collectionId: t2,
+          parent: __PRIVATE_encodeResourcePath(r2)
+        });
+      }
+    };
+    return t.store(j).X({
+      Z: true
+    }, ((e2, t2) => {
+      const n2 = new ResourcePath(e2);
+      return addEntry(n2.popLast());
+    })).next((() => t.store(ie).X({
+      Z: true
+    }, (([e2, t2, n2], r2) => {
+      const i = __PRIVATE_decodeResourcePath(t2);
+      return addEntry(i.popLast());
+    }))));
+  }
+  bi(e) {
+    const t = e.store(Pe);
+    return t.X(((e2, n) => {
+      const r = __PRIVATE_fromDbTarget(n), i = __PRIVATE_toDbTarget(this.serializer, r);
+      return t.put(i);
+    }));
+  }
+  Di(e, t) {
+    const n = t.store(j), r = [];
+    return n.X(((e2, n2) => {
+      const i = t.store(se), s = (function __PRIVATE_extractKey(e3) {
+        return e3.document ? new DocumentKey(ResourcePath.fromString(e3.document.name).popFirst(5)) : e3.noDocument ? DocumentKey.fromSegments(e3.noDocument.path) : e3.unknownDocument ? DocumentKey.fromSegments(e3.unknownDocument.path) : fail(36783);
+      })(n2).path.toArray(), o = {
+        prefixPath: s.slice(0, s.length - 2),
+        collectionGroup: s[s.length - 2],
+        documentId: s[s.length - 1],
+        readTime: n2.readTime || [0, 0],
+        unknownDocument: n2.unknownDocument,
+        noDocument: n2.noDocument,
+        document: n2.document,
+        hasCommittedMutations: !!n2.hasCommittedMutations
+      };
+      r.push(i.put(o));
+    })).next((() => PersistencePromise.waitFor(r)));
+  }
+  Ci(e, t) {
+    const n = t.store(X), r = __PRIVATE_newIndexedDbRemoteDocumentCache(this.serializer), i = new __PRIVATE_MemoryPersistence(__PRIVATE_MemoryEagerDelegate.Vi, this.serializer.gt);
+    return n.j().next(((e2) => {
+      const n2 = /* @__PURE__ */ new Map();
+      return e2.forEach(((e3) => {
+        var t2;
+        let r2 = null !== (t2 = n2.get(e3.userId)) && void 0 !== t2 ? t2 : __PRIVATE_documentKeySet();
+        __PRIVATE_fromDbMutationBatch(this.serializer, e3).keys().forEach(((e4) => r2 = r2.add(e4))), n2.set(e3.userId, r2);
+      })), PersistencePromise.forEach(n2, ((e3, n3) => {
+        const s = new User(n3), o = __PRIVATE_IndexedDbDocumentOverlayCache.yt(this.serializer, s), _ = i.getIndexManager(s), a = __PRIVATE_IndexedDbMutationQueue.yt(s, this.serializer, _, i.referenceDelegate);
+        return new LocalDocumentsView(r, a, o, _).recalculateAndSaveOverlaysForDocumentKeys(new __PRIVATE_IndexedDbTransaction(t, __PRIVATE_ListenSequence.ue), e3).next();
+      }));
+    }));
+  }
+}
+function __PRIVATE_createQueryCache(e) {
+  e.createObjectStore(de, {
+    keyPath: Ee
+  }).createIndex(Ae, Re, {
+    unique: true
+  });
+  e.createObjectStore(Pe, {
+    keyPath: "targetId"
+  }).createIndex(Te, Ie, {
+    unique: true
+  }), e.createObjectStore(me);
+}
+const Nt = "IndexedDbPersistence", Bt = 18e5, Lt = 5e3, kt = "Failed to obtain exclusive access to the persistence layer. To allow shared access, multi-tab synchronization has to be enabled in all tabs. If you are using `experimentalForceOwningTab:true`, make sure that only one tab has persistence enabled at any given time.", qt = "main";
+class __PRIVATE_IndexedDbPersistence {
+  constructor(e, t, n, r, i, s, o, _, a, u, c = 18) {
+    if (this.allowTabSynchronization = e, this.persistenceKey = t, this.clientId = n, this.Fi = i, this.window = s, this.document = o, this.Mi = a, this.xi = u, this.Oi = c, this.ui = null, this.ci = false, this.isPrimary = false, this.networkEnabled = true, /** Our window.unload handler, if registered. */
+    this.Ni = null, this.inForeground = false, /** Our 'visibilitychange' listener if registered. */
+    this.Bi = null, /** The client metadata refresh task. */
+    this.Li = null, /** The last time we garbage collected the client metadata object store. */
+    this.ki = Number.NEGATIVE_INFINITY, /** A listener to notify on primary state changes. */
+    this.qi = (e2) => Promise.resolve(), !__PRIVATE_IndexedDbPersistence.C()) throw new FirestoreError(N.UNIMPLEMENTED, "This platform is either missing IndexedDB or is known to have an incomplete implementation. Offline persistence has been disabled.");
+    this.referenceDelegate = new __PRIVATE_IndexedDbLruDelegateImpl(this, r), this.Qi = t + qt, this.serializer = new __PRIVATE_LocalSerializer(_), this.$i = new __PRIVATE_SimpleDb(this.Qi, this.Oi, new __PRIVATE_SchemaConverter(this.serializer)), this.li = new __PRIVATE_IndexedDbGlobalsCache(), this.hi = new __PRIVATE_IndexedDbTargetCache(this.referenceDelegate, this.serializer), this.remoteDocumentCache = __PRIVATE_newIndexedDbRemoteDocumentCache(this.serializer), this.Ti = new __PRIVATE_IndexedDbBundleCache(), this.window && this.window.localStorage ? this.Ui = this.window.localStorage : (this.Ui = null, false === u && __PRIVATE_logError(Nt, "LocalStorage is unavailable. As a result, persistence may not work reliably. In particular enablePersistence() could fail immediately after refreshing the page."));
+  }
+  /**
+   * Attempt to start IndexedDb persistence.
+   *
+   * @returns Whether persistence was enabled.
+   */
+  start() {
+    return this.Ki().then((() => {
+      if (!this.isPrimary && !this.allowTabSynchronization)
+        throw new FirestoreError(N.FAILED_PRECONDITION, kt);
+      return this.Wi(), this.Gi(), this.zi(), this.runTransaction("getHighestListenSequenceNumber", "readonly", ((e) => this.hi.getHighestSequenceNumber(e)));
+    })).then(((e) => {
+      this.ui = new __PRIVATE_ListenSequence(e, this.Mi);
+    })).then((() => {
+      this.ci = true;
+    })).catch(((e) => (this.$i && this.$i.close(), Promise.reject(e))));
+  }
+  /**
+   * Registers a listener that gets called when the primary state of the
+   * instance changes. Upon registering, this listener is invoked immediately
+   * with the current primary state.
+   *
+   * PORTING NOTE: This is only used for Web multi-tab.
+   */
+  ji(e) {
+    return this.qi = async (t) => {
+      if (this.started) return e(t);
+    }, e(this.isPrimary);
+  }
+  /**
+   * Registers a listener that gets called when the underlying database receives
+   * an event indicating that it either has been deleted or is pending deletion
+   * and must be closed.
+   *
+   * For example, this callback will be called in the case that multi-tab
+   * IndexedDB persistence is in use and another tab calls
+   * clearIndexedDbPersistence(). In that case, this Firestore instance must
+   * close its IndexedDB connection in order to allow the deletion initiated by
+   * the other tab to proceed.
+   *
+   * This method may only be called once; subsequent invocations will result in
+   * an exception, refusing to supersede the previously-registered listener.
+   *
+   * PORTING NOTE: This is only used for Web multi-tab.
+   */
+  setDatabaseDeletedListener(e) {
+    this.$i.setDatabaseDeletedListener(e);
+  }
+  /**
+   * Adjusts the current network state in the client's metadata, potentially
+   * affecting the primary lease.
+   *
+   * PORTING NOTE: This is only used for Web multi-tab.
+   */
+  setNetworkEnabled(e) {
+    this.networkEnabled !== e && (this.networkEnabled = e, // Schedule a primary lease refresh for immediate execution. The eventual
+    // lease update will be propagated via `primaryStateListener`.
+    this.Fi.enqueueAndForget((async () => {
+      this.started && await this.Ki();
+    })));
+  }
+  /**
+   * Updates the client metadata in IndexedDb and attempts to either obtain or
+   * extend the primary lease for the local client. Asynchronously notifies the
+   * primary state listener if the client either newly obtained or released its
+   * primary lease.
+   */
+  Ki() {
+    return this.runTransaction("updateClientMetadataAndTryBecomePrimary", "readwrite", ((e) => __PRIVATE_clientMetadataStore(e).put({
+      clientId: this.clientId,
+      updateTimeMs: Date.now(),
+      networkEnabled: this.networkEnabled,
+      inForeground: this.inForeground
+    }).next((() => {
+      if (this.isPrimary) return this.Ji(e).next(((e2) => {
+        e2 || (this.isPrimary = false, this.Fi.enqueueRetryable((() => this.qi(false))));
+      }));
+    })).next((() => this.Hi(e))).next(((t) => this.isPrimary && !t ? this.Yi(e).next((() => false)) : !!t && this.Zi(e).next((() => true)))))).catch(((e) => {
+      if (__PRIVATE_isIndexedDbTransactionError(e))
+        return __PRIVATE_logDebug(Nt, "Failed to extend owner lease: ", e), this.isPrimary;
+      if (!this.allowTabSynchronization) throw e;
+      return __PRIVATE_logDebug(Nt, "Releasing owner lease after error during lease refresh", e), /* isPrimary= */
+      false;
+    })).then(((e) => {
+      this.isPrimary !== e && this.Fi.enqueueRetryable((() => this.qi(e))), this.isPrimary = e;
+    }));
+  }
+  Ji(e) {
+    return __PRIVATE_primaryClientStore(e).get(H).next(((e2) => PersistencePromise.resolve(this.Xi(e2))));
+  }
+  es(e) {
+    return __PRIVATE_clientMetadataStore(e).delete(this.clientId);
+  }
+  /**
+   * If the garbage collection threshold has passed, prunes the
+   * RemoteDocumentChanges and the ClientMetadata store based on the last update
+   * time of all clients.
+   */
+  async ts() {
+    if (this.isPrimary && !this.ns(this.ki, Bt)) {
+      this.ki = Date.now();
+      const e = await this.runTransaction("maybeGarbageCollectMultiClientState", "readwrite-primary", ((e2) => {
+        const t = __PRIVATE_getStore(e2, pe);
+        return t.j().next(((e3) => {
+          const n = this.rs(e3, Bt), r = e3.filter(((e4) => -1 === n.indexOf(e4)));
+          return PersistencePromise.forEach(r, ((e4) => t.delete(e4.clientId))).next((() => r));
+        }));
+      })).catch((() => []));
+      if (this.Ui) for (const t of e) this.Ui.removeItem(this.ss(t.clientId));
+    }
+  }
+  /**
+   * Schedules a recurring timer to update the client metadata and to either
+   * extend or acquire the primary lease if the client is eligible.
+   */
+  zi() {
+    this.Li = this.Fi.enqueueAfterDelay("client_metadata_refresh", 4e3, (() => this.Ki().then((() => this.ts())).then((() => this.zi()))));
+  }
+  /** Checks whether `client` is the local client. */
+  Xi(e) {
+    return !!e && e.ownerId === this.clientId;
+  }
+  /**
+   * Evaluate the state of all active clients and determine whether the local
+   * client is or can act as the holder of the primary lease. Returns whether
+   * the client is eligible for the lease, but does not actually acquire it.
+   * May return 'false' even if there is no active leaseholder and another
+   * (foreground) client should become leaseholder instead.
+   */
+  Hi(e) {
+    if (this.xi) return PersistencePromise.resolve(true);
+    return __PRIVATE_primaryClientStore(e).get(H).next(((t) => {
+      if (null !== t && this.ns(t.leaseTimestampMs, Lt) && !this._s(t.ownerId)) {
+        if (this.Xi(t) && this.networkEnabled) return true;
+        if (!this.Xi(t)) {
+          if (!t.allowTabSynchronization)
+            throw new FirestoreError(N.FAILED_PRECONDITION, kt);
+          return false;
+        }
+      }
+      return !(!this.networkEnabled || !this.inForeground) || __PRIVATE_clientMetadataStore(e).j().next(((e2) => void 0 === this.rs(e2, Lt).find(((e3) => {
+        if (this.clientId !== e3.clientId) {
+          const t2 = !this.networkEnabled && e3.networkEnabled, n = !this.inForeground && e3.inForeground, r = this.networkEnabled === e3.networkEnabled;
+          if (t2 || n && r) return true;
+        }
+        return false;
+      }))));
+    })).next(((e2) => (this.isPrimary !== e2 && __PRIVATE_logDebug(Nt, `Client ${e2 ? "is" : "is not"} eligible for a primary lease.`), e2)));
+  }
+  async shutdown() {
+    this.ci = false, this.us(), this.Li && (this.Li.cancel(), this.Li = null), this.cs(), this.ls(), // Use `SimpleDb.runTransaction` directly to avoid failing if another tab
+    // has obtained the primary lease.
+    await this.$i.runTransaction("shutdown", "readwrite", [J, pe], ((e) => {
+      const t = new __PRIVATE_IndexedDbTransaction(e, __PRIVATE_ListenSequence.ue);
+      return this.Yi(t).next((() => this.es(t)));
+    })), this.$i.close(), // Remove the entry marking the client as zombied from LocalStorage since
+    // we successfully deleted its metadata from IndexedDb.
+    this.hs();
+  }
+  /**
+   * Returns clients that are not zombied and have an updateTime within the
+   * provided threshold.
+   */
+  rs(e, t) {
+    return e.filter(((e2) => this.ns(e2.updateTimeMs, t) && !this._s(e2.clientId)));
+  }
+  /**
+   * Returns the IDs of the clients that are currently active. If multi-tab
+   * is not supported, returns an array that only contains the local client's
+   * ID.
+   *
+   * PORTING NOTE: This is only used for Web multi-tab.
+   */
+  Ps() {
+    return this.runTransaction("getActiveClients", "readonly", ((e) => __PRIVATE_clientMetadataStore(e).j().next(((e2) => this.rs(e2, Bt).map(((e3) => e3.clientId))))));
+  }
+  get started() {
+    return this.ci;
+  }
+  getGlobalsCache() {
+    return this.li;
+  }
+  getMutationQueue(e, t) {
+    return __PRIVATE_IndexedDbMutationQueue.yt(e, this.serializer, t, this.referenceDelegate);
+  }
+  getTargetCache() {
+    return this.hi;
+  }
+  getRemoteDocumentCache() {
+    return this.remoteDocumentCache;
+  }
+  getIndexManager(e) {
+    return new __PRIVATE_IndexedDbIndexManager(e, this.serializer.gt.databaseId);
+  }
+  getDocumentOverlayCache(e) {
+    return __PRIVATE_IndexedDbDocumentOverlayCache.yt(this.serializer, e);
+  }
+  getBundleCache() {
+    return this.Ti;
+  }
+  runTransaction(e, t, n) {
+    __PRIVATE_logDebug(Nt, "Starting transaction:", e);
+    const r = "readonly" === t ? "readonly" : "readwrite", i = (
+      /** Returns the object stores for the provided schema. */
+      (function __PRIVATE_getObjectStores(e2) {
+        return 18 === e2 ? rt : 17 === e2 ? nt : 16 === e2 ? tt : 15 === e2 ? et : 14 === e2 ? Xe : 13 === e2 ? Ze : 12 === e2 ? Ye : 11 === e2 ? He : void fail(60245);
+      })(this.Oi)
+    );
+    let s;
+    return this.$i.runTransaction(e, r, i, ((r2) => (s = new __PRIVATE_IndexedDbTransaction(r2, this.ui ? this.ui.next() : __PRIVATE_ListenSequence.ue), "readwrite-primary" === t ? this.Ji(s).next(((e2) => !!e2 || this.Hi(s))).next(((t2) => {
+      if (!t2) throw __PRIVATE_logError(`Failed to obtain primary lease for action '${e}'.`), this.isPrimary = false, this.Fi.enqueueRetryable((() => this.qi(false))), new FirestoreError(N.FAILED_PRECONDITION, $);
+      return n(s);
+    })).next(((e2) => this.Zi(s).next((() => e2)))) : this.Ts(s).next((() => n(s)))))).then(((e2) => (s.raiseOnCommittedEvent(), e2)));
+  }
+  /**
+   * Verifies that the current tab is the primary leaseholder or alternatively
+   * that the leaseholder has opted into multi-tab synchronization.
+   */
+  // TODO(b/114226234): Remove this check when `synchronizeTabs` can no longer
+  // be turned off.
+  Ts(e) {
+    return __PRIVATE_primaryClientStore(e).get(H).next(((e2) => {
+      if (null !== e2 && this.ns(e2.leaseTimestampMs, Lt) && !this._s(e2.ownerId) && !this.Xi(e2) && !(this.xi || this.allowTabSynchronization && e2.allowTabSynchronization)) throw new FirestoreError(N.FAILED_PRECONDITION, kt);
+    }));
+  }
+  /**
+   * Obtains or extends the new primary lease for the local client. This
+   * method does not verify that the client is eligible for this lease.
+   */
+  Zi(e) {
+    const t = {
+      ownerId: this.clientId,
+      allowTabSynchronization: this.allowTabSynchronization,
+      leaseTimestampMs: Date.now()
+    };
+    return __PRIVATE_primaryClientStore(e).put(H, t);
+  }
+  static C() {
+    return __PRIVATE_SimpleDb.C();
+  }
+  /** Checks the primary lease and removes it if we are the current primary. */
+  Yi(e) {
+    const t = __PRIVATE_primaryClientStore(e);
+    return t.get(H).next(((e2) => this.Xi(e2) ? (__PRIVATE_logDebug(Nt, "Releasing primary lease."), t.delete(H)) : PersistencePromise.resolve()));
+  }
+  /** Verifies that `updateTimeMs` is within `maxAgeMs`. */
+  ns(e, t) {
+    const n = Date.now();
+    return !(e < n - t) && (!(e > n) || (__PRIVATE_logError(`Detected an update time that is in the future: ${e} > ${n}`), false));
+  }
+  Wi() {
+    null !== this.document && "function" == typeof this.document.addEventListener && (this.Bi = () => {
+      this.Fi.enqueueAndForget((() => (this.inForeground = "visible" === this.document.visibilityState, this.Ki())));
+    }, this.document.addEventListener("visibilitychange", this.Bi), this.inForeground = "visible" === this.document.visibilityState);
+  }
+  cs() {
+    this.Bi && (this.document.removeEventListener("visibilitychange", this.Bi), this.Bi = null);
+  }
+  /**
+   * Attaches a window.unload handler that will synchronously write our
+   * clientId to a "zombie client id" location in LocalStorage. This can be used
+   * by tabs trying to acquire the primary lease to determine that the lease
+   * is no longer valid even if the timestamp is recent. This is particularly
+   * important for the refresh case (so the tab correctly re-acquires the
+   * primary lease). LocalStorage is used for this rather than IndexedDb because
+   * it is a synchronous API and so can be used reliably from  an unload
+   * handler.
+   */
+  Gi() {
+    var e;
+    "function" == typeof (null === (e = this.window) || void 0 === e ? void 0 : e.addEventListener) && (this.Ni = () => {
+      this.us();
+      const e2 = /(?:Version|Mobile)\/1[456]/;
+      isSafari() && (navigator.appVersion.match(e2) || navigator.userAgent.match(e2)) && // On Safari 14, 15, and 16, we do not run any cleanup actions as it might
+      // trigger a bug that prevents Safari from re-opening IndexedDB during
+      // the next page load.
+      // See https://bugs.webkit.org/show_bug.cgi?id=226547
+      this.Fi.enterRestrictedMode(
+        /* purgeExistingTasks= */
+        true
+      ), this.Fi.enqueueAndForget((() => this.shutdown()));
+    }, this.window.addEventListener("pagehide", this.Ni));
+  }
+  ls() {
+    this.Ni && (this.window.removeEventListener("pagehide", this.Ni), this.Ni = null);
+  }
+  /**
+   * Returns whether a client is "zombied" based on its LocalStorage entry.
+   * Clients become zombied when their tab closes without running all of the
+   * cleanup logic in `shutdown()`.
+   */
+  _s(e) {
+    var t;
+    try {
+      const n = null !== (null === (t = this.Ui) || void 0 === t ? void 0 : t.getItem(this.ss(e)));
+      return __PRIVATE_logDebug(Nt, `Client '${e}' ${n ? "is" : "is not"} zombied in LocalStorage`), n;
+    } catch (e2) {
+      return __PRIVATE_logError(Nt, "Failed to get zombied client id.", e2), false;
+    }
+  }
+  /**
+   * Record client as zombied (a client that had its tab closed). Zombied
+   * clients are ignored during primary tab selection.
+   */
+  us() {
+    if (this.Ui) try {
+      this.Ui.setItem(this.ss(this.clientId), String(Date.now()));
+    } catch (e) {
+      __PRIVATE_logError("Failed to set zombie client id.", e);
+    }
+  }
+  /** Removes the zombied client entry if it exists. */
+  hs() {
+    if (this.Ui) try {
+      this.Ui.removeItem(this.ss(this.clientId));
+    } catch (e) {
+    }
+  }
+  ss(e) {
+    return `firestore_zombie_${this.persistenceKey}_${e}`;
+  }
+}
+function __PRIVATE_primaryClientStore(e) {
+  return __PRIVATE_getStore(e, J);
+}
+function __PRIVATE_clientMetadataStore(e) {
+  return __PRIVATE_getStore(e, pe);
+}
+function __PRIVATE_indexedDbStoragePrefix(e, t) {
+  let n = e.projectId;
+  return e.isDefaultDatabase || (n += "." + e.database), "firestore/" + t + "/" + n + "/";
+}
+/**
+ * @license
  * Copyright 2017 Google LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -33751,11 +37622,147 @@ function __PRIVATE_localStoreExecuteQuery(e, t, n) {
     }))))
   );
 }
+function __PRIVATE_localStoreGetCachedTarget(e, t) {
+  const n = __PRIVATE_debugCast(e), r = __PRIVATE_debugCast(n.hi), i = n.Fs.get(t);
+  return i ? Promise.resolve(i.target) : n.persistence.runTransaction("Get target data", "readonly", ((e2) => r.Et(e2, t).next(((e3) => e3 ? e3.target : null))));
+}
+function __PRIVATE_localStoreGetNewDocumentChanges(e, t) {
+  const n = __PRIVATE_debugCast(e), r = n.xs.get(t) || SnapshotVersion.min();
+  return n.persistence.runTransaction("Get new document changes", "readonly", ((e2) => n.Os.getAllFromCollectionGroup(
+    e2,
+    t,
+    __PRIVATE_newIndexOffsetSuccessorFromReadTime(r, Q),
+    /* limit= */
+    Number.MAX_SAFE_INTEGER
+  ))).then(((e2) => (__PRIVATE_setMaxReadTime(n, t, e2), e2)));
+}
 function __PRIVATE_setMaxReadTime(e, t, n) {
   let r = e.xs.get(t) || SnapshotVersion.min();
   n.forEach(((e2, t2) => {
     t2.readTime.compareTo(r) > 0 && (r = t2.readTime);
   })), e.xs.set(t, r);
+}
+/**
+ * @license
+ * Copyright 2019 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+const Ut = "firestore_clients";
+function createWebStorageClientStateKey(e, t) {
+  return `${Ut}_${e}_${t}`;
+}
+const Kt = "firestore_mutations";
+function createWebStorageMutationBatchKey(e, t, n) {
+  let r = `${Kt}_${e}_${n}`;
+  return t.isAuthenticated() && (r += `_${t.uid}`), r;
+}
+const Wt = "firestore_targets";
+function createWebStorageQueryTargetMetadataKey(e, t) {
+  return `${Wt}_${e}_${t}`;
+}
+/**
+ * @license
+ * Copyright 2018 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+const Gt = "SharedClientState";
+class __PRIVATE_MutationMetadata {
+  constructor(e, t, n, r) {
+    this.user = e, this.batchId = t, this.state = n, this.error = r;
+  }
+  /**
+   * Parses a MutationMetadata from its JSON representation in WebStorage.
+   * Logs a warning and returns null if the format of the data is not valid.
+   */
+  static Ks(e, t, n) {
+    const r = JSON.parse(n);
+    let i, s = "object" == typeof r && -1 !== ["pending", "acknowledged", "rejected"].indexOf(r.state) && (void 0 === r.error || "object" == typeof r.error);
+    return s && r.error && (s = "string" == typeof r.error.message && "string" == typeof r.error.code, s && (i = new FirestoreError(r.error.code, r.error.message))), s ? new __PRIVATE_MutationMetadata(e, t, r.state, i) : (__PRIVATE_logError(Gt, `Failed to parse mutation state for ID '${t}': ${n}`), null);
+  }
+  Ws() {
+    const e = {
+      state: this.state,
+      updateTimeMs: Date.now()
+    };
+    return this.error && (e.error = {
+      code: this.error.code,
+      message: this.error.message
+    }), JSON.stringify(e);
+  }
+}
+class __PRIVATE_QueryTargetMetadata {
+  constructor(e, t, n) {
+    this.targetId = e, this.state = t, this.error = n;
+  }
+  /**
+   * Parses a QueryTargetMetadata from its JSON representation in WebStorage.
+   * Logs a warning and returns null if the format of the data is not valid.
+   */
+  static Ks(e, t) {
+    const n = JSON.parse(t);
+    let r, i = "object" == typeof n && -1 !== ["not-current", "current", "rejected"].indexOf(n.state) && (void 0 === n.error || "object" == typeof n.error);
+    return i && n.error && (i = "string" == typeof n.error.message && "string" == typeof n.error.code, i && (r = new FirestoreError(n.error.code, n.error.message))), i ? new __PRIVATE_QueryTargetMetadata(e, n.state, r) : (__PRIVATE_logError(Gt, `Failed to parse target state for ID '${e}': ${t}`), null);
+  }
+  Ws() {
+    const e = {
+      state: this.state,
+      updateTimeMs: Date.now()
+    };
+    return this.error && (e.error = {
+      code: this.error.code,
+      message: this.error.message
+    }), JSON.stringify(e);
+  }
+}
+class __PRIVATE_RemoteClientState {
+  constructor(e, t) {
+    this.clientId = e, this.activeTargetIds = t;
+  }
+  /**
+   * Parses a RemoteClientState from the JSON representation in WebStorage.
+   * Logs a warning and returns null if the format of the data is not valid.
+   */
+  static Ks(e, t) {
+    const n = JSON.parse(t);
+    let r = "object" == typeof n && n.activeTargetIds instanceof Array, i = __PRIVATE_targetIdSet();
+    for (let e2 = 0; r && e2 < n.activeTargetIds.length; ++e2) r = isSafeInteger(n.activeTargetIds[e2]), i = i.add(n.activeTargetIds[e2]);
+    return r ? new __PRIVATE_RemoteClientState(e, i) : (__PRIVATE_logError(Gt, `Failed to parse client data for instance '${e}': ${t}`), null);
+  }
+}
+class __PRIVATE_SharedOnlineState {
+  constructor(e, t) {
+    this.clientId = e, this.onlineState = t;
+  }
+  /**
+   * Parses a SharedOnlineState from its JSON representation in WebStorage.
+   * Logs a warning and returns null if the format of the data is not valid.
+   */
+  static Ks(e) {
+    const t = JSON.parse(e);
+    return "object" == typeof t && -1 !== ["Unknown", "Online", "Offline"].indexOf(t.onlineState) && "string" == typeof t.clientId ? new __PRIVATE_SharedOnlineState(t.clientId, t.onlineState) : (__PRIVATE_logError(Gt, `Failed to parse online state: ${e}`), null);
+  }
 }
 class __PRIVATE_LocalClientState {
   constructor() {
@@ -33777,6 +37784,277 @@ class __PRIVATE_LocalClientState {
       updateTimeMs: Date.now()
     };
     return JSON.stringify(e);
+  }
+}
+class __PRIVATE_WebStorageSharedClientState {
+  constructor(e, t, n, r, i) {
+    this.window = e, this.Fi = t, this.persistenceKey = n, this.js = r, this.syncEngine = null, this.onlineStateHandler = null, this.sequenceNumberHandler = null, this.Js = this.Hs.bind(this), this.Ys = new SortedMap(__PRIVATE_primitiveComparator), this.started = false, /**
+     * Captures WebStorage events that occur before `start()` is called. These
+     * events are replayed once `WebStorageSharedClientState` is started.
+     */
+    this.Zs = [];
+    const s = n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    this.storage = this.window.localStorage, this.currentUser = i, this.Xs = createWebStorageClientStateKey(this.persistenceKey, this.js), this.eo = /** Assembles the key for the current sequence number. */
+    (function createWebStorageSequenceNumberKey(e2) {
+      return `firestore_sequence_number_${e2}`;
+    })(this.persistenceKey), this.Ys = this.Ys.insert(this.js, new __PRIVATE_LocalClientState()), this.no = new RegExp(`^${Ut}_${s}_([^_]*)$`), this.ro = new RegExp(`^${Kt}_${s}_(\\d+)(?:_(.*))?$`), this.io = new RegExp(`^${Wt}_${s}_(\\d+)$`), this.so = /** Assembles the key for the online state of the primary tab. */
+    (function createWebStorageOnlineStateKey(e2) {
+      return `firestore_online_state_${e2}`;
+    })(this.persistenceKey), this.oo = (function createBundleLoadedKey(e2) {
+      return `firestore_bundle_loaded_v2_${e2}`;
+    })(this.persistenceKey), // Rather than adding the storage observer during start(), we add the
+    // storage observer during initialization. This ensures that we collect
+    // events before other components populate their initial state (during their
+    // respective start() calls). Otherwise, we might for example miss a
+    // mutation that is added after LocalStore's start() processed the existing
+    // mutations but before we observe WebStorage events.
+    this.window.addEventListener("storage", this.Js);
+  }
+  /** Returns 'true' if WebStorage is available in the current environment. */
+  static C(e) {
+    return !(!e || !e.localStorage);
+  }
+  async start() {
+    const e = await this.syncEngine.Ps();
+    for (const t2 of e) {
+      if (t2 === this.js) continue;
+      const e2 = this.getItem(createWebStorageClientStateKey(this.persistenceKey, t2));
+      if (e2) {
+        const n = __PRIVATE_RemoteClientState.Ks(t2, e2);
+        n && (this.Ys = this.Ys.insert(n.clientId, n));
+      }
+    }
+    this._o();
+    const t = this.storage.getItem(this.so);
+    if (t) {
+      const e2 = this.ao(t);
+      e2 && this.uo(e2);
+    }
+    for (const e2 of this.Zs) this.Hs(e2);
+    this.Zs = [], // Register a window unload hook to remove the client metadata entry from
+    // WebStorage even if `shutdown()` was not called.
+    this.window.addEventListener("pagehide", (() => this.shutdown())), this.started = true;
+  }
+  writeSequenceNumber(e) {
+    this.setItem(this.eo, JSON.stringify(e));
+  }
+  getAllActiveQueryTargets() {
+    return this.co(this.Ys);
+  }
+  isActiveQueryTarget(e) {
+    let t = false;
+    return this.Ys.forEach(((n, r) => {
+      r.activeTargetIds.has(e) && (t = true);
+    })), t;
+  }
+  addPendingMutation(e) {
+    this.lo(e, "pending");
+  }
+  updateMutationState(e, t, n) {
+    this.lo(e, t, n), // Once a final mutation result is observed by other clients, they no longer
+    // access the mutation's metadata entry. Since WebStorage replays events
+    // in order, it is safe to delete the entry right after updating it.
+    this.ho(e);
+  }
+  addLocalQueryTarget(e, t = true) {
+    let n = "not-current";
+    if (this.isActiveQueryTarget(e)) {
+      const t2 = this.storage.getItem(createWebStorageQueryTargetMetadataKey(this.persistenceKey, e));
+      if (t2) {
+        const r = __PRIVATE_QueryTargetMetadata.Ks(e, t2);
+        r && (n = r.state);
+      }
+    }
+    return t && this.Po.Gs(e), this._o(), n;
+  }
+  removeLocalQueryTarget(e) {
+    this.Po.zs(e), this._o();
+  }
+  isLocalQueryTarget(e) {
+    return this.Po.activeTargetIds.has(e);
+  }
+  clearQueryState(e) {
+    this.removeItem(createWebStorageQueryTargetMetadataKey(this.persistenceKey, e));
+  }
+  updateQueryState(e, t, n) {
+    this.To(e, t, n);
+  }
+  handleUserChange(e, t, n) {
+    t.forEach(((e2) => {
+      this.ho(e2);
+    })), this.currentUser = e, n.forEach(((e2) => {
+      this.addPendingMutation(e2);
+    }));
+  }
+  setOnlineState(e) {
+    this.Io(e);
+  }
+  notifyBundleLoaded(e) {
+    this.Eo(e);
+  }
+  shutdown() {
+    this.started && (this.window.removeEventListener("storage", this.Js), this.removeItem(this.Xs), this.started = false);
+  }
+  getItem(e) {
+    const t = this.storage.getItem(e);
+    return __PRIVATE_logDebug(Gt, "READ", e, t), t;
+  }
+  setItem(e, t) {
+    __PRIVATE_logDebug(Gt, "SET", e, t), this.storage.setItem(e, t);
+  }
+  removeItem(e) {
+    __PRIVATE_logDebug(Gt, "REMOVE", e), this.storage.removeItem(e);
+  }
+  Hs(e) {
+    const t = e;
+    if (t.storageArea === this.storage) {
+      if (__PRIVATE_logDebug(Gt, "EVENT", t.key, t.newValue), t.key === this.Xs) return void __PRIVATE_logError("Received WebStorage notification for local change. Another client might have garbage-collected our state");
+      this.Fi.enqueueRetryable((async () => {
+        if (this.started) {
+          if (null !== t.key) {
+            if (this.no.test(t.key)) {
+              if (null == t.newValue) {
+                const e2 = this.Ao(t.key);
+                return this.Ro(e2, null);
+              }
+              {
+                const e2 = this.Vo(t.key, t.newValue);
+                if (e2) return this.Ro(e2.clientId, e2);
+              }
+            } else if (this.ro.test(t.key)) {
+              if (null !== t.newValue) {
+                const e2 = this.mo(t.key, t.newValue);
+                if (e2) return this.fo(e2);
+              }
+            } else if (this.io.test(t.key)) {
+              if (null !== t.newValue) {
+                const e2 = this.po(t.key, t.newValue);
+                if (e2) return this.yo(e2);
+              }
+            } else if (t.key === this.so) {
+              if (null !== t.newValue) {
+                const e2 = this.ao(t.newValue);
+                if (e2) return this.uo(e2);
+              }
+            } else if (t.key === this.eo) {
+              const e2 = (function __PRIVATE_fromWebStorageSequenceNumber(e3) {
+                let t2 = __PRIVATE_ListenSequence.ue;
+                if (null != e3) try {
+                  const n = JSON.parse(e3);
+                  __PRIVATE_hardAssert("number" == typeof n, 30636, {
+                    wo: e3
+                  }), t2 = n;
+                } catch (e4) {
+                  __PRIVATE_logError(Gt, "Failed to read sequence number from WebStorage", e4);
+                }
+                return t2;
+              })(t.newValue);
+              e2 !== __PRIVATE_ListenSequence.ue && this.sequenceNumberHandler(e2);
+            } else if (t.key === this.oo) {
+              const e2 = this.So(t.newValue);
+              await Promise.all(e2.map(((e3) => this.syncEngine.bo(e3))));
+            }
+          }
+        } else this.Zs.push(t);
+      }));
+    }
+  }
+  get Po() {
+    return this.Ys.get(this.js);
+  }
+  _o() {
+    this.setItem(this.Xs, this.Po.Ws());
+  }
+  lo(e, t, n) {
+    const r = new __PRIVATE_MutationMetadata(this.currentUser, e, t, n), i = createWebStorageMutationBatchKey(this.persistenceKey, this.currentUser, e);
+    this.setItem(i, r.Ws());
+  }
+  ho(e) {
+    const t = createWebStorageMutationBatchKey(this.persistenceKey, this.currentUser, e);
+    this.removeItem(t);
+  }
+  Io(e) {
+    const t = {
+      clientId: this.js,
+      onlineState: e
+    };
+    this.storage.setItem(this.so, JSON.stringify(t));
+  }
+  To(e, t, n) {
+    const r = createWebStorageQueryTargetMetadataKey(this.persistenceKey, e), i = new __PRIVATE_QueryTargetMetadata(e, t, n);
+    this.setItem(r, i.Ws());
+  }
+  Eo(e) {
+    const t = JSON.stringify(Array.from(e));
+    this.setItem(this.oo, t);
+  }
+  /**
+   * Parses a client state key in WebStorage. Returns null if the key does not
+   * match the expected key format.
+   */
+  Ao(e) {
+    const t = this.no.exec(e);
+    return t ? t[1] : null;
+  }
+  /**
+   * Parses a client state in WebStorage. Returns 'null' if the value could not
+   * be parsed.
+   */
+  Vo(e, t) {
+    const n = this.Ao(e);
+    return __PRIVATE_RemoteClientState.Ks(n, t);
+  }
+  /**
+   * Parses a mutation batch state in WebStorage. Returns 'null' if the value
+   * could not be parsed.
+   */
+  mo(e, t) {
+    const n = this.ro.exec(e), r = Number(n[1]), i = void 0 !== n[2] ? n[2] : null;
+    return __PRIVATE_MutationMetadata.Ks(new User(i), r, t);
+  }
+  /**
+   * Parses a query target state from WebStorage. Returns 'null' if the value
+   * could not be parsed.
+   */
+  po(e, t) {
+    const n = this.io.exec(e), r = Number(n[1]);
+    return __PRIVATE_QueryTargetMetadata.Ks(r, t);
+  }
+  /**
+   * Parses an online state from WebStorage. Returns 'null' if the value
+   * could not be parsed.
+   */
+  ao(e) {
+    return __PRIVATE_SharedOnlineState.Ks(e);
+  }
+  So(e) {
+    return JSON.parse(e);
+  }
+  async fo(e) {
+    if (e.user.uid === this.currentUser.uid) return this.syncEngine.Do(e.batchId, e.state, e.error);
+    __PRIVATE_logDebug(Gt, `Ignoring mutation for non-active user ${e.user.uid}`);
+  }
+  yo(e) {
+    return this.syncEngine.vo(e.targetId, e.state, e.error);
+  }
+  Ro(e, t) {
+    const n = t ? this.Ys.insert(e, t) : this.Ys.remove(e), r = this.co(this.Ys), i = this.co(n), s = [], o = [];
+    return i.forEach(((e2) => {
+      r.has(e2) || s.push(e2);
+    })), r.forEach(((e2) => {
+      i.has(e2) || o.push(e2);
+    })), this.syncEngine.Co(s, o).then((() => {
+      this.Ys = n;
+    }));
+  }
+  uo(e) {
+    this.Ys.get(e.clientId) && this.onlineStateHandler(e.onlineState);
+  }
+  co(e) {
+    let t = __PRIVATE_targetIdSet();
+    return e.forEach(((e2, n) => {
+      t = t.unionWith(n.activeTargetIds);
+    })), t;
   }
 }
 class __PRIVATE_MemorySharedClientState {
@@ -34223,6 +38501,41 @@ class __PRIVATE_WebChannelConnection extends __PRIVATE_RestConnection {
   I_(e) {
     this.u_ = this.u_.filter(((t) => t === e));
   }
+}
+/**
+ * @license
+ * Copyright 2020 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/**
+ * @license
+ * Copyright 2020 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+function __PRIVATE_getWindow() {
+  return "undefined" != typeof window ? window : null;
 }
 function getDocument() {
   return "undefined" != typeof document ? document : null;
@@ -36180,6 +40493,161 @@ function __PRIVATE_syncEngineGetRemoteKeysForTarget(e, t) {
     return e2;
   }
 }
+async function __PRIVATE_synchronizeViewAndComputeSnapshot(e, t) {
+  const n = __PRIVATE_debugCast(e), r = await __PRIVATE_localStoreExecuteQuery(
+    n.localStore,
+    t.query,
+    /* usePreviousResults= */
+    true
+  ), i = t.view.uu(r);
+  return n.isPrimaryClient && __PRIVATE_updateTrackedLimbos(n, t.targetId, i._u), i;
+}
+async function __PRIVATE_syncEngineSynchronizeWithChangedDocuments(e, t) {
+  const n = __PRIVATE_debugCast(e);
+  return __PRIVATE_localStoreGetNewDocumentChanges(n.localStore, t).then(((e2) => __PRIVATE_syncEngineEmitNewSnapsAndNotifyLocalStore(n, e2)));
+}
+async function __PRIVATE_syncEngineApplyBatchState(e, t, n, r) {
+  const i = __PRIVATE_debugCast(e), s = await (function __PRIVATE_localStoreLookupMutationDocuments(e2, t2) {
+    const n2 = __PRIVATE_debugCast(e2), r2 = __PRIVATE_debugCast(n2.mutationQueue);
+    return n2.persistence.runTransaction("Lookup mutation documents", "readonly", ((e3) => r2.Xn(e3, t2).next(((t3) => t3 ? n2.localDocuments.getDocuments(e3, t3) : PersistencePromise.resolve(null)))));
+  })(i.localStore, t);
+  null !== s ? ("pending" === n ? (
+    // If we are the primary client, we need to send this write to the
+    // backend. Secondary clients will ignore these writes since their remote
+    // connection is disabled.
+    await __PRIVATE_fillWritePipeline(i.remoteStore)
+  ) : "acknowledged" === n || "rejected" === n ? (
+    // NOTE: Both these methods are no-ops for batches that originated from
+    // other clients.
+    (__PRIVATE_processUserCallback(i, t, r || null), __PRIVATE_triggerPendingWritesCallbacks(i, t), (function __PRIVATE_localStoreRemoveCachedMutationBatchMetadata(e2, t2) {
+      __PRIVATE_debugCast(__PRIVATE_debugCast(e2).mutationQueue).rr(t2);
+    })(i.localStore, t))
+  ) : fail(6720, "Unknown batchState", {
+    wu: n
+  }), await __PRIVATE_syncEngineEmitNewSnapsAndNotifyLocalStore(i, s)) : (
+    // A throttled tab may not have seen the mutation before it was completed
+    // and removed from the mutation queue, in which case we won't have cached
+    // the affected documents. In this case we can safely ignore the update
+    // since that means we didn't apply the mutation locally at all (if we
+    // had, we would have cached the affected documents), and so we will just
+    // see any resulting document changes via normal remote document updates
+    // as applicable.
+    __PRIVATE_logDebug(nn, "Cannot apply mutation batch with id: " + t)
+  );
+}
+async function __PRIVATE_syncEngineApplyPrimaryState(e, t) {
+  const n = __PRIVATE_debugCast(e);
+  if (__PRIVATE_ensureWatchCallbacks(n), __PRIVATE_syncEngineEnsureWriteCallbacks(n), true === t && true !== n.fu) {
+    const e2 = n.sharedClientState.getAllActiveQueryTargets(), t2 = await __PRIVATE_synchronizeQueryViewsAndRaiseSnapshots(n, e2.toArray());
+    n.fu = true, await __PRIVATE_remoteStoreApplyPrimaryState(n.remoteStore, true);
+    for (const e3 of t2) __PRIVATE_remoteStoreListen(n.remoteStore, e3);
+  } else if (false === t && false !== n.fu) {
+    const e2 = [];
+    let t2 = Promise.resolve();
+    n.Tu.forEach(((r, i) => {
+      n.sharedClientState.isLocalQueryTarget(i) ? e2.push(i) : t2 = t2.then((() => (__PRIVATE_removeAndCleanupTarget(n, i), __PRIVATE_localStoreReleaseTarget(
+        n.localStore,
+        i,
+        /*keepPersistedTargetData=*/
+        true
+      )))), __PRIVATE_remoteStoreUnlisten(n.remoteStore, i);
+    })), await t2, await __PRIVATE_synchronizeQueryViewsAndRaiseSnapshots(n, e2), // PORTING NOTE: Multi-Tab only.
+    (function __PRIVATE_resetLimboDocuments(e3) {
+      const t3 = __PRIVATE_debugCast(e3);
+      t3.Eu.forEach(((e4, n2) => {
+        __PRIVATE_remoteStoreUnlisten(t3.remoteStore, n2);
+      })), t3.Au.jr(), t3.Eu = /* @__PURE__ */ new Map(), t3.du = new SortedMap(DocumentKey.comparator);
+    })(n), n.fu = false, await __PRIVATE_remoteStoreApplyPrimaryState(n.remoteStore, false);
+  }
+}
+async function __PRIVATE_synchronizeQueryViewsAndRaiseSnapshots(e, t, n) {
+  const r = __PRIVATE_debugCast(e), i = [], s = [];
+  for (const e2 of t) {
+    let t2;
+    const n2 = r.Tu.get(e2);
+    if (n2 && 0 !== n2.length) {
+      t2 = await __PRIVATE_localStoreAllocateTarget(r.localStore, __PRIVATE_queryToTarget(n2[0]));
+      for (const e3 of n2) {
+        const t3 = r.Pu.get(e3), n3 = await __PRIVATE_synchronizeViewAndComputeSnapshot(r, t3);
+        n3.snapshot && s.push(n3.snapshot);
+      }
+    } else {
+      const n3 = await __PRIVATE_localStoreGetCachedTarget(r.localStore, e2);
+      t2 = await __PRIVATE_localStoreAllocateTarget(r.localStore, n3), await __PRIVATE_initializeViewAndComputeSnapshot(
+        r,
+        __PRIVATE_synthesizeTargetToQuery(n3),
+        e2,
+        /*current=*/
+        false,
+        t2.resumeToken
+      );
+    }
+    i.push(t2);
+  }
+  return r.hu.J_(s), i;
+}
+function __PRIVATE_synthesizeTargetToQuery(e) {
+  return __PRIVATE_newQuery(e.path, e.collectionGroup, e.orderBy, e.filters, e.limit, "F", e.startAt, e.endAt);
+}
+function __PRIVATE_syncEngineGetActiveClients(e) {
+  return (function __PRIVATE_localStoreGetActiveClients(e2) {
+    return __PRIVATE_debugCast(__PRIVATE_debugCast(e2).persistence).Ps();
+  })(__PRIVATE_debugCast(e).localStore);
+}
+async function __PRIVATE_syncEngineApplyTargetState(e, t, n, r) {
+  const i = __PRIVATE_debugCast(e);
+  if (i.fu)
+    return void __PRIVATE_logDebug(nn, "Ignoring unexpected query state notification.");
+  const s = i.Tu.get(t);
+  if (s && s.length > 0) switch (n) {
+    case "current":
+    case "not-current": {
+      const e2 = await __PRIVATE_localStoreGetNewDocumentChanges(i.localStore, __PRIVATE_queryCollectionGroup(s[0])), r2 = RemoteEvent.createSynthesizedRemoteEventForCurrentChange(t, "current" === n, ByteString.EMPTY_BYTE_STRING);
+      await __PRIVATE_syncEngineEmitNewSnapsAndNotifyLocalStore(i, e2, r2);
+      break;
+    }
+    case "rejected":
+      await __PRIVATE_localStoreReleaseTarget(
+        i.localStore,
+        t,
+        /* keepPersistedTargetData */
+        true
+      ), __PRIVATE_removeAndCleanupTarget(i, t, r);
+      break;
+    default:
+      fail(64155, n);
+  }
+}
+async function __PRIVATE_syncEngineApplyActiveTargetsChange(e, t, n) {
+  const r = __PRIVATE_ensureWatchCallbacks(e);
+  if (r.fu) {
+    for (const e2 of t) {
+      if (r.Tu.has(e2) && r.sharedClientState.isActiveQueryTarget(e2)) {
+        __PRIVATE_logDebug(nn, "Adding an already active target " + e2);
+        continue;
+      }
+      const t2 = await __PRIVATE_localStoreGetCachedTarget(r.localStore, e2), n2 = await __PRIVATE_localStoreAllocateTarget(r.localStore, t2);
+      await __PRIVATE_initializeViewAndComputeSnapshot(
+        r,
+        __PRIVATE_synthesizeTargetToQuery(t2),
+        n2.targetId,
+        /*current=*/
+        false,
+        n2.resumeToken
+      ), __PRIVATE_remoteStoreListen(r.remoteStore, n2);
+    }
+    for (const e2 of n)
+      r.Tu.has(e2) && // Release queries that are still active.
+      await __PRIVATE_localStoreReleaseTarget(
+        r.localStore,
+        e2,
+        /* keepPersistedTargetData */
+        false
+      ).then((() => {
+        __PRIVATE_remoteStoreUnlisten(r.remoteStore, e2), __PRIVATE_removeAndCleanupTarget(r, e2);
+      })).catch(__PRIVATE_ignoreIfPrimaryLeaseLoss);
+  }
+}
 function __PRIVATE_ensureWatchCallbacks(e) {
   const t = __PRIVATE_debugCast(e);
   return t.remoteStore.remoteSyncer.applyRemoteEvent = __PRIVATE_syncEngineApplyRemoteEvent.bind(null, t), t.remoteStore.remoteSyncer.getRemoteKeysForTarget = __PRIVATE_syncEngineGetRemoteKeysForTarget.bind(null, t), t.remoteStore.remoteSyncer.rejectListen = __PRIVATE_syncEngineRejectListen.bind(null, t), t.hu.J_ = __PRIVATE_eventManagerOnWatchChange.bind(null, t.eventManager), t.hu.pu = __PRIVATE_eventManagerOnWatchError.bind(null, t.eventManager), t;
@@ -36230,6 +40698,66 @@ class __PRIVATE_LruGcMemoryOfflineComponentProvider extends __PRIVATE_MemoryOffl
   Du(e) {
     const t = void 0 !== this.cacheSizeBytes ? LruParams.withCacheSize(this.cacheSizeBytes) : LruParams.DEFAULT;
     return new __PRIVATE_MemoryPersistence(((e2) => __PRIVATE_MemoryLruDelegate.Vi(e2, t)), this.serializer);
+  }
+}
+class __PRIVATE_IndexedDbOfflineComponentProvider extends __PRIVATE_MemoryOfflineComponentProvider {
+  constructor(e, t, n) {
+    super(), this.Mu = e, this.cacheSizeBytes = t, this.forceOwnership = n, this.kind = "persistent", this.synchronizeTabs = false;
+  }
+  async initialize(e) {
+    await super.initialize(e), await this.Mu.initialize(this, e), // Enqueue writes from a previous session
+    await __PRIVATE_syncEngineEnsureWriteCallbacks(this.Mu.syncEngine), await __PRIVATE_fillWritePipeline(this.Mu.remoteStore), // NOTE: This will immediately call the listener, so we make sure to
+    // set it after localStore / remoteStore are started.
+    await this.persistence.ji((() => (this.gcScheduler && !this.gcScheduler.started && this.gcScheduler.start(), this.indexBackfillerScheduler && !this.indexBackfillerScheduler.started && this.indexBackfillerScheduler.start(), Promise.resolve())));
+  }
+  vu(e) {
+    return __PRIVATE_newLocalStore(this.persistence, new __PRIVATE_QueryEngine(), e.initialUser, this.serializer);
+  }
+  Cu(e, t) {
+    const n = this.persistence.referenceDelegate.garbageCollector;
+    return new __PRIVATE_LruScheduler(n, e.asyncQueue, t);
+  }
+  Fu(e, t) {
+    const n = new __PRIVATE_IndexBackfiller(t, this.persistence);
+    return new __PRIVATE_IndexBackfillerScheduler(e.asyncQueue, n);
+  }
+  Du(e) {
+    const t = __PRIVATE_indexedDbStoragePrefix(e.databaseInfo.databaseId, e.databaseInfo.persistenceKey), n = void 0 !== this.cacheSizeBytes ? LruParams.withCacheSize(this.cacheSizeBytes) : LruParams.DEFAULT;
+    return new __PRIVATE_IndexedDbPersistence(this.synchronizeTabs, t, e.clientId, n, e.asyncQueue, __PRIVATE_getWindow(), getDocument(), this.serializer, this.sharedClientState, !!this.forceOwnership);
+  }
+  bu(e) {
+    return new __PRIVATE_MemorySharedClientState();
+  }
+}
+class __PRIVATE_MultiTabOfflineComponentProvider extends __PRIVATE_IndexedDbOfflineComponentProvider {
+  constructor(e, t) {
+    super(
+      e,
+      t,
+      /* forceOwnership= */
+      false
+    ), this.Mu = e, this.cacheSizeBytes = t, this.synchronizeTabs = true;
+  }
+  async initialize(e) {
+    await super.initialize(e);
+    const t = this.Mu.syncEngine;
+    this.sharedClientState instanceof __PRIVATE_WebStorageSharedClientState && (this.sharedClientState.syncEngine = {
+      Do: __PRIVATE_syncEngineApplyBatchState.bind(null, t),
+      vo: __PRIVATE_syncEngineApplyTargetState.bind(null, t),
+      Co: __PRIVATE_syncEngineApplyActiveTargetsChange.bind(null, t),
+      Ps: __PRIVATE_syncEngineGetActiveClients.bind(null, t),
+      bo: __PRIVATE_syncEngineSynchronizeWithChangedDocuments.bind(null, t)
+    }, await this.sharedClientState.start()), // NOTE: This will immediately call the listener, so we make sure to
+    // set it after localStore / remoteStore are started.
+    await this.persistence.ji((async (e2) => {
+      await __PRIVATE_syncEngineApplyPrimaryState(this.Mu.syncEngine, e2), this.gcScheduler && (e2 && !this.gcScheduler.started ? this.gcScheduler.start() : e2 || this.gcScheduler.stop()), this.indexBackfillerScheduler && (e2 && !this.indexBackfillerScheduler.started ? this.indexBackfillerScheduler.start() : e2 || this.indexBackfillerScheduler.stop());
+    }));
+  }
+  bu(e) {
+    const t = __PRIVATE_getWindow();
+    if (!__PRIVATE_WebStorageSharedClientState.C(t)) throw new FirestoreError(N.UNIMPLEMENTED, "IndexedDB persistence is only available on platforms that support LocalStorage.");
+    const n = __PRIVATE_indexedDbStoragePrefix(e.databaseInfo.databaseId, e.databaseInfo.persistenceKey);
+    return new __PRIVATE_WebStorageSharedClientState(t, e.asyncQueue, n, e.clientId, e.initialUser);
   }
 }
 class OnlineComponentProvider {
@@ -37040,6 +41568,23 @@ class Firestore extends Firestore$1 {
       this._queue = new __PRIVATE_AsyncQueueImpl(e), this._firestoreClient = void 0, await e;
     }
   }
+}
+function initializeFirestore(e, t, n) {
+  n || (n = ut);
+  const r = _getProvider(e, "firestore");
+  if (r.isInitialized(n)) {
+    const e2 = r.getImmediate({
+      identifier: n
+    }), i = r.getOptions(n);
+    if (deepEqual(i, t)) return e2;
+    throw new FirestoreError(N.FAILED_PRECONDITION, "initializeFirestore() has already been called with different options. To avoid this error, call initializeFirestore() with the same options as when it was originally called, or call getFirestore() to return the already initialized instance.");
+  }
+  if (void 0 !== t.cacheSizeBytes && void 0 !== t.localCache) throw new FirestoreError(N.INVALID_ARGUMENT, "cache and cacheSizeBytes cannot be specified at the same time as cacheSizeBytes willbe deprecated. Instead, specify the cache size in the cache object");
+  if (void 0 !== t.cacheSizeBytes && -1 !== t.cacheSizeBytes && t.cacheSizeBytes < Ot) throw new FirestoreError(N.INVALID_ARGUMENT, "cacheSizeBytes must be at least 1048576");
+  return t.host && isCloudWorkstation(t.host) && pingServer(t.host), r.initialize({
+    options: t,
+    instanceIdentifier: n
+  });
 }
 function getFirestore(e, n) {
   const r = "object" == typeof e ? e : getApp(), i = "string" == typeof e ? e : n || ut, s = _getProvider(r, "firestore").getImmediate({
@@ -38535,6 +43080,62 @@ function __PRIVATE_convertToDocSnapshot(e, t, n) {
   const r = n.docs.get(t._key), i = new __PRIVATE_ExpUserDataWriter(e);
   return new DocumentSnapshot(e, i, t._key, r, new SnapshotMetadata(n.hasPendingWrites, n.fromCache), t.converter);
 }
+class __PRIVATE_PersistentLocalCacheImpl {
+  constructor(e) {
+    let t;
+    this.kind = "persistent", (null == e ? void 0 : e.tabManager) ? (e.tabManager._initialize(e), t = e.tabManager) : (t = persistentSingleTabManager(), t._initialize(e)), this._onlineComponentProvider = t._onlineComponentProvider, this._offlineComponentProvider = t._offlineComponentProvider;
+  }
+  toJSON() {
+    return {
+      kind: this.kind
+    };
+  }
+}
+function persistentLocalCache(e) {
+  return new __PRIVATE_PersistentLocalCacheImpl(e);
+}
+class __PRIVATE_SingleTabManagerImpl {
+  constructor(e) {
+    this.forceOwnership = e, this.kind = "persistentSingleTab";
+  }
+  toJSON() {
+    return {
+      kind: this.kind
+    };
+  }
+  /**
+   * @internal
+   */
+  _initialize(e) {
+    this._onlineComponentProvider = OnlineComponentProvider.provider, this._offlineComponentProvider = {
+      build: (t) => new __PRIVATE_IndexedDbOfflineComponentProvider(t, null == e ? void 0 : e.cacheSizeBytes, this.forceOwnership)
+    };
+  }
+}
+class __PRIVATE_MultiTabManagerImpl {
+  constructor() {
+    this.kind = "PersistentMultipleTab";
+  }
+  toJSON() {
+    return {
+      kind: this.kind
+    };
+  }
+  /**
+   * @internal
+   */
+  _initialize(e) {
+    this._onlineComponentProvider = OnlineComponentProvider.provider, this._offlineComponentProvider = {
+      build: (t) => new __PRIVATE_MultiTabOfflineComponentProvider(t, null == e ? void 0 : e.cacheSizeBytes)
+    };
+  }
+}
+function persistentSingleTabManager(e) {
+  return new __PRIVATE_SingleTabManagerImpl(void 0);
+}
+function persistentMultipleTabManager() {
+  return new __PRIVATE_MultiTabManagerImpl();
+}
 function serverTimestamp() {
   return new __PRIVATE_ServerTimestampFieldValueImpl("serverTimestamp");
 }
@@ -38575,9 +43176,47 @@ const firebaseConfig = {
   recaptchaSiteKey
 };
 const app = initializeApp(firebaseConfig);
-const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+function createFirestoreDb() {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalAutoDetectLongPolling: true,
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager()
+        })
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    try {
+      return initializeFirestore(
+        app,
+        {
+          experimentalAutoDetectLongPolling: true,
+          localCache: persistentLocalCache()
+        },
+        firebaseConfig.firestoreDatabaseId
+      );
+    } catch {
+      try {
+        return initializeFirestore(
+          app,
+          {
+            experimentalAutoDetectLongPolling: true
+          },
+          firebaseConfig.firestoreDatabaseId
+        );
+      } catch {
+        return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+      }
+    }
+  }
+}
+const db = createFirestoreDb();
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
 const firebaseConfigInfo = firebaseConfig;
 var OperationType = /* @__PURE__ */ ((OperationType2) => {
   OperationType2["CREATE"] = "create";
@@ -38589,7 +43228,7 @@ var OperationType = /* @__PURE__ */ ((OperationType2) => {
   return OperationType2;
 })(OperationType || {});
 function handleFirestoreError(error, operationType, path) {
-  var _a, _b, _c, _d, _e, _f, _g;
+  var _a, _b, _c, _d, _e2, _f, _g;
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -38597,7 +43236,7 @@ function handleFirestoreError(error, operationType, path) {
       email: (_b = auth.currentUser) == null ? void 0 : _b.email,
       emailVerified: (_c = auth.currentUser) == null ? void 0 : _c.emailVerified,
       isAnonymous: (_d = auth.currentUser) == null ? void 0 : _d.isAnonymous,
-      tenantId: (_e = auth.currentUser) == null ? void 0 : _e.tenantId,
+      tenantId: (_e2 = auth.currentUser) == null ? void 0 : _e2.tenantId,
       providerInfo: ((_g = (_f = auth.currentUser) == null ? void 0 : _f.providerData) == null ? void 0 : _g.map((provider) => ({
         providerId: provider.providerId,
         email: provider.email
@@ -38609,16 +43248,557 @@ function handleFirestoreError(error, operationType, path) {
   console.error("Firestore Error: ", JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
-async function testConnection() {
+async function checkFirebaseConnection() {
   try {
     await getDocFromServer(doc(db, "test", "connection"));
+    return { ok: true };
   } catch (error) {
-    if (error instanceof Error && error.message.includes("the client is offline")) {
+    const code = (error == null ? void 0 : error.code) ?? "";
+    const message = error instanceof Error ? error.message : String(error);
+    if (code === "permission-denied" || message.includes("Missing or insufficient permissions")) {
+      return { ok: true };
+    }
+    if (message.includes("the client is offline") || code === "unavailable") {
       console.error("Please check your Firebase configuration.");
+    }
+    return { ok: false, error: message };
+  }
+}
+void checkFirebaseConnection();
+/*! Capacitor: https://capacitorjs.com/ - MIT License */
+var ExceptionCode;
+(function(ExceptionCode2) {
+  ExceptionCode2["Unimplemented"] = "UNIMPLEMENTED";
+  ExceptionCode2["Unavailable"] = "UNAVAILABLE";
+})(ExceptionCode || (ExceptionCode = {}));
+class CapacitorException extends Error {
+  constructor(message, code, data) {
+    super(message);
+    this.message = message;
+    this.code = code;
+    this.data = data;
+  }
+}
+const getPlatformId = (win) => {
+  var _a, _b;
+  if (win === null || win === void 0 ? void 0 : win.androidBridge) {
+    return "android";
+  } else if ((_b = (_a = win === null || win === void 0 ? void 0 : win.webkit) === null || _a === void 0 ? void 0 : _a.messageHandlers) === null || _b === void 0 ? void 0 : _b.bridge) {
+    return "ios";
+  } else {
+    return "web";
+  }
+};
+const createCapacitor = (win) => {
+  const capCustomPlatform = win.CapacitorCustomPlatform || null;
+  const cap = win.Capacitor || {};
+  const Plugins = cap.Plugins = cap.Plugins || {};
+  const getPlatform = () => {
+    return capCustomPlatform !== null ? capCustomPlatform.name : getPlatformId(win);
+  };
+  const isNativePlatform = () => getPlatform() !== "web";
+  const isPluginAvailable = (pluginName) => {
+    const plugin = registeredPlugins.get(pluginName);
+    if (plugin === null || plugin === void 0 ? void 0 : plugin.platforms.has(getPlatform())) {
+      return true;
+    }
+    if (getPluginHeader(pluginName)) {
+      return true;
+    }
+    return false;
+  };
+  const getPluginHeader = (pluginName) => {
+    var _a;
+    return (_a = cap.PluginHeaders) === null || _a === void 0 ? void 0 : _a.find((h) => h.name === pluginName);
+  };
+  const handleError = (err) => win.console.error(err);
+  const registeredPlugins = /* @__PURE__ */ new Map();
+  const registerPlugin2 = (pluginName, jsImplementations = {}) => {
+    const registeredPlugin = registeredPlugins.get(pluginName);
+    if (registeredPlugin) {
+      console.warn(`Capacitor plugin "${pluginName}" already registered. Cannot register plugins twice.`);
+      return registeredPlugin.proxy;
+    }
+    const platform = getPlatform();
+    const pluginHeader = getPluginHeader(pluginName);
+    let jsImplementation;
+    const loadPluginImplementation = async () => {
+      if (!jsImplementation && platform in jsImplementations) {
+        jsImplementation = typeof jsImplementations[platform] === "function" ? jsImplementation = await jsImplementations[platform]() : jsImplementation = jsImplementations[platform];
+      } else if (capCustomPlatform !== null && !jsImplementation && "web" in jsImplementations) {
+        jsImplementation = typeof jsImplementations["web"] === "function" ? jsImplementation = await jsImplementations["web"]() : jsImplementation = jsImplementations["web"];
+      }
+      return jsImplementation;
+    };
+    const createPluginMethod = (impl, prop) => {
+      var _a, _b;
+      if (pluginHeader) {
+        const methodHeader = pluginHeader === null || pluginHeader === void 0 ? void 0 : pluginHeader.methods.find((m) => prop === m.name);
+        if (methodHeader) {
+          if (methodHeader.rtype === "promise") {
+            return (options) => cap.nativePromise(pluginName, prop.toString(), options);
+          } else {
+            return (options, callback) => cap.nativeCallback(pluginName, prop.toString(), options, callback);
+          }
+        } else if (impl) {
+          return (_a = impl[prop]) === null || _a === void 0 ? void 0 : _a.bind(impl);
+        }
+      } else if (impl) {
+        return (_b = impl[prop]) === null || _b === void 0 ? void 0 : _b.bind(impl);
+      } else {
+        throw new CapacitorException(`"${pluginName}" plugin is not implemented on ${platform}`, ExceptionCode.Unimplemented);
+      }
+    };
+    const createPluginMethodWrapper = (prop) => {
+      let remove;
+      const wrapper = (...args) => {
+        const p = loadPluginImplementation().then((impl) => {
+          const fn = createPluginMethod(impl, prop);
+          if (fn) {
+            const p2 = fn(...args);
+            remove = p2 === null || p2 === void 0 ? void 0 : p2.remove;
+            return p2;
+          } else {
+            throw new CapacitorException(`"${pluginName}.${prop}()" is not implemented on ${platform}`, ExceptionCode.Unimplemented);
+          }
+        });
+        if (prop === "addListener") {
+          p.remove = async () => remove();
+        }
+        return p;
+      };
+      wrapper.toString = () => `${prop.toString()}() { [capacitor code] }`;
+      Object.defineProperty(wrapper, "name", {
+        value: prop,
+        writable: false,
+        configurable: false
+      });
+      return wrapper;
+    };
+    const addListener = createPluginMethodWrapper("addListener");
+    const removeListener = createPluginMethodWrapper("removeListener");
+    const addListenerNative = (eventName, callback) => {
+      const call = addListener({ eventName }, callback).then((callbackId) => callbackId);
+      const remove = async () => {
+        const callbackId = await call;
+        await removeListener({
+          eventName,
+          callbackId
+        });
+      };
+      const p = new Promise((resolve) => call.then(() => resolve({ remove })));
+      p.remove = async () => {
+        console.warn(`Using addListener() without 'await' is deprecated.`);
+        await remove();
+      };
+      return p;
+    };
+    const proxy = new Proxy({}, {
+      get(_, prop) {
+        switch (prop) {
+          // https://github.com/facebook/react/issues/20030
+          case "$$typeof":
+            return void 0;
+          case "toJSON":
+            return () => ({});
+          case "addListener":
+            return pluginHeader ? addListenerNative : addListener;
+          case "removeListener":
+            return removeListener;
+          default:
+            return createPluginMethodWrapper(prop);
+        }
+      }
+    });
+    Plugins[pluginName] = proxy;
+    registeredPlugins.set(pluginName, {
+      name: pluginName,
+      proxy,
+      platforms: /* @__PURE__ */ new Set([...Object.keys(jsImplementations), ...pluginHeader ? [platform] : []])
+    });
+    return proxy;
+  };
+  if (!cap.convertFileSrc) {
+    cap.convertFileSrc = (filePath) => filePath;
+  }
+  cap.getPlatform = getPlatform;
+  cap.handleError = handleError;
+  cap.isNativePlatform = isNativePlatform;
+  cap.isPluginAvailable = isPluginAvailable;
+  cap.registerPlugin = registerPlugin2;
+  cap.Exception = CapacitorException;
+  cap.DEBUG = !!cap.DEBUG;
+  cap.isLoggingEnabled = !!cap.isLoggingEnabled;
+  return cap;
+};
+const initCapacitorGlobal = (win) => win.Capacitor = createCapacitor(win);
+const Capacitor = /* @__PURE__ */ initCapacitorGlobal(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : {});
+const registerPlugin = Capacitor.registerPlugin;
+class WebPlugin {
+  constructor() {
+    this.listeners = {};
+    this.retainedEventArguments = {};
+    this.windowListeners = {};
+  }
+  addListener(eventName, listenerFunc) {
+    let firstListener = false;
+    const listeners = this.listeners[eventName];
+    if (!listeners) {
+      this.listeners[eventName] = [];
+      firstListener = true;
+    }
+    this.listeners[eventName].push(listenerFunc);
+    const windowListener = this.windowListeners[eventName];
+    if (windowListener && !windowListener.registered) {
+      this.addWindowListener(windowListener);
+    }
+    if (firstListener) {
+      this.sendRetainedArgumentsForEvent(eventName);
+    }
+    const remove = async () => this.removeListener(eventName, listenerFunc);
+    const p = Promise.resolve({ remove });
+    return p;
+  }
+  async removeAllListeners() {
+    this.listeners = {};
+    for (const listener in this.windowListeners) {
+      this.removeWindowListener(this.windowListeners[listener]);
+    }
+    this.windowListeners = {};
+  }
+  notifyListeners(eventName, data, retainUntilConsumed) {
+    const listeners = this.listeners[eventName];
+    if (!listeners) {
+      if (retainUntilConsumed) {
+        let args = this.retainedEventArguments[eventName];
+        if (!args) {
+          args = [];
+        }
+        args.push(data);
+        this.retainedEventArguments[eventName] = args;
+      }
+      return;
+    }
+    listeners.forEach((listener) => listener(data));
+  }
+  hasListeners(eventName) {
+    var _a;
+    return !!((_a = this.listeners[eventName]) === null || _a === void 0 ? void 0 : _a.length);
+  }
+  registerWindowListener(windowEventName, pluginEventName) {
+    this.windowListeners[pluginEventName] = {
+      registered: false,
+      windowEventName,
+      pluginEventName,
+      handler: (event) => {
+        this.notifyListeners(pluginEventName, event);
+      }
+    };
+  }
+  unimplemented(msg = "not implemented") {
+    return new Capacitor.Exception(msg, ExceptionCode.Unimplemented);
+  }
+  unavailable(msg = "not available") {
+    return new Capacitor.Exception(msg, ExceptionCode.Unavailable);
+  }
+  async removeListener(eventName, listenerFunc) {
+    const listeners = this.listeners[eventName];
+    if (!listeners) {
+      return;
+    }
+    const index = listeners.indexOf(listenerFunc);
+    if (index !== -1) {
+      this.listeners[eventName].splice(index, 1);
+    }
+    if (!this.listeners[eventName].length) {
+      this.removeWindowListener(this.windowListeners[eventName]);
+    }
+  }
+  addWindowListener(handle) {
+    window.addEventListener(handle.windowEventName, handle.handler);
+    handle.registered = true;
+  }
+  removeWindowListener(handle) {
+    if (!handle) {
+      return;
+    }
+    window.removeEventListener(handle.windowEventName, handle.handler);
+    handle.registered = false;
+  }
+  sendRetainedArgumentsForEvent(eventName) {
+    const args = this.retainedEventArguments[eventName];
+    if (!args) {
+      return;
+    }
+    delete this.retainedEventArguments[eventName];
+    args.forEach((arg) => {
+      this.notifyListeners(eventName, arg);
+    });
+  }
+}
+const encode = (str) => encodeURIComponent(str).replace(/%(2[346B]|5E|60|7C)/g, decodeURIComponent).replace(/[()]/g, escape);
+const decode = (str) => str.replace(/(%[\dA-F]{2})+/gi, decodeURIComponent);
+class CapacitorCookiesPluginWeb extends WebPlugin {
+  async getCookies() {
+    const cookies = document.cookie;
+    const cookieMap = {};
+    cookies.split(";").forEach((cookie) => {
+      if (cookie.length <= 0)
+        return;
+      let [key, value] = cookie.replace(/=/, "CAP_COOKIE").split("CAP_COOKIE");
+      key = decode(key).trim();
+      value = decode(value).trim();
+      cookieMap[key] = value;
+    });
+    return cookieMap;
+  }
+  async setCookie(options) {
+    try {
+      const encodedKey = encode(options.key);
+      const encodedValue = encode(options.value);
+      const expires = options.expires ? `; expires=${options.expires.replace("expires=", "")}` : "";
+      const path = (options.path || "/").replace("path=", "");
+      const domain = options.url != null && options.url.length > 0 ? `domain=${options.url}` : "";
+      document.cookie = `${encodedKey}=${encodedValue || ""}${expires}; path=${path}; ${domain};`;
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }
+  async deleteCookie(options) {
+    try {
+      document.cookie = `${options.key}=; Max-Age=0`;
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }
+  async clearCookies() {
+    try {
+      const cookies = document.cookie.split(";") || [];
+      for (const cookie of cookies) {
+        document.cookie = cookie.replace(/^ +/, "").replace(/=.*/, `=;expires=${(/* @__PURE__ */ new Date()).toUTCString()};path=/`);
+      }
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }
+  async clearAllCookies() {
+    try {
+      await this.clearCookies();
+    } catch (error) {
+      return Promise.reject(error);
     }
   }
 }
-void testConnection();
+registerPlugin("CapacitorCookies", {
+  web: () => new CapacitorCookiesPluginWeb()
+});
+const readBlobAsBase64 = async (blob) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const base64String = reader.result;
+    resolve(base64String.indexOf(",") >= 0 ? base64String.split(",")[1] : base64String);
+  };
+  reader.onerror = (error) => reject(error);
+  reader.readAsDataURL(blob);
+});
+const normalizeHttpHeaders = (headers = {}) => {
+  const originalKeys = Object.keys(headers);
+  const loweredKeys = Object.keys(headers).map((k2) => k2.toLocaleLowerCase());
+  const normalized = loweredKeys.reduce((acc, key, index) => {
+    acc[key] = headers[originalKeys[index]];
+    return acc;
+  }, {});
+  return normalized;
+};
+const buildUrlParams = (params, shouldEncode = true) => {
+  if (!params)
+    return null;
+  const output = Object.entries(params).reduce((accumulator, entry) => {
+    const [key, value] = entry;
+    let encodedValue;
+    let item;
+    if (Array.isArray(value)) {
+      item = "";
+      value.forEach((str) => {
+        encodedValue = shouldEncode ? encodeURIComponent(str) : str;
+        item += `${key}=${encodedValue}&`;
+      });
+      item.slice(0, -1);
+    } else {
+      encodedValue = shouldEncode ? encodeURIComponent(value) : value;
+      item = `${key}=${encodedValue}`;
+    }
+    return `${accumulator}&${item}`;
+  }, "");
+  return output.substr(1);
+};
+const buildRequestInit = (options, extra = {}) => {
+  const output = Object.assign({ method: options.method || "GET", headers: options.headers }, extra);
+  const headers = normalizeHttpHeaders(options.headers);
+  const type = headers["content-type"] || "";
+  if (typeof options.data === "string") {
+    output.body = options.data;
+  } else if (type.includes("application/x-www-form-urlencoded")) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(options.data || {})) {
+      params.set(key, value);
+    }
+    output.body = params.toString();
+  } else if (type.includes("multipart/form-data") || options.data instanceof FormData) {
+    const form = new FormData();
+    if (options.data instanceof FormData) {
+      options.data.forEach((value, key) => {
+        form.append(key, value);
+      });
+    } else {
+      for (const key of Object.keys(options.data)) {
+        form.append(key, options.data[key]);
+      }
+    }
+    output.body = form;
+    const headers2 = new Headers(output.headers);
+    headers2.delete("content-type");
+    output.headers = headers2;
+  } else if (type.includes("application/json") || typeof options.data === "object") {
+    output.body = JSON.stringify(options.data);
+  }
+  return output;
+};
+class CapacitorHttpPluginWeb extends WebPlugin {
+  /**
+   * Perform an Http request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async request(options) {
+    const requestInit = buildRequestInit(options, options.webFetchExtra);
+    const urlParams = buildUrlParams(options.params, options.shouldEncodeUrlParams);
+    const url = urlParams ? `${options.url}?${urlParams}` : options.url;
+    const response = await fetch(url, requestInit);
+    const contentType = response.headers.get("content-type") || "";
+    let { responseType = "text" } = response.ok ? options : {};
+    if (contentType.includes("application/json")) {
+      responseType = "json";
+    }
+    let data;
+    let blob;
+    switch (responseType) {
+      case "arraybuffer":
+      case "blob":
+        blob = await response.blob();
+        data = await readBlobAsBase64(blob);
+        break;
+      case "json":
+        data = await response.json();
+        break;
+      case "document":
+      case "text":
+      default:
+        data = await response.text();
+    }
+    const headers = {};
+    response.headers.forEach((value, key) => {
+      headers[key] = value;
+    });
+    return {
+      data,
+      headers,
+      status: response.status,
+      url: response.url
+    };
+  }
+  /**
+   * Perform an Http GET request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async get(options) {
+    return this.request(Object.assign(Object.assign({}, options), { method: "GET" }));
+  }
+  /**
+   * Perform an Http POST request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async post(options) {
+    return this.request(Object.assign(Object.assign({}, options), { method: "POST" }));
+  }
+  /**
+   * Perform an Http PUT request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async put(options) {
+    return this.request(Object.assign(Object.assign({}, options), { method: "PUT" }));
+  }
+  /**
+   * Perform an Http PATCH request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async patch(options) {
+    return this.request(Object.assign(Object.assign({}, options), { method: "PATCH" }));
+  }
+  /**
+   * Perform an Http DELETE request given a set of options
+   * @param options Options to build the HTTP request
+   */
+  async delete(options) {
+    return this.request(Object.assign(Object.assign({}, options), { method: "DELETE" }));
+  }
+}
+registerPlugin("CapacitorHttp", {
+  web: () => new CapacitorHttpPluginWeb()
+});
+var SystemBarsStyle;
+(function(SystemBarsStyle2) {
+  SystemBarsStyle2["Dark"] = "DARK";
+  SystemBarsStyle2["Light"] = "LIGHT";
+  SystemBarsStyle2["Default"] = "DEFAULT";
+})(SystemBarsStyle || (SystemBarsStyle = {}));
+var SystemBarType;
+(function(SystemBarType2) {
+  SystemBarType2["StatusBar"] = "StatusBar";
+  SystemBarType2["NavigationBar"] = "NavigationBar";
+})(SystemBarType || (SystemBarType = {}));
+class SystemBarsPluginWeb extends WebPlugin {
+  async setStyle() {
+    this.unavailable("not available for web");
+  }
+  async setAnimation() {
+    this.unavailable("not available for web");
+  }
+  async show() {
+    this.unavailable("not available for web");
+  }
+  async hide() {
+    this.unavailable("not available for web");
+  }
+}
+registerPlugin("SystemBars", {
+  web: () => new SystemBarsPluginWeb()
+});
+const NativeGoogleAuth = registerPlugin("NativeGoogleAuth");
+function isNativeAndroidApp() {
+  try {
+    return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+  } catch {
+    return false;
+  }
+}
+async function nativeGoogleSignIn(serverClientId) {
+  return NativeGoogleAuth.signIn({ serverClientId });
+}
+async function nativeGoogleSignOut() {
+  if (!isNativeAndroidApp()) return;
+  try {
+    await NativeGoogleAuth.signOut();
+  } catch {
+  }
+}
+async function getNativeAppSignatures() {
+  if (!isNativeAndroidApp()) return null;
+  try {
+    return await NativeGoogleAuth.getAppSignatures();
+  } catch {
+    return null;
+  }
+}
 var EntryCategory = /* @__PURE__ */ ((EntryCategory2) => {
   EntryCategory2["EXPENSE"] = "EXPENSE";
   EntryCategory2["LAND_EXPENSE"] = "LAND_EXPENSE";
@@ -39172,6 +44352,20 @@ const sindhiStrings = {
   invalidEmailCredentialMsg: "اي ميل يا پاسورڊ غلط آهي، يا هن اي ميل لاءِ اڃا پاسورڊ سيٽ نه ٿيو آهي (مثال: flockledger1@gmail.com جي اسپيلنگ چيڪ ڪريو).",
   googleLoginEasyHint: "ايڊمن ۽ يوزر (سنڀاليندڙ) ٻئي مٿي Google بٽڻ مان پنھنجي Gmail سان سڌو لاگن ڪريو — يوزر جي هر اينٽري ايڊمن وٽ پاڻمرادو پھچي ويندي.",
   emailLoginOptionalToggle: "اي ميل ۽ پاسورڊ سان لاگن (متبادل)",
+  signUpWithEmailAction: "نئون اڪائونٽ ٺاھيو (Sign Up)",
+  emailSignInTabLabel: "اڳوڻو اڪائونٽ (لاگن)",
+  emailSignUpTabLabel: "نئون اڪائونٽ ٺاھيو",
+  emailAlreadyInUseMsg: 'ھي اي ميل اڳ ئي رجسٽر ٿيل آھي — "اڳوڻو اڪائونٽ (لاگن)" مان سائن ان ڪريو.',
+  weakPasswordMsg: "پاسورڊ گھٽ ۾ گھٽ 6 اکرن يا انگن جو ھجڻ گھرجي.",
+  googleSignInAndroidSha1Hint: 'ھن Android APK لاءِ Firebase Console (Project settings > Android app: com.flockledger.app) ۾ هي SHA-1 شامل ناهي، يا هيٺ "اي ميل ۽ پاسورڊ" ذريعي فوري لاگن ڪريو:',
+  androidSha1CopyLabel: "SHA-1 ڪاپي ڪريو",
+  googlePopupBlockedMsg: "برائوزر پاپ اپ بند ڪيو — ٻيهر لاگن لاءِ ري ڊائريڪٽ ٿي رهيو آهي...",
+  googleAuthNetworkErrorMsg: "انٽرنيٽ يا Firebase سرور سان رابطو نه ٿي سگھيو. مھرباني ڪري نيٽ چيڪ ڪري ٻيهر ڪوشش ڪريو.",
+  googleAuthUnauthorizedDomainMsg: "ھي ڊومين يا ائپ Firebase Authentication ۾ اجازت يافتہ ناھي (Authorized domains چيڪ ڪريو).",
+  cloudSyncRetryAction: "ٻيهر سنڪ ڪريو",
+  testFirebaseConnectionAction: "Firebase ڪنيڪشن چيڪ ڪريو",
+  firebaseConnectionOkMsg: "Firebase سرور سان رابطو بلڪل درست آھي.",
+  firebaseConnectionFailMsg: "Firebase سرور سان رابطو نه ٿي سگھيو:",
   installAndroidAppAction: "اينڊرائڊ ايپ انسٽال ڪريو",
   installAppGuideTitle: "موبائيل تي ايپ انسٽال ڪريو",
   installAppAndroidSteps: '1. هيٺ موجود لنڪ Android Chrome برائوزر ۾ کوليو.\n2. مٿي ساڄي پاسي 3 نقطن (⋮) تي ڪلڪ ڪريو.\n3. "Install app" يا "Add to Home screen" چونڊيو — ايپ آئيڪن موبائيل اسڪرين تي اچي ويندو ۽ مڪمل ايپ وانگر هلندي.',
@@ -39730,6 +44924,20 @@ const englishStrings = {
   invalidEmailCredentialMsg: "Incorrect email or password, or no password is set for this user (check spelling, e.g. flockledger1@gmail.com).",
   googleLoginEasyHint: "Both Admin and Caretaker sign in directly using the Google button above with their Gmail — all user entries sync straight to Admin.",
   emailLoginOptionalToggle: "Email & Password Login (Optional)",
+  signUpWithEmailAction: "Create Account (Sign Up)",
+  emailSignInTabLabel: "Sign In",
+  emailSignUpTabLabel: "Create Account",
+  emailAlreadyInUseMsg: "This email is already registered — switch to Sign In with your password.",
+  weakPasswordMsg: "Password must be at least 6 characters long.",
+  googleSignInAndroidSha1Hint: "Add this APK SHA-1 fingerprint to Firebase Console (Project Settings > Android app: com.flockledger.app), OR sign in immediately using Email & Password below:",
+  androidSha1CopyLabel: "Copy SHA-1",
+  googlePopupBlockedMsg: "Popup was blocked — redirecting to Google Sign-In...",
+  googleAuthNetworkErrorMsg: "Network error reaching Firebase. Check your connection and try again.",
+  googleAuthUnauthorizedDomainMsg: "This app domain or Android signature is not yet authorized in Firebase Console.",
+  cloudSyncRetryAction: "Retry Sync",
+  testFirebaseConnectionAction: "Check Firebase Connection",
+  firebaseConnectionOkMsg: "Connected to Firebase Firestore server.",
+  firebaseConnectionFailMsg: "Could not reach Firebase server:",
   installAndroidAppAction: "Install Android App",
   installAppGuideTitle: "Install FlockLedger on Phone",
   installAppAndroidSteps: '1. Open the app in Android Chrome.\n2. Tap the 3-dot menu (⋮) in the top corner.\n3. Tap "Install app" or "Add to Home screen" — FlockLedger will install on your Android home screen like a native app.',
@@ -41387,7 +46595,7 @@ function exportCsvFile(farm, entries, filenameOverride) {
   ]);
   const blob = buildXlsxBlob(farm.name || "FlockLedger", [headers, ...rows]);
   triggerDownload(
-    filenameOverride || `flock_ledger_${farm.id.slice(0, 12)}.xlsx`,
+    filenameOverride || `flockledger-1_${farm.id.slice(0, 12)}.xlsx`,
     blob,
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
   );
@@ -41475,7 +46683,7 @@ function downloadFullSafetyBackup(farms, entries, animals = [], filenameOverride
   const dateKey = getLocalDateKey(now);
   const json = buildFullSafetyBackupJson(farms, entries, animals, now);
   triggerDownload(
-    filenameOverride || `FlockLedger_Daily_Backup_${dateKey}.json`,
+    filenameOverride || `flockledger-1_Daily_Backup_${dateKey}.json`,
     json,
     "application/json;charset=utf-8;"
   );
@@ -42094,60 +47302,89 @@ function sanitizeAnimalRecord(a) {
     updatedAtMillis: Math.max(0, Math.round(a.updatedAtMillis || Date.now()))
   };
 }
-function accessDocId(farmId, email) {
+function getVerifiedCaller() {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return null;
+  return {
+    uid: user.uid,
+    email: (user.email ?? "").trim().toLowerCase()
+  };
+}
+function accessDocId(ownerId, farmId, email) {
+  const safeOwner = ownerId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 24);
+  const safeFarm = farmId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 36);
   const safeEmail = email.toLowerCase().replace(/[^a-z0-9]/g, "_").slice(0, 64);
-  return `${farmId}_${safeEmail}`.slice(0, 128);
+  return `${safeOwner}_${safeFarm}_${safeEmail}`.slice(0, 128);
 }
 async function ensureUserProfile() {
+  const caller = getVerifiedCaller();
   const user = auth.currentUser;
-  if (!user) return;
+  if (!caller || !user) return;
   const path = `users/${user.uid}`;
   const ref = doc(db, "users", user.uid);
+  const cleanName = (user.displayName ?? "").slice(0, 120);
+  const cleanEmail = (user.email ?? "").toLowerCase().slice(0, 200);
   try {
     const snap = await getDoc(ref);
+    if (!getVerifiedCaller()) return;
     if (!snap.exists()) {
       await setDoc(ref, {
         userId: user.uid,
-        displayName: (user.displayName ?? "").slice(0, 120),
-        email: (user.email ?? "").toLowerCase().slice(0, 200),
+        displayName: cleanName,
+        email: cleanEmail,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
     } else {
+      const existingData = snap.data() ?? {};
+      const needsCreatedAt = !("createdAt" in existingData);
+      const needsProfilePatch = existingData.displayName !== cleanName || existingData.email !== cleanEmail;
+      if (!needsCreatedAt && !needsProfilePatch) {
+        return;
+      }
       await updateDoc(ref, {
-        displayName: (user.displayName ?? "").slice(0, 120),
-        email: (user.email ?? "").toLowerCase().slice(0, 200),
+        displayName: cleanName,
+        email: cleanEmail,
+        ...needsCreatedAt ? { createdAt: serverTimestamp() } : {},
         updatedAt: serverTimestamp()
       });
     }
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 async function syncFarmAccessLinks(ownerId, rawFarm) {
-  var _a, _b;
+  const caller = getVerifiedCaller();
+  if (!caller || !ownerId || ownerId === "local_admin") return;
+  const canManage = caller.uid === ownerId || BOOTSTRAPPED_ADMIN_EMAILS.includes(caller.email);
+  if (!canManage) return;
   const farm = sanitizeFarm(rawFarm);
   const existingPath = "farmAccess";
-  const callerEmail = (((_a = auth.currentUser) == null ? void 0 : _a.email) ?? "").trim().toLowerCase();
-  const autoCoAdminEmails = (farm.adminEmail === PRIMARY_ADMIN_EMAIL || callerEmail === PRIMARY_ADMIN_EMAIL) && (((_b = auth.currentUser) == null ? void 0 : _b.uid) === ownerId || callerEmail === PRIMARY_ADMIN_EMAIL) ? BOOTSTRAPPED_ADMIN_EMAILS.filter((e) => e !== PRIMARY_ADMIN_EMAIL) : [];
+  const autoCoAdminEmails = (farm.adminEmail === PRIMARY_ADMIN_EMAIL || caller.email === PRIMARY_ADMIN_EMAIL) && (caller.uid === ownerId || caller.email === PRIMARY_ADMIN_EMAIL) ? BOOTSTRAPPED_ADMIN_EMAILS.filter((e) => e !== PRIMARY_ADMIN_EMAIL) : [];
   const desiredEmails = /* @__PURE__ */ new Set([...farm.caretakerEmails, ...autoCoAdminEmails]);
   try {
     const existingSnap = await getDocs(
       query(collection(db, "farmAccess"), where("ownerId", "==", ownerId))
     );
+    if (!getVerifiedCaller()) return;
     const existingForFarm = existingSnap.docs.filter((d) => d.data().farmId === farm.id);
+    const keptByEmail = /* @__PURE__ */ new Map();
     for (const d of existingForFarm) {
-      const email = String(d.data().userEmail ?? "").toLowerCase();
-      if (!desiredEmails.has(email)) {
+      const email = String(d.data().userEmail ?? "").trim().toLowerCase();
+      if (!desiredEmails.has(email) || keptByEmail.has(email)) {
+        if (!getVerifiedCaller()) return;
         await deleteDoc(d.ref);
+      } else {
+        keptByEmail.set(email, d);
       }
     }
     for (const email of desiredEmails) {
-      const id = accessDocId(farm.id, email);
-      const ref = doc(db, "farmAccess", id);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        await setDoc(ref, {
+      if (!getVerifiedCaller()) return;
+      const existingDoc = keptByEmail.get(email);
+      if (!existingDoc) {
+        const id = accessDocId(ownerId, farm.id, email);
+        await setDoc(doc(db, "farmAccess", id), {
           ownerId,
           farmId: farm.id,
           farmName: farm.name,
@@ -42157,21 +47394,27 @@ async function syncFarmAccessLinks(ownerId, rawFarm) {
           updatedAt: serverTimestamp()
         });
       } else {
-        await updateDoc(ref, {
-          farmName: farm.name,
-          adminEmail: farm.adminEmail,
-          userEmail: email,
-          updatedAt: serverTimestamp()
-        });
+        const existingData = existingDoc.data();
+        const needsUpdate = existingData.farmName !== farm.name || existingData.adminEmail !== farm.adminEmail || String(existingData.userEmail ?? "").trim().toLowerCase() !== email;
+        if (needsUpdate) {
+          await updateDoc(existingDoc.ref, {
+            farmName: farm.name,
+            adminEmail: farm.adminEmail,
+            userEmail: email,
+            updatedAt: serverTimestamp()
+          });
+        }
       }
     }
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.WRITE, existingPath);
   }
 }
 async function fetchInvitedFarmLinks(userEmail) {
+  const caller = getVerifiedCaller();
   const cleanEmail = userEmail.trim().toLowerCase();
-  if (!cleanEmail) return [];
+  if (!caller || !cleanEmail) return [];
   const path = "farmAccess";
   try {
     const snap = await getDocs(
@@ -42189,10 +47432,13 @@ async function fetchInvitedFarmLinks(userEmail) {
       };
     });
   } catch (err) {
+    if (!getVerifiedCaller()) return [];
     handleFirestoreError(err, OperationType.LIST, path);
   }
 }
 async function fetchPrimaryAdminFarmLinks() {
+  const caller = getVerifiedCaller();
+  if (!caller) return [];
   try {
     const snap = await getDocs(
       query(collection(db, "farmAccess"), where("adminEmail", "==", PRIMARY_ADMIN_EMAIL))
@@ -42213,12 +47459,14 @@ async function fetchPrimaryAdminFarmLinks() {
   }
 }
 async function saveFarmRemote(ownerId, rawFarm) {
-  var _a, _b;
+  const caller = getVerifiedCaller();
+  if (!caller || !ownerId || ownerId === "local_admin") return;
   const farm = sanitizeFarm(rawFarm);
   const path = `users/${ownerId}/farms/${farm.id}`;
   const ref = doc(db, "users", ownerId, "farms", farm.id);
   try {
     const snap = await getDoc(ref);
+    if (!getVerifiedCaller()) return;
     if (!snap.exists()) {
       await setDoc(ref, {
         name: farm.name,
@@ -42256,15 +47504,17 @@ async function saveFarmRemote(ownerId, rawFarm) {
         updatedAt: serverTimestamp()
       });
     }
-    const callerEmail = (((_a = auth.currentUser) == null ? void 0 : _a.email) ?? "").trim().toLowerCase();
-    if (((_b = auth.currentUser) == null ? void 0 : _b.uid) === ownerId || BOOTSTRAPPED_ADMIN_EMAILS.includes(callerEmail)) {
+    const liveCaller = getVerifiedCaller();
+    if (liveCaller && (liveCaller.uid === ownerId || BOOTSTRAPPED_ADMIN_EMAILS.includes(liveCaller.email))) {
       await syncFarmAccessLinks(ownerId, farm);
     }
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 async function saveFarmUserPinRemote(ownerId, farmId, userPinHash, userPinSalt) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const path = `users/${ownerId}/farms/${farmId}`;
   const ref = doc(db, "users", ownerId, "farms", farmId);
   try {
@@ -42275,11 +47525,13 @@ async function saveFarmUserPinRemote(ownerId, farmId, userPinHash, userPinSalt) 
       updatedAt: serverTimestamp()
     });
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 async function resetFarmUserPinRemote(ownerId, farmId) {
   const now = Date.now();
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return now;
   const path = `users/${ownerId}/farms/${farmId}`;
   const ref = doc(db, "users", ownerId, "farms", farmId);
   try {
@@ -42291,16 +47543,18 @@ async function resetFarmUserPinRemote(ownerId, farmId) {
       updatedAt: serverTimestamp()
     });
   } catch (err) {
+    if (!getVerifiedCaller()) return now;
     handleFirestoreError(err, OperationType.WRITE, path);
   }
   return now;
 }
 async function saveFarmPresenceRemote(ownerId, farmId, presence) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const path = `users/${ownerId}/farms/${farmId}`;
   const ref = doc(db, "users", ownerId, "farms", farmId);
   try {
     const snap = await getDoc(ref);
-    if (!snap.exists()) return;
+    if (!snap.exists() || !getVerifiedCaller()) return;
     const prevData = snap.data() ?? {};
     const now = Math.max(0, Math.round(presence.caretakerLastSeenMillis || Date.now()));
     await updateDoc(ref, {
@@ -42316,6 +47570,7 @@ async function saveFarmPresenceRemote(ownerId, farmId, presence) {
   }
 }
 async function saveEntryRemote(ownerId, rawEntry, options) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const entry = sanitizeEntry(rawEntry);
   const path = `users/${ownerId}/farms/${entry.farmId}/entries/${entry.id}`;
   const ref = doc(db, "users", ownerId, "farms", entry.farmId, "entries", entry.id);
@@ -42393,18 +47648,22 @@ async function saveEntryRemote(ownerId, rawEntry, options) {
       });
     }
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 async function deleteEntryRemote(ownerId, farmId, entryId) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const path = `users/${ownerId}/farms/${farmId}/entries/${entryId}`;
   try {
     await deleteDoc(doc(db, "users", ownerId, "farms", farmId, "entries", entryId));
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
 async function saveCommentRemote(ownerId, rawComment, options) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const comment = sanitizeComment(rawComment);
   const path = `users/${ownerId}/farms/${comment.farmId}/comments/${comment.id}`;
   const ref = doc(db, "users", ownerId, "farms", comment.farmId, "comments", comment.id);
@@ -42442,18 +47701,22 @@ async function saveCommentRemote(ownerId, rawComment, options) {
       });
     }
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 async function deleteCommentRemote(ownerId, farmId, commentId) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const path = `users/${ownerId}/farms/${farmId}/comments/${commentId}`;
   try {
     await deleteDoc(doc(db, "users", ownerId, "farms", farmId, "comments", commentId));
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
 async function saveNotificationRemote(ownerId, rawNotification, options) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const n = sanitizeNotification(rawNotification);
   const path = `users/${ownerId}/farms/${n.farmId}/notifications/${n.id}`;
   const ref = doc(db, "users", ownerId, "farms", n.farmId, "notifications", n.id);
@@ -42492,18 +47755,22 @@ async function saveNotificationRemote(ownerId, rawNotification, options) {
       });
     }
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 async function deleteNotificationRemote(ownerId, farmId, notificationId) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const path = `users/${ownerId}/farms/${farmId}/notifications/${notificationId}`;
   try {
     await deleteDoc(doc(db, "users", ownerId, "farms", farmId, "notifications", notificationId));
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
 async function saveFlockPhotoRemote(ownerId, rawPhoto, options) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const photo = sanitizeFlockPhoto(rawPhoto);
   const path = `users/${ownerId}/farms/${photo.farmId}/flockPhotos/${photo.id}`;
   const ref = doc(db, "users", ownerId, "farms", photo.farmId, "flockPhotos", photo.id);
@@ -42538,18 +47805,22 @@ async function saveFlockPhotoRemote(ownerId, rawPhoto, options) {
       });
     }
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 async function deleteFlockPhotoRemote(ownerId, farmId, photoId) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const path = `users/${ownerId}/farms/${farmId}/flockPhotos/${photoId}`;
   try {
     await deleteDoc(doc(db, "users", ownerId, "farms", farmId, "flockPhotos", photoId));
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
 async function saveAnimalRemote(ownerId, rawAnimal, options) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const animal = sanitizeAnimalRecord(rawAnimal);
   const path = `users/${ownerId}/farms/${animal.farmId}/animals/${animal.id}`;
   const ref = doc(db, "users", ownerId, "farms", animal.farmId, "animals", animal.id);
@@ -42643,14 +47914,17 @@ async function saveAnimalRemote(ownerId, rawAnimal, options) {
       });
     }
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 async function deleteAnimalRemote(ownerId, farmId, animalId) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return;
   const path = `users/${ownerId}/farms/${farmId}/animals/${animalId}`;
   try {
     await deleteDoc(doc(db, "users", ownerId, "farms", farmId, "animals", animalId));
   } catch (err) {
+    if (!getVerifiedCaller()) return;
     handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
@@ -42811,7 +48085,7 @@ function docToAnimalRecord(id, farmId, data) {
 }
 function subscribeToInvitedFarmAccess(userEmail, onLinked, excludeOwnerId) {
   const cleanEmail = userEmail.trim().toLowerCase();
-  if (!cleanEmail) return () => {
+  if (!cleanEmail || !getVerifiedCaller()) return () => {
   };
   const q2 = query(collection(db, "farmAccess"), where("userEmail", "==", cleanEmail));
   return onSnapshot(
@@ -42831,10 +48105,12 @@ function subscribeToInvitedFarmAccess(userEmail, onLinked, excludeOwnerId) {
   );
 }
 function subscribeToFarms(ownerId, viewerEmail, isSelfOwner, onUpdate, onError) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return () => {
+  };
   const path = `users/${ownerId}/farms`;
   const colRef = collection(db, "users", ownerId, "farms");
   const cleanViewerEmail = (viewerEmail ?? "").trim().toLowerCase();
-  const q2 = isSelfOwner ? query(colRef, orderBy("createdAtMillis", "asc")) : query(colRef, where("caretakerEmails", "array-contains", cleanViewerEmail));
+  const q2 = isSelfOwner ? query(colRef, limit(50)) : query(colRef, where("caretakerEmails", "array-contains", cleanViewerEmail));
   return onSnapshot(
     q2,
     (snap) => {
@@ -42842,6 +48118,7 @@ function subscribeToFarms(ownerId, viewerEmail, isSelfOwner, onUpdate, onError) 
       onUpdate(list);
     },
     (error) => {
+      if (!getVerifiedCaller()) return;
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (wrapped) {
@@ -42851,6 +48128,8 @@ function subscribeToFarms(ownerId, viewerEmail, isSelfOwner, onUpdate, onError) 
   );
 }
 function subscribeToFarmEntries(ownerId, farmId, _viewerEmail, _isSelfOwner, onUpdate, onError) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return () => {
+  };
   const path = `users/${ownerId}/farms/${farmId}/entries`;
   const colRef = collection(db, "users", ownerId, "farms", farmId, "entries");
   const q2 = query(colRef, orderBy("entryDateMillis", "desc"), limit(2e3));
@@ -42861,6 +48140,7 @@ function subscribeToFarmEntries(ownerId, farmId, _viewerEmail, _isSelfOwner, onU
       onUpdate(list);
     },
     (error) => {
+      if (!getVerifiedCaller()) return;
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (wrapped) {
@@ -42870,6 +48150,8 @@ function subscribeToFarmEntries(ownerId, farmId, _viewerEmail, _isSelfOwner, onU
   );
 }
 function subscribeToFarmComments(ownerId, farmId, _viewerEmail, _isSelfOwner, onUpdate, onError) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return () => {
+  };
   const path = `users/${ownerId}/farms/${farmId}/comments`;
   const colRef = collection(db, "users", ownerId, "farms", farmId, "comments");
   const q2 = query(colRef, orderBy("createdAtMillis", "desc"), limit(500));
@@ -42880,6 +48162,7 @@ function subscribeToFarmComments(ownerId, farmId, _viewerEmail, _isSelfOwner, on
       onUpdate(list);
     },
     (error) => {
+      if (!getVerifiedCaller()) return;
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (wrapped) {
@@ -42889,6 +48172,8 @@ function subscribeToFarmComments(ownerId, farmId, _viewerEmail, _isSelfOwner, on
   );
 }
 function subscribeToFarmNotifications(ownerId, farmId, _viewerEmail, _isSelfOwner, onUpdate, onError) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return () => {
+  };
   const path = `users/${ownerId}/farms/${farmId}/notifications`;
   const colRef = collection(db, "users", ownerId, "farms", farmId, "notifications");
   const q2 = query(colRef, orderBy("createdAtMillis", "desc"), limit(500));
@@ -42899,6 +48184,7 @@ function subscribeToFarmNotifications(ownerId, farmId, _viewerEmail, _isSelfOwne
       onUpdate(list);
     },
     (error) => {
+      if (!getVerifiedCaller()) return;
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (wrapped) {
@@ -42908,6 +48194,8 @@ function subscribeToFarmNotifications(ownerId, farmId, _viewerEmail, _isSelfOwne
   );
 }
 function subscribeToFarmFlockPhotos(ownerId, farmId, _viewerEmail, _isSelfOwner, onUpdate, onError) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return () => {
+  };
   const path = `users/${ownerId}/farms/${farmId}/flockPhotos`;
   const colRef = collection(db, "users", ownerId, "farms", farmId, "flockPhotos");
   const q2 = query(colRef, orderBy("createdAtMillis", "desc"), limit(100));
@@ -42918,6 +48206,7 @@ function subscribeToFarmFlockPhotos(ownerId, farmId, _viewerEmail, _isSelfOwner,
       onUpdate(list);
     },
     (error) => {
+      if (!getVerifiedCaller()) return;
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (wrapped) {
@@ -42927,6 +48216,8 @@ function subscribeToFarmFlockPhotos(ownerId, farmId, _viewerEmail, _isSelfOwner,
   );
 }
 function subscribeToFarmAnimals(ownerId, farmId, _viewerEmail, _isSelfOwner, onUpdate, onError) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return () => {
+  };
   const path = `users/${ownerId}/farms/${farmId}/animals`;
   const colRef = collection(db, "users", ownerId, "farms", farmId, "animals");
   const q2 = query(colRef, orderBy("eventDateMillis", "desc"), limit(2e3));
@@ -42937,6 +48228,7 @@ function subscribeToFarmAnimals(ownerId, farmId, _viewerEmail, _isSelfOwner, onU
       onUpdate(list);
     },
     (error) => {
+      if (!getVerifiedCaller()) return;
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (wrapped) {
@@ -42946,17 +48238,29 @@ function subscribeToFarmAnimals(ownerId, farmId, _viewerEmail, _isSelfOwner, onU
   );
 }
 async function syncWithCloud(userId, userEmail, localData) {
+  const caller = getVerifiedCaller();
+  if (!caller || caller.uid !== userId) {
+    return {
+      merged: localData,
+      uploadedCount: 0,
+      downloadedCount: 0,
+      invitedFarmOwnerId: null
+    };
+  }
   await ensureUserProfile();
   let uploadedCount = 0;
   let downloadedCount = 0;
-  const cleanEmail = (userEmail ?? "").trim().toLowerCase();
+  const cleanEmail = (userEmail ?? caller.email ?? "").trim().toLowerCase();
   if (cleanEmail && cleanEmail !== PRIMARY_ADMIN_EMAIL) {
     const isCoAdmin = BOOTSTRAPPED_ADMIN_EMAILS.includes(cleanEmail);
-    const invitedLinks = await fetchInvitedFarmLinks(cleanEmail);
+    const [invitedLinks, primaryAdminLinks] = await Promise.all([
+      fetchInvitedFarmLinks(cleanEmail),
+      isCoAdmin ? fetchPrimaryAdminFarmLinks() : Promise.resolve([])
+    ]);
     const candidateOwnerIds = Array.from(
       /* @__PURE__ */ new Set([
         ...invitedLinks.map((l) => l.ownerId.trim()).filter((id) => Boolean(id) && id !== userId),
-        ...isCoAdmin ? (await fetchPrimaryAdminFarmLinks()).map((l) => l.ownerId.trim()).filter((id) => Boolean(id) && id !== userId) : []
+        ...primaryAdminLinks.map((l) => l.ownerId.trim()).filter((id) => Boolean(id) && id !== userId)
       ])
     );
     const pendingEntrySet2 = new Set(localData.pendingUploadEntryIds ?? []);
@@ -42983,38 +48287,76 @@ async function syncWithCloud(userId, userEmail, localData) {
         const mergedEntries = [];
         const mergedComments = [];
         const mergedNotifications = [];
-        for (const farm of invitedFarms) {
-          try {
-            const eSnap = await getDocs(
-              collection(db, "users", ownerId, "farms", farm.id, "entries")
-            );
-            mergedEntries.push(...eSnap.docs.map((d) => docToEntry(d.id, farm.id, d.data())));
-          } catch (err) {
-            handleFirestoreError(err, OperationType.LIST, `users/${ownerId}/farms/${farm.id}/entries`);
-          }
-          try {
-            const cSnap = await getDocs(
-              collection(db, "users", ownerId, "farms", farm.id, "comments")
-            );
-            mergedComments.push(...cSnap.docs.map((d) => docToComment(d.id, farm.id, d.data())));
-          } catch (err) {
-            handleFirestoreError(err, OperationType.LIST, `users/${ownerId}/farms/${farm.id}/comments`);
-          }
-          try {
-            const nSnap = await getDocs(
-              collection(db, "users", ownerId, "farms", farm.id, "notifications")
-            );
-            mergedNotifications.push(
-              ...nSnap.docs.map((d) => docToNotification(d.id, farm.id, d.data()))
-            );
-          } catch (err) {
-            handleFirestoreError(
-              err,
-              OperationType.LIST,
-              `users/${ownerId}/farms/${farm.id}/notifications`
-            );
-          }
-        }
+        const invitedAnimalsRaw = [];
+        const invitedPhotosRaw = [];
+        await Promise.all(
+          invitedFarms.map(async (farm) => {
+            const [entriesRes, commentsRes, notifsRes, animalsRes, photosRes] = await Promise.all([
+              getDocs(collection(db, "users", ownerId, "farms", farm.id, "entries")).catch(
+                (err) => {
+                  handleFirestoreError(
+                    err,
+                    OperationType.LIST,
+                    `users/${ownerId}/farms/${farm.id}/entries`
+                  );
+                }
+              ),
+              getDocs(collection(db, "users", ownerId, "farms", farm.id, "comments")).catch(
+                (err) => {
+                  handleFirestoreError(
+                    err,
+                    OperationType.LIST,
+                    `users/${ownerId}/farms/${farm.id}/comments`
+                  );
+                }
+              ),
+              getDocs(collection(db, "users", ownerId, "farms", farm.id, "notifications")).catch(
+                (err) => {
+                  handleFirestoreError(
+                    err,
+                    OperationType.LIST,
+                    `users/${ownerId}/farms/${farm.id}/notifications`
+                  );
+                }
+              ),
+              getDocs(collection(db, "users", ownerId, "farms", farm.id, "animals")).catch(
+                (err) => {
+                  console.warn("Could not sync invited animals:", err);
+                  return null;
+                }
+              ),
+              getDocs(collection(db, "users", ownerId, "farms", farm.id, "flockPhotos")).catch(
+                (err) => {
+                  console.warn("Could not sync invited flockPhotos:", err);
+                  return null;
+                }
+              )
+            ]);
+            if (entriesRes) {
+              mergedEntries.push(...entriesRes.docs.map((d) => docToEntry(d.id, farm.id, d.data())));
+            }
+            if (commentsRes) {
+              mergedComments.push(
+                ...commentsRes.docs.map((d) => docToComment(d.id, farm.id, d.data()))
+              );
+            }
+            if (notifsRes) {
+              mergedNotifications.push(
+                ...notifsRes.docs.map((d) => docToNotification(d.id, farm.id, d.data()))
+              );
+            }
+            if (animalsRes) {
+              invitedAnimalsRaw.push(
+                ...animalsRes.docs.map((d) => docToAnimalRecord(d.id, farm.id, d.data()))
+              );
+            }
+            if (photosRes) {
+              invitedPhotosRaw.push(
+                ...photosRes.docs.map((d) => docToFlockPhoto(d.id, farm.id, d.data()))
+              );
+            }
+          })
+        );
         const candidateLocalEntries = [...localData.entries];
         const coAdminMigratedKey = `flockledger_coadmin_migrated_${userId}`;
         if (isCoAdmin && userId !== ownerId && mergedEntries.length === 0 && !localStorage.getItem(coAdminMigratedKey)) {
@@ -43026,7 +48368,7 @@ async function syncWithCloud(userId, userEmail, localData) {
               );
               for (const d of ownEntriesSnap.docs) {
                 const ownEntry = docToEntry(d.id, ownFarmDoc.id, d.data());
-                if (!candidateLocalEntries.some((le) => le.id === ownEntry.id)) {
+                if (!candidateLocalEntries.some((le2) => le2.id === ownEntry.id)) {
                   candidateLocalEntries.push(ownEntry);
                   pendingEntrySet2.add(ownEntry.id);
                 }
@@ -43049,18 +48391,18 @@ async function syncWithCloud(userId, userEmail, localData) {
           /* @__PURE__ */ new Set([...targetFarm.caretakerEmails, ...isCoAdmin ? [] : [cleanEmail]])
         ).slice(0, 10);
         const remainingPendingEntryIds2 = [];
-        for (const le of candidateLocalEntries) {
-          const remoteMatch = remoteEntryMap.get(le.id);
-          const isUnlinkedStarterEntry = le.farmId === "farm_default" && targetFarm.id !== "farm_default" && !le.createdByUid;
-          const isPendingNew = !remoteMatch && (pendingEntrySet2.has(le.id) || isUnlinkedStarterEntry) && (!le.createdByUid || le.createdByUid === userId) && (isCoAdmin || le.approvalStatus !== ApprovalStatus.REJECTED);
+        for (const le2 of candidateLocalEntries) {
+          const remoteMatch = remoteEntryMap.get(le2.id);
+          const isUnlinkedStarterEntry = le2.farmId === "farm_default" && targetFarm.id !== "farm_default" && !le2.createdByUid;
+          const isPendingNew = !remoteMatch && (pendingEntrySet2.has(le2.id) || isUnlinkedStarterEntry) && (!le2.createdByUid || le2.createdByUid === userId) && (isCoAdmin || le2.approvalStatus !== ApprovalStatus.REJECTED);
           if (isPendingNew) {
             const now = Date.now();
             const adoptedEntry = {
-              ...le,
+              ...le2,
               farmId: targetFarm.id,
               createdByUid: userId,
-              approvalStatus: isCoAdmin ? le.approvalStatus : ApprovalStatus.PENDING,
-              adminNote: isCoAdmin ? le.adminNote : "",
+              approvalStatus: isCoAdmin ? le2.approvalStatus : ApprovalStatus.PENDING,
+              adminNote: isCoAdmin ? le2.adminNote : "",
               allowedEmails: sharedAllowed,
               updatedAtMillis: now
             };
@@ -43075,7 +48417,7 @@ async function syncWithCloud(userId, userEmail, localData) {
               uploadedCount++;
               if (adoptedEntry.approvalStatus === ApprovalStatus.PENDING) {
                 const adoptedNotif = {
-                  id: `notif_adopt_${le.id}`.slice(0, 128),
+                  id: `notif_adopt_${le2.id}`.slice(0, 128),
                   farmId: targetFarm.id,
                   entryId: adoptedEntry.id,
                   entryTitle: adoptedEntry.title,
@@ -43099,25 +48441,25 @@ async function syncWithCloud(userId, userEmail, localData) {
               }
             } catch (err) {
               console.warn("Could not upload local pending user entry:", err);
-              remainingPendingEntryIds2.push(le.id);
-              mergedEntries.push(le);
+              remainingPendingEntryIds2.push(le2.id);
+              mergedEntries.push(le2);
             }
-          } else if (remoteMatch && pendingEntrySet2.has(le.id) && le.updatedAtMillis > remoteMatch.updatedAtMillis && (isCoAdmin || remoteMatch.approvalStatus === ApprovalStatus.QUESTION && le.approvalStatus === ApprovalStatus.PENDING)) {
+          } else if (remoteMatch && pendingEntrySet2.has(le2.id) && le2.updatedAtMillis > remoteMatch.updatedAtMillis && (isCoAdmin || remoteMatch.approvalStatus === ApprovalStatus.QUESTION && le2.approvalStatus === ApprovalStatus.PENDING)) {
             const syncedUpdate = {
-              ...le,
+              ...le2,
               allowedEmails: isCoAdmin ? sharedAllowed : remoteMatch.allowedEmails
             };
             try {
               await saveEntryRemote(ownerId, syncedUpdate, {
                 isCaretakerAction: !isCoAdmin
               });
-              const idx = mergedEntries.findIndex((x2) => x2.id === le.id);
+              const idx = mergedEntries.findIndex((x2) => x2.id === le2.id);
               if (idx >= 0) mergedEntries[idx] = syncedUpdate;
-              remoteEntryMap.set(le.id, syncedUpdate);
+              remoteEntryMap.set(le2.id, syncedUpdate);
               uploadedCount++;
             } catch (err) {
               console.warn("Could not push pending entry update:", err);
-              remainingPendingEntryIds2.push(le.id);
+              remainingPendingEntryIds2.push(le2.id);
             }
           }
         }
@@ -43140,17 +48482,7 @@ async function syncWithCloud(userId, userEmail, localData) {
             }
           }
         }
-        const mergedAnimals = [];
-        for (const farm of invitedFarms) {
-          try {
-            const aSnap = await getDocs(
-              collection(db, "users", ownerId, "farms", farm.id, "animals")
-            );
-            mergedAnimals.push(...aSnap.docs.map((d) => docToAnimalRecord(d.id, farm.id, d.data())));
-          } catch (err) {
-            console.warn("Could not sync invited animals:", err);
-          }
-        }
+        const mergedAnimals = [...invitedAnimalsRaw];
         const remoteAnimalMap = new Map(mergedAnimals.map((a) => [a.id, a]));
         const remainingPendingAnimalIds2 = [];
         for (const la of localData.animals ?? []) {
@@ -43196,17 +48528,7 @@ async function syncWithCloud(userId, userEmail, localData) {
             }
           }
         }
-        const mergedPhotos = [];
-        for (const farm of invitedFarms) {
-          try {
-            const pSnap = await getDocs(
-              collection(db, "users", ownerId, "farms", farm.id, "flockPhotos")
-            );
-            mergedPhotos.push(...pSnap.docs.map((d) => docToFlockPhoto(d.id, farm.id, d.data())));
-          } catch (err) {
-            console.warn("Could not sync invited flockPhotos:", err);
-          }
-        }
+        const mergedPhotos = [...invitedPhotosRaw];
         const remotePhotoIds = new Set(mergedPhotos.map((p) => p.id));
         const localOfflinePhotos = loadFlockPhotos();
         const remainingPendingPhotoIds2 = [];
@@ -43264,14 +48586,93 @@ async function syncWithCloud(userId, userEmail, localData) {
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, farmsPath);
   }
+  if (remoteFarms.length === 0 && cleanEmail === PRIMARY_ADMIN_EMAIL) {
+    const linkedOwners = Array.from(
+      new Set(
+        [...await fetchPrimaryAdminFarmLinks(), ...await fetchInvitedFarmLinks(cleanEmail)].map((l) => l.ownerId.trim()).filter((id) => Boolean(id) && id !== userId)
+      )
+    );
+    for (const linkedOwnerId of linkedOwners) {
+      try {
+        const linkedSnap = await getDocs(collection(db, "users", linkedOwnerId, "farms"));
+        const linkedFarms = linkedSnap.docs.map((d) => docToFarm(d.id, linkedOwnerId, d.data()));
+        if (linkedFarms.length > 0) {
+          const linkedEntries = [];
+          const linkedComments = [];
+          const linkedNotifications = [];
+          const linkedAnimals = [];
+          const linkedPhotos = [];
+          for (const lf of linkedFarms) {
+            const [eSnap, cSnap, nSnap, aSnap, pSnap] = await Promise.all([
+              getDocs(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "entries"), limit(2e3))),
+              getDocs(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "comments"), limit(500))),
+              getDocs(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "notifications"), limit(500))),
+              getDocs(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "animals"), limit(2e3))),
+              getDocs(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "flockPhotos"), limit(200)))
+            ]);
+            linkedEntries.push(...eSnap.docs.map((d) => docToEntry(d.id, lf.id, d.data())));
+            linkedComments.push(...cSnap.docs.map((d) => docToComment(d.id, lf.id, d.data())));
+            linkedNotifications.push(...nSnap.docs.map((d) => docToNotification(d.id, lf.id, d.data())));
+            linkedAnimals.push(...aSnap.docs.map((d) => docToAnimalRecord(d.id, lf.id, d.data())));
+            linkedPhotos.push(...pSnap.docs.map((d) => docToFlockPhoto(d.id, lf.id, d.data())));
+          }
+          const sortedPhotos = linkedPhotos.sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+          saveFlockPhotos(sortedPhotos);
+          const merged2 = {
+            farms: linkedFarms.sort((a, b) => a.createdAtMillis - b.createdAtMillis),
+            entries: linkedEntries.sort((a, b) => b.entryDateMillis - a.entryDateMillis),
+            comments: linkedComments.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
+            notifications: linkedNotifications.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
+            animals: linkedAnimals.sort((a, b) => b.eventDateMillis - a.eventDateMillis),
+            deletedEntryIds: [],
+            deletedAnimalIds: [],
+            pendingUploadEntryIds: [],
+            pendingUploadCommentIds: [],
+            pendingUploadAnimalIds: [],
+            pendingUploadPhotoIds: []
+          };
+          downloadedCount = linkedEntries.length + linkedComments.length + linkedNotifications.length + linkedAnimals.length;
+          saveLocalStore(merged2);
+          return {
+            merged: merged2,
+            uploadedCount,
+            downloadedCount,
+            invitedFarmOwnerId: linkedOwnerId,
+            flockPhotos: sortedPhotos
+          };
+        }
+      } catch (err) {
+        console.warn("Linked primary admin farm lookup warning:", linkedOwnerId, err);
+      }
+    }
+  }
   const isFirstTimeCloudMigration = remoteFarms.length === 0;
   const pendingEntrySet = new Set(localData.pendingUploadEntryIds ?? []);
   const pendingCommentSet = new Set(localData.pendingUploadCommentIds ?? []);
   const pendingAnimalSet = new Set(localData.pendingUploadAnimalIds ?? []);
   const pendingPhotoSet = new Set(localData.pendingUploadPhotoIds ?? []);
+  const localPhotosForStarterCheck = loadFlockPhotos();
+  const isUntouchedStarterFarm = (farm) => {
+    if (farm.id !== "farm_default" || farm.ownerId !== "local_admin") return false;
+    if (farm.name !== "My Sheep Farm" || farm.initialFlockCount !== 0) return false;
+    if (farm.shepherds.length > 0 || farm.caretakerEmails.length > 0) return false;
+    if ((farm.userPinHash ?? "").trim() || (farm.googleSheetWebhookUrl ?? "").trim()) return false;
+    const hasFarmData = localData.entries.some((e) => e.farmId === farm.id) || (localData.animals ?? []).some((a) => a.farmId === farm.id) || localData.comments.some((c) => c.farmId === farm.id) || localPhotosForStarterCheck.some((p) => p.farmId === farm.id);
+    return !hasFarmData;
+  };
   const farmMap = /* @__PURE__ */ new Map();
   for (const rf of remoteFarms) farmMap.set(rf.id, rf);
   for (const lf of localData.farms) {
+    if (!isFirstTimeCloudMigration && isUntouchedStarterFarm(lf)) {
+      const existingRemote = farmMap.get(lf.id);
+      if (existingRemote) {
+        downloadedCount++;
+        if ((existingRemote.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) && getVerifiedCaller()) {
+          await syncFarmAccessLinks(userId, existingRemote);
+        }
+      }
+      continue;
+    }
     const rf = farmMap.get(lf.id);
     const enrichedAdminEmail = lf.adminEmail || cleanEmail;
     if (!rf && (isFirstTimeCloudMigration || lf.ownerId === "local_admin")) {
@@ -43292,7 +48693,7 @@ async function syncWithCloud(userId, userEmail, localData) {
         const patched = { ...rf, adminEmail: cleanEmail };
         await saveFarmRemote(userId, patched);
         farmMap.set(rf.id, patched);
-      } else if (rf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) {
+      } else if ((rf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) && getVerifiedCaller()) {
         await syncFarmAccessLinks(userId, rf);
       }
     }
@@ -43300,7 +48701,7 @@ async function syncWithCloud(userId, userEmail, localData) {
   for (const rf of remoteFarms) {
     if (!localData.farms.some((lf) => lf.id === rf.id)) {
       downloadedCount++;
-      if (rf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) {
+      if ((rf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) && getVerifiedCaller()) {
         await syncFarmAccessLinks(userId, rf);
       }
     }
@@ -43317,69 +48718,95 @@ async function syncWithCloud(userId, userEmail, localData) {
   const mergedEntriesMap = /* @__PURE__ */ new Map();
   const mergedCommentsMap = /* @__PURE__ */ new Map();
   const mergedNotificationsMap = /* @__PURE__ */ new Map();
+  const mergedAnimalsMap = /* @__PURE__ */ new Map();
+  const mergedPhotosMap = /* @__PURE__ */ new Map();
   const remainingPendingEntryIds = [];
   const remainingPendingCommentIds = [];
+  const remainingPendingAnimalIds = [];
+  const remainingPendingPhotoIds = [];
   const remainingDeletedEntryRefs = [];
+  const remainingDeletedAnimalRefs = [];
+  const localPhotos = loadFlockPhotos();
   for (const farm of mergedFarms) {
     const pendingDeletedForFarm = (localData.deletedEntryIds ?? []).filter(
       (d) => d.farmId === farm.id
     );
     const deletedIdSet = new Set(pendingDeletedForFarm.map((d) => d.id));
-    for (const d of pendingDeletedForFarm) {
-      try {
-        await deleteEntryRemote(userId, farm.id, d.id);
-      } catch (delErr) {
-        console.warn("Could not delete pending remote entry:", delErr);
-        remainingDeletedEntryRefs.push(d);
-      }
-    }
+    const pendingDeletedAnimals = (localData.deletedAnimalIds ?? []).filter(
+      (d) => d.farmId === farm.id
+    );
+    const deletedAnimalSet = new Set(pendingDeletedAnimals.map((d) => d.id));
+    await Promise.all([
+      ...pendingDeletedForFarm.map(async (d) => {
+        try {
+          await deleteEntryRemote(userId, farm.id, d.id);
+        } catch (delErr) {
+          console.warn("Could not delete pending remote entry:", delErr);
+          remainingDeletedEntryRefs.push(d);
+        }
+      }),
+      ...pendingDeletedAnimals.map(async (d) => {
+        try {
+          await deleteAnimalRemote(userId, farm.id, d.id);
+        } catch (delErr) {
+          console.warn("Could not delete pending remote animal:", delErr);
+          remainingDeletedAnimalRefs.push(d);
+        }
+      })
+    ]);
     const entriesPath = `users/${userId}/farms/${farm.id}/entries`;
-    let remoteEntries = [];
-    try {
-      const snap = await getDocs(
-        query(collection(db, "users", userId, "farms", farm.id, "entries"), limit(2e3))
-      );
-      remoteEntries = snap.docs.map((d) => docToEntry(d.id, farm.id, d.data())).filter((re) => !deletedIdSet.has(re.id));
-    } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, entriesPath);
-    }
+    const commentsPath = `users/${userId}/farms/${farm.id}/comments`;
+    const notifPath = `users/${userId}/farms/${farm.id}/notifications`;
+    const animalsPath = `users/${userId}/farms/${farm.id}/animals`;
+    const [entriesSnap, commentsSnap, notifSnap, animalsSnap, photosSnap] = await Promise.all([
+      getDocs(query(collection(db, "users", userId, "farms", farm.id, "entries"), limit(2e3))).catch(
+        (err) => handleFirestoreError(err, OperationType.LIST, entriesPath)
+      ),
+      getDocs(query(collection(db, "users", userId, "farms", farm.id, "comments"), limit(500))).catch(
+        (err) => handleFirestoreError(err, OperationType.LIST, commentsPath)
+      ),
+      getDocs(
+        query(collection(db, "users", userId, "farms", farm.id, "notifications"), limit(500))
+      ).catch((err) => handleFirestoreError(err, OperationType.LIST, notifPath)),
+      getDocs(query(collection(db, "users", userId, "farms", farm.id, "animals"), limit(2e3))).catch(
+        (err) => handleFirestoreError(err, OperationType.LIST, animalsPath)
+      ),
+      getDocs(
+        query(collection(db, "users", userId, "farms", farm.id, "flockPhotos"), limit(100))
+      ).catch((err) => {
+        console.warn("Could not sync flockPhotos:", err);
+        return null;
+      })
+    ]);
+    const remoteEntries = entriesSnap.docs.map((d) => docToEntry(d.id, farm.id, d.data())).filter((re2) => !deletedIdSet.has(re2.id));
     const remoteEntryMap = new Map(remoteEntries.map((e) => [e.id, e]));
     const localFarmEntries = localData.entries.filter(
       (e) => e.farmId === farm.id && !deletedIdSet.has(e.id)
     );
-    for (const re of remoteEntries) {
-      mergedEntriesMap.set(re.id, re);
-      if (!localFarmEntries.some((le) => le.id === re.id)) downloadedCount++;
+    for (const re2 of remoteEntries) {
+      mergedEntriesMap.set(re2.id, re2);
+      if (!localFarmEntries.some((le2) => le2.id === re2.id)) downloadedCount++;
     }
-    for (const le of localFarmEntries) {
-      const re = remoteEntryMap.get(le.id);
-      const shouldCreate = !re && (pendingEntrySet.has(le.id) || isFirstTimeCloudMigration);
-      const shouldUpdate = Boolean(re) && pendingEntrySet.has(le.id) && le.updatedAtMillis > re.updatedAtMillis;
+    for (const le2 of localFarmEntries) {
+      const re2 = remoteEntryMap.get(le2.id);
+      const shouldCreate = !re2 && (pendingEntrySet.has(le2.id) || isFirstTimeCloudMigration);
+      const shouldUpdate = Boolean(re2) && pendingEntrySet.has(le2.id) && le2.updatedAtMillis > re2.updatedAtMillis;
       if (shouldCreate || shouldUpdate) {
-        const syncedEntry = { ...le, allowedEmails: farm.caretakerEmails };
+        const syncedEntry = { ...le2, allowedEmails: farm.caretakerEmails };
         try {
           await saveEntryRemote(userId, syncedEntry, { isNew: shouldCreate });
-          mergedEntriesMap.set(le.id, syncedEntry);
+          mergedEntriesMap.set(le2.id, syncedEntry);
           uploadedCount++;
         } catch (err) {
           console.warn("Could not upload pending admin entry:", err);
-          remainingPendingEntryIds.push(le.id);
-          mergedEntriesMap.set(le.id, syncedEntry);
+          remainingPendingEntryIds.push(le2.id);
+          mergedEntriesMap.set(le2.id, syncedEntry);
         }
-      } else if (re && re.updatedAtMillis > le.updatedAtMillis) {
+      } else if (re2 && re2.updatedAtMillis > le2.updatedAtMillis) {
         downloadedCount++;
       }
     }
-    const commentsPath = `users/${userId}/farms/${farm.id}/comments`;
-    let remoteComments = [];
-    try {
-      const snap = await getDocs(
-        query(collection(db, "users", userId, "farms", farm.id, "comments"), limit(500))
-      );
-      remoteComments = snap.docs.map((d) => docToComment(d.id, farm.id, d.data()));
-    } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, commentsPath);
-    }
+    const remoteComments = commentsSnap.docs.map((d) => docToComment(d.id, farm.id, d.data()));
     const remoteCommentMap = new Map(remoteComments.map((c) => [c.id, c]));
     const localFarmComments = localData.comments.filter((c) => c.farmId === farm.id);
     for (const rc of remoteComments) {
@@ -43405,16 +48832,9 @@ async function syncWithCloud(userId, userEmail, localData) {
         downloadedCount++;
       }
     }
-    const notifPath = `users/${userId}/farms/${farm.id}/notifications`;
-    let remoteNotifications = [];
-    try {
-      const snap = await getDocs(
-        query(collection(db, "users", userId, "farms", farm.id, "notifications"), limit(500))
-      );
-      remoteNotifications = snap.docs.map((d) => docToNotification(d.id, farm.id, d.data()));
-    } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, notifPath);
-    }
+    const remoteNotifications = notifSnap.docs.map(
+      (d) => docToNotification(d.id, farm.id, d.data())
+    );
     const remoteNotifMap = new Map(remoteNotifications.map((n) => [n.id, n]));
     const localFarmNotifs = (localData.notifications ?? []).filter((n) => n.farmId === farm.id);
     for (const rn2 of remoteNotifications) {
@@ -43436,33 +48856,7 @@ async function syncWithCloud(userId, userEmail, localData) {
         downloadedCount++;
       }
     }
-  }
-  const mergedAnimalsMap = /* @__PURE__ */ new Map();
-  const remainingPendingAnimalIds = [];
-  const remainingDeletedAnimalRefs = [];
-  for (const farm of mergedFarms) {
-    const pendingDeletedAnimals = (localData.deletedAnimalIds ?? []).filter(
-      (d) => d.farmId === farm.id
-    );
-    const deletedAnimalSet = new Set(pendingDeletedAnimals.map((d) => d.id));
-    for (const d of pendingDeletedAnimals) {
-      try {
-        await deleteAnimalRemote(userId, farm.id, d.id);
-      } catch (delErr) {
-        console.warn("Could not delete pending remote animal:", delErr);
-        remainingDeletedAnimalRefs.push(d);
-      }
-    }
-    const animalsPath = `users/${userId}/farms/${farm.id}/animals`;
-    let remoteAnimals = [];
-    try {
-      const aSnap = await getDocs(
-        query(collection(db, "users", userId, "farms", farm.id, "animals"), limit(2e3))
-      );
-      remoteAnimals = aSnap.docs.map((d) => docToAnimalRecord(d.id, farm.id, d.data())).filter((ra) => !deletedAnimalSet.has(ra.id));
-    } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, animalsPath);
-    }
+    const remoteAnimals = animalsSnap.docs.map((d) => docToAnimalRecord(d.id, farm.id, d.data())).filter((ra) => !deletedAnimalSet.has(ra.id));
     const remoteAnimalMap = new Map(remoteAnimals.map((a) => [a.id, a]));
     const localFarmAnimals = (localData.animals ?? []).filter(
       (a) => a.farmId === farm.id && !deletedAnimalSet.has(a.id)
@@ -43490,16 +48884,8 @@ async function syncWithCloud(userId, userEmail, localData) {
         downloadedCount++;
       }
     }
-  }
-  const localPhotos = loadFlockPhotos();
-  const mergedPhotosMap = /* @__PURE__ */ new Map();
-  const remainingPendingPhotoIds = [];
-  for (const farm of mergedFarms) {
-    try {
-      const pSnap = await getDocs(
-        query(collection(db, "users", userId, "farms", farm.id, "flockPhotos"), limit(100))
-      );
-      const remotePhotos = pSnap.docs.map((d) => docToFlockPhoto(d.id, farm.id, d.data()));
+    if (photosSnap) {
+      const remotePhotos = photosSnap.docs.map((d) => docToFlockPhoto(d.id, farm.id, d.data()));
       const remotePhotoMap = new Map(remotePhotos.map((p) => [p.id, p]));
       const localFarmPhotos = localPhotos.filter((p) => p.farmId === farm.id);
       for (const rp of remotePhotos) {
@@ -43518,8 +48904,6 @@ async function syncWithCloud(userId, userEmail, localData) {
           }
         }
       }
-    } catch (err) {
-      console.warn("Could not sync flockPhotos:", err);
     }
   }
   const sortedMergedPhotos = Array.from(mergedPhotosMap.values()).sort(
@@ -43592,6 +48976,8 @@ const FlockProvider = ({ children }) => {
   const [isSigningIn, setIsSigningIn] = reactExports.useState(false);
   const [isSyncing, setIsSyncing] = reactExports.useState(false);
   const [authError, setAuthError] = reactExports.useState(null);
+  const [cloudSyncError, setCloudSyncError] = reactExports.useState(null);
+  const [androidSha1Hint, setAndroidSha1Hint] = reactExports.useState(null);
   const [unlockedRole, setUnlockedRole] = reactExports.useState(null);
   const [authenticatedAsAdmin, setAuthenticatedAsAdmin] = reactExports.useState(false);
   const [mustChangeUserPin, setMustChangeUserPin] = reactExports.useState(false);
@@ -43773,26 +49159,51 @@ const FlockProvider = ({ children }) => {
       return next;
     });
   }, []);
+  const pickPreferredFarmId = reactExports.useCallback(
+    (farms, entriesList, animalsList, currentSelectedId) => {
+      if (farms.length === 0) return currentSelectedId;
+      const currentFarm = farms.find((f) => f.id === currentSelectedId);
+      const farmHasActivity = (farm) => entriesList.some((e) => e.farmId === farm.id) || animalsList.some((a) => a.farmId === farm.id) || farm.initialFlockCount > 0 || farm.shepherds.length > 0 || farm.caretakerEmails.length > 0;
+      if (currentFarm && (farmHasActivity(currentFarm) || currentFarm.id !== "farm_default")) {
+        return currentFarm.id;
+      }
+      const populatedFarm = farms.find(farmHasActivity) ?? farms.find((f) => f.id !== "farm_default");
+      return (populatedFarm == null ? void 0 : populatedFarm.id) ?? (currentFarm == null ? void 0 : currentFarm.id) ?? farms[0].id;
+    },
+    []
+  );
   const runCloudSyncForUser = reactExports.useCallback(
     async (user) => {
-      if (!user.emailVerified) {
+      var _a;
+      if (!user.emailVerified || ((_a = auth.currentUser) == null ? void 0 : _a.uid) !== user.uid) {
         setSyncedAuthUid(null);
+        setCloudSyncError(null);
         setIsSyncing(false);
         setAuthReady(true);
         return;
       }
       setSyncedAuthUid(null);
+      setCloudSyncError(null);
       setIsSyncing(true);
       setAuthReady(true);
+      let timeoutId;
       try {
         const currentLocal = loadLocalStore();
+        const timeoutPromise = new Promise((_, reject) => {
+          timeoutId = window.setTimeout(() => {
+            reject(new Error("Firebase sync timed out. Check internet connection and retry."));
+          }, 4e4);
+        });
         const {
           merged,
           uploadedCount,
           downloadedCount,
           invitedFarmOwnerId: foreignOwner,
           flockPhotos: syncedPhotos
-        } = await syncWithCloud(user.uid, user.email, currentLocal);
+        } = await Promise.race([
+          syncWithCloud(user.uid, user.email, currentLocal),
+          timeoutPromise
+        ]);
         setStore(merged);
         if (syncedPhotos) {
           setFlockPhotosState(syncedPhotos);
@@ -43801,9 +49212,12 @@ const FlockProvider = ({ children }) => {
         const userEmailLower = (user.email ?? "").trim().toLowerCase();
         const isCloudAdminUser = !foreignOwner || BOOTSTRAPPED_ADMIN_EMAILS.includes(userEmailLower);
         updatePrefs((p) => {
-          var _a;
-          const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
-          const selectedId = hasSelected ? p.selectedFarmId : ((_a = merged.farms[0]) == null ? void 0 : _a.id) ?? p.selectedFarmId;
+          const selectedId = pickPreferredFarmId(
+            merged.farms,
+            merged.entries,
+            merged.animals ?? [],
+            p.selectedFarmId
+          );
           const targetFarm = merged.farms.find((f) => f.id === selectedId) ?? merged.farms[0];
           const syncedSheetUrl = isCloudAdminUser ? ((targetFarm == null ? void 0 : targetFarm.googleSheetWebhookUrl) || p.googleSheetWebhookUrl || "").trim() : "";
           return {
@@ -43824,26 +49238,59 @@ const FlockProvider = ({ children }) => {
           );
         }
       } catch (err) {
+        const readable = extractReadableError(err);
+        const lower = readable.toLowerCase();
+        const friendlyError = lower.includes("timed out") || lower.includes("client is offline") || lower.includes("unavailable") || lower.includes("network-request-failed") ? s.googleAuthNetworkErrorMsg : readable;
         console.warn("Initial cloud sync warning:", err);
-        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        setCloudSyncError(friendlyError);
+        showToast(`${s.cloudSyncErrorPrefix} ${friendlyError}`);
       } finally {
+        if (timeoutId !== void 0) window.clearTimeout(timeoutId);
         setSyncedAuthUid(user.uid);
         setIsSyncing(false);
       }
     },
-    [extractReadableError, s.cloudSyncDoneMsg, s.cloudSyncErrorPrefix, showToast, updatePrefs]
+    [
+      extractReadableError,
+      pickPreferredFarmId,
+      s.cloudSyncDoneMsg,
+      s.cloudSyncErrorPrefix,
+      s.googleAuthNetworkErrorMsg,
+      showToast,
+      updatePrefs
+    ]
   );
+  reactExports.useEffect(() => {
+    let active = true;
+    getRedirectResult(auth).then((res) => {
+      if (!active || !(res == null ? void 0 : res.user)) return;
+      setOfflineSessionActive(false);
+      setAuthError(null);
+      updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
+    }).catch((err) => {
+      if (!active) return;
+      const msg = extractReadableError(err);
+      console.warn("Google redirect sign-in result warning:", err);
+      setAuthError(msg);
+    });
+    return () => {
+      active = false;
+    };
+  }, [extractReadableError, updatePrefs]);
   reactExports.useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (user) {
         if (user.emailVerified) {
           setOfflineSessionActive(false);
+          setAuthError(null);
+          setAndroidSha1Hint(null);
         }
         await runCloudSyncForUser(user);
       } else {
         setInvitedFarmOwnerId(null);
         setSyncedAuthUid(null);
+        setCloudSyncError(null);
         setAuthReady(true);
       }
     });
@@ -43864,7 +49311,10 @@ const FlockProvider = ({ children }) => {
     const unsubAccess = subscribeToInvitedFarmAccess(
       cleanEmail,
       async (ownerId) => {
-        if (ownerId === firebaseUser.uid) return;
+        var _a, _b;
+        if (ownerId === firebaseUser.uid || ((_a = auth.currentUser) == null ? void 0 : _a.uid) !== firebaseUser.uid || !((_b = auth.currentUser) == null ? void 0 : _b.emailVerified)) {
+          return;
+        }
         try {
           const currentLocal = loadLocalStore();
           const {
@@ -43884,9 +49334,9 @@ const FlockProvider = ({ children }) => {
             setInvitedFarmOwnerId(foreignOwner);
             const isCloudAdminUser = BOOTSTRAPPED_ADMIN_EMAILS.includes(cleanEmail);
             updatePrefs((p) => {
-              var _a;
+              var _a2;
               const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
-              const nextFarmId = hasSelected ? p.selectedFarmId : ((_a = merged.farms[0]) == null ? void 0 : _a.id) ?? p.selectedFarmId;
+              const nextFarmId = hasSelected ? p.selectedFarmId : ((_a2 = merged.farms[0]) == null ? void 0 : _a2.id) ?? p.selectedFarmId;
               const targetFarm = merged.farms.find((f) => f.id === nextFarmId) ?? merged.farms[0];
               const syncedSheetUrl = isCloudAdminUser ? ((targetFarm == null ? void 0 : targetFarm.googleSheetWebhookUrl) || p.googleSheetWebhookUrl || "").trim() : "";
               return {
@@ -43911,15 +49361,20 @@ const FlockProvider = ({ children }) => {
     return () => unsubAccess();
   }, [authReady, firebaseUser, invitedFarmOwnerId, updatePrefs]);
   reactExports.useEffect(() => {
-    if (!authReady || !firebaseUser || !firebaseUser.emailVerified || syncedAuthUid !== firebaseUser.uid) return;
+    var _a, _b;
+    if (!authReady || !firebaseUser || !firebaseUser.emailVerified || syncedAuthUid !== firebaseUser.uid || ((_a = auth.currentUser) == null ? void 0 : _a.uid) !== firebaseUser.uid || !((_b = auth.currentUser) == null ? void 0 : _b.emailVerified)) {
+      return;
+    }
     const ownerUid = invitedFarmOwnerId ?? firebaseUser.uid;
     const isSelfOwner = ownerUid === firebaseUser.uid || isBootstrappedAdminEmail;
     const notifySubscriptionError = (label, err) => {
       console.warn(`${label} subscription warning:`, err);
+      const readable = extractReadableError(err);
+      setCloudSyncError(readable);
       const now = Date.now();
       if (now - lastSubErrorToastAtRef.current > 1e4) {
         lastSubErrorToastAtRef.current = now;
-        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        showToast(`${s.cloudSyncErrorPrefix} ${readable}`);
       }
     };
     const unsubFarms = subscribeToFarms(
@@ -43928,6 +49383,7 @@ const FlockProvider = ({ children }) => {
       isSelfOwner,
       (remoteFarms) => {
         if (remoteFarms.length === 0) return;
+        setCloudSyncError(null);
         updateStore((prev) => ({
           ...prev,
           farms: remoteFarms
@@ -43953,17 +49409,22 @@ const FlockProvider = ({ children }) => {
     return () => unsubFarms();
   }, [authReady, extractReadableError, firebaseUser, syncedAuthUid, invitedFarmOwnerId, isBootstrappedAdminEmail, s.cloudSyncErrorPrefix, showToast, updatePrefs, updateStore]);
   reactExports.useEffect(() => {
-    if (!authReady || !firebaseUser || !firebaseUser.emailVerified || syncedAuthUid !== firebaseUser.uid || !activeFarm.id) return;
+    var _a, _b;
+    if (!authReady || !firebaseUser || !firebaseUser.emailVerified || ((_a = auth.currentUser) == null ? void 0 : _a.uid) !== firebaseUser.uid || !((_b = auth.currentUser) == null ? void 0 : _b.emailVerified) || syncedAuthUid !== firebaseUser.uid || !activeFarm.id) {
+      return;
+    }
     const ownerUid = activeFarmOwnerId;
     if (!ownerUid || ownerUid === "local_admin") return;
     const isSelfOwner = ownerUid === firebaseUser.uid || isBootstrappedAdminEmail;
     const fid = activeFarm.id;
     const notifySubError = (label, err) => {
       console.warn(`${label} subscription warning:`, err);
+      const readable = extractReadableError(err);
+      setCloudSyncError(readable);
       const now = Date.now();
       if (now - lastSubErrorToastAtRef.current > 1e4) {
         lastSubErrorToastAtRef.current = now;
-        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        showToast(`${s.cloudSyncErrorPrefix} ${readable}`);
       }
     };
     const unsubEntries = subscribeToFarmEntries(
@@ -43972,6 +49433,7 @@ const FlockProvider = ({ children }) => {
       firebaseUser.email,
       isSelfOwner,
       (remoteEntries) => {
+        setCloudSyncError(null);
         const remoteIds = new Set(remoteEntries.map((e) => e.id));
         for (const id of remoteIds) {
           dirtyEntryIdsRef.current.delete(id);
@@ -44472,18 +49934,62 @@ const FlockProvider = ({ children }) => {
   const signInWithGoogle = reactExports.useCallback(async () => {
     setIsSigningIn(true);
     setAuthError(null);
+    setAndroidSha1Hint(null);
     try {
+      if (isNativeAndroidApp()) {
+        const nativeRes = await nativeGoogleSignIn(firebaseConfigInfo.oAuthClientId);
+        if (!nativeRes.idToken) {
+          throw new Error("Missing Google ID token from Android sign-in");
+        }
+        const cred = GoogleAuthProvider.credential(nativeRes.idToken);
+        await signInWithCredential(auth, cred);
+        setOfflineSessionActive(false);
+        updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
+        return;
+      }
       await signInWithPopup(auth, googleProvider);
       setOfflineSessionActive(false);
       updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Google Sign-In failed";
+      const code = (err == null ? void 0 : err.code) ?? "";
+      const raw = extractReadableError(err);
+      if (raw.includes("USER_CANCELLED") || code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return;
+      }
+      if (!isNativeAndroidApp() && (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment" || raw.includes("popup-blocked"))) {
+        showToast(s.googlePopupBlockedMsg);
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      }
+      if (raw.includes("SHA1_NOT_REGISTERED") || raw.includes("MISSING_ID_TOKEN")) {
+        const sha1Match = raw.match(/sha1=([^|\s]+)/i);
+        let sha1Value = sha1Match ? sha1Match[1] : "";
+        if (!sha1Value) {
+          const sigs = await getNativeAppSignatures();
+          sha1Value = (sigs == null ? void 0 : sigs.sha1) ?? "";
+        }
+        if (sha1Value) setAndroidSha1Hint(sha1Value);
+        const hintMsg = `${s.googleSignInAndroidSha1Hint}${sha1Value ? ` (${sha1Value})` : ""}`;
+        setAuthError(hintMsg);
+        showToast(hintMsg);
+        return;
+      }
+      const msg = raw.includes("NETWORK_ERROR") || code === "auth/network-request-failed" ? s.googleAuthNetworkErrorMsg : code === "auth/unauthorized-domain" ? s.googleAuthUnauthorizedDomainMsg : raw || "Google Sign-In failed";
       setAuthError(msg);
       showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
     } finally {
       setIsSigningIn(false);
     }
-  }, [s.cloudSyncErrorPrefix, showToast, updatePrefs]);
+  }, [
+    extractReadableError,
+    s.cloudSyncErrorPrefix,
+    s.googleAuthNetworkErrorMsg,
+    s.googleAuthUnauthorizedDomainMsg,
+    s.googlePopupBlockedMsg,
+    s.googleSignInAndroidSha1Hint,
+    showToast,
+    updatePrefs
+  ]);
   const signInWithEmailPassword = reactExports.useCallback(
     async (email, password) => {
       const cleanEmail = email.trim();
@@ -44506,7 +50012,7 @@ const FlockProvider = ({ children }) => {
         return true;
       } catch (err) {
         const raw = extractReadableError(err);
-        const msg = raw.includes("auth/operation-not-allowed") ? s.emailAuthDisabledMsg : raw.includes("auth/invalid-credential") || raw.includes("auth/wrong-password") || raw.includes("auth/user-not-found") || raw.includes("auth/invalid-email") ? s.invalidEmailCredentialMsg : raw;
+        const msg = raw.includes("auth/operation-not-allowed") ? s.emailAuthDisabledMsg : raw.includes("auth/network-request-failed") ? s.googleAuthNetworkErrorMsg : raw.includes("auth/invalid-credential") || raw.includes("auth/wrong-password") || raw.includes("auth/user-not-found") || raw.includes("auth/invalid-email") ? s.invalidEmailCredentialMsg : raw;
         setAuthError(msg);
         showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
         return false;
@@ -44519,7 +50025,49 @@ const FlockProvider = ({ children }) => {
       s.cloudSyncErrorPrefix,
       s.emailAuthDisabledMsg,
       s.emailVerificationNeededMsg,
+      s.googleAuthNetworkErrorMsg,
       s.invalidEmailCredentialMsg,
+      showToast,
+      updatePrefs
+    ]
+  );
+  const signUpWithEmailPassword = reactExports.useCallback(
+    async (email, password) => {
+      const cleanEmail = email.trim();
+      if (!cleanEmail || !password) return false;
+      setIsSigningIn(true);
+      setAuthError(null);
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        setOfflineSessionActive(false);
+        updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
+        if (cred.user && !cred.user.emailVerified) {
+          try {
+            await sendEmailVerification(cred.user);
+          } catch {
+          }
+          showToast(s.verificationEmailSentMsg);
+        }
+        return true;
+      } catch (err) {
+        const raw = extractReadableError(err);
+        const msg = raw.includes("auth/email-already-in-use") ? s.emailAlreadyInUseMsg : raw.includes("auth/weak-password") ? s.weakPasswordMsg : raw.includes("auth/operation-not-allowed") ? s.emailAuthDisabledMsg : raw.includes("auth/network-request-failed") ? s.googleAuthNetworkErrorMsg : raw.includes("auth/invalid-email") ? s.invalidEmailCredentialMsg : raw;
+        setAuthError(msg);
+        showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
+        return false;
+      } finally {
+        setIsSigningIn(false);
+      }
+    },
+    [
+      extractReadableError,
+      s.cloudSyncErrorPrefix,
+      s.emailAlreadyInUseMsg,
+      s.emailAuthDisabledMsg,
+      s.googleAuthNetworkErrorMsg,
+      s.invalidEmailCredentialMsg,
+      s.verificationEmailSentMsg,
+      s.weakPasswordMsg,
       showToast,
       updatePrefs
     ]
@@ -44566,7 +50114,7 @@ const FlockProvider = ({ children }) => {
     try {
       await user.reload();
       const reloaded = auth.currentUser;
-      setFirebaseUser(reloaded ? { ...reloaded } : null);
+      setFirebaseUser(reloaded ?? null);
       if (reloaded && reloaded.emailVerified) {
         setAuthError(null);
         await runCloudSyncForUser(reloaded);
@@ -44595,11 +50143,14 @@ const FlockProvider = ({ children }) => {
         caretakerActiveEmail: currentUserEmail
       });
     }
+    await nativeGoogleSignOut();
     await signOut(auth);
     setOfflineSessionActive(false);
     updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
     setInvitedFarmOwnerId(null);
     setSyncedAuthUid(null);
+    setCloudSyncError(null);
+    setAndroidSha1Hint(null);
     setAuthenticatedAsAdmin(false);
     setUnlockedRole(null);
     setMustChangeUserPin(false);
@@ -44616,24 +50167,35 @@ const FlockProvider = ({ children }) => {
     updatePrefs
   ]);
   const syncNow = reactExports.useCallback(async () => {
-    if (!firebaseUser) {
+    const liveUser = auth.currentUser;
+    if (!firebaseUser || !liveUser || liveUser.uid !== firebaseUser.uid) {
       showToast(s.offlineCloudBadge);
       return;
     }
-    if (!firebaseUser.emailVerified) {
+    if (!firebaseUser.emailVerified || !liveUser.emailVerified) {
       showToast(s.emailVerificationNeededMsg);
       return;
     }
     setIsSyncing(true);
+    setCloudSyncError(null);
+    let timeoutId;
     try {
       const currentLocal = loadLocalStore();
+      const timeoutPromise = new Promise((_, reject) => {
+        timeoutId = window.setTimeout(() => {
+          reject(new Error("Firebase sync timed out. Check internet connection and retry."));
+        }, 4e4);
+      });
       const {
         merged,
         uploadedCount,
         downloadedCount,
         invitedFarmOwnerId: foreignOwner,
         flockPhotos: syncedPhotos
-      } = await syncWithCloud(firebaseUser.uid, firebaseUser.email, currentLocal);
+      } = await Promise.race([
+        syncWithCloud(firebaseUser.uid, firebaseUser.email, currentLocal),
+        timeoutPromise
+      ]);
       setStore(merged);
       if (syncedPhotos) {
         setFlockPhotosState(syncedPhotos);
@@ -44643,9 +50205,12 @@ const FlockProvider = ({ children }) => {
       const userEmailLower = (firebaseUser.email ?? "").trim().toLowerCase();
       const isCloudAdminUser = !foreignOwner || BOOTSTRAPPED_ADMIN_EMAILS.includes(userEmailLower);
       updatePrefs((p) => {
-        var _a;
-        const hasSelected = merged.farms.some((f) => f.id === p.selectedFarmId);
-        const selectedId = hasSelected ? p.selectedFarmId : ((_a = merged.farms[0]) == null ? void 0 : _a.id) ?? p.selectedFarmId;
+        const selectedId = pickPreferredFarmId(
+          merged.farms,
+          merged.entries,
+          merged.animals ?? [],
+          p.selectedFarmId
+        );
         const targetFarm = merged.farms.find((f) => f.id === selectedId) ?? merged.farms[0];
         const syncedSheetUrl = isCloudAdminUser ? ((targetFarm == null ? void 0 : targetFarm.googleSheetWebhookUrl) || p.googleSheetWebhookUrl || "").trim() : "";
         return {
@@ -44660,14 +50225,19 @@ const FlockProvider = ({ children }) => {
         );
       }
     } catch (err) {
+      const readable = extractReadableError(err);
+      const lower = readable.toLowerCase();
+      const friendlyError = lower.includes("timed out") || lower.includes("client is offline") || lower.includes("unavailable") || lower.includes("network-request-failed") ? s.googleAuthNetworkErrorMsg : readable;
+      setCloudSyncError(friendlyError);
       if (!silentSyncRef.current) {
-        showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        showToast(`${s.cloudSyncErrorPrefix} ${friendlyError}`);
       }
     } finally {
+      if (timeoutId !== void 0) window.clearTimeout(timeoutId);
       silentSyncRef.current = false;
       setIsSyncing(false);
     }
-  }, [extractReadableError, firebaseUser, s, showToast, updatePrefs]);
+  }, [extractReadableError, firebaseUser, pickPreferredFarmId, s, showToast, updatePrefs]);
   const syncNowRef = reactExports.useRef(syncNow);
   syncNowRef.current = syncNow;
   const isSyncingRef = reactExports.useRef(isSyncing);
@@ -45024,6 +50594,7 @@ const FlockProvider = ({ children }) => {
   );
   const updateFarm = reactExports.useCallback(
     async (farmId, name2, initialFlockCount, caretakerEmails) => {
+      var _a, _b;
       if (!isAdmin) return;
       const targetFarm = store.farms.find((f) => f.id === farmId);
       if (!targetFarm) return;
@@ -45063,7 +50634,7 @@ const FlockProvider = ({ children }) => {
         ) : prev.animals ?? []
       }));
       const targetOwnerId = activeFarmOwnerId !== "local_admin" ? activeFarmOwnerId : (firebaseUser == null ? void 0 : firebaseUser.uid) ?? "";
-      if (firebaseUser && targetOwnerId) {
+      if (firebaseUser && firebaseUser.emailVerified && ((_a = auth.currentUser) == null ? void 0 : _a.uid) === firebaseUser.uid && ((_b = auth.currentUser) == null ? void 0 : _b.emailVerified) && targetOwnerId) {
         try {
           await saveFarmRemote(targetOwnerId, updatedFarm);
         } catch (err) {
@@ -45148,6 +50719,7 @@ const FlockProvider = ({ children }) => {
   );
   const createFarm = reactExports.useCallback(
     async (name2, initialFlockCount) => {
+      var _a, _b;
       if (!isAdmin) return;
       const now = Date.now();
       const targetOwnerId = (firebaseUser == null ? void 0 : firebaseUser.uid) ?? "local_admin";
@@ -45167,7 +50739,7 @@ const FlockProvider = ({ children }) => {
       };
       updateStore((prev) => ({ ...prev, farms: [...prev.farms, newFarm] }));
       updatePrefs((p) => ({ ...p, selectedFarmId: newFarm.id }));
-      if (firebaseUser) {
+      if (firebaseUser && firebaseUser.emailVerified && ((_a = auth.currentUser) == null ? void 0 : _a.uid) === firebaseUser.uid && ((_b = auth.currentUser) == null ? void 0 : _b.emailVerified)) {
         try {
           await saveFarmRemote(firebaseUser.uid, newFarm);
         } catch (err) {
@@ -45179,6 +50751,7 @@ const FlockProvider = ({ children }) => {
   );
   const addShepherd = reactExports.useCallback(
     async (name2) => {
+      var _a, _b;
       if (!isAdmin) return;
       const clean = name2.trim();
       if (!clean) return;
@@ -45194,7 +50767,7 @@ const FlockProvider = ({ children }) => {
         ...prev,
         farms: prev.farms.map((f) => f.id === activeFarm.id ? updatedFarm : f)
       }));
-      if (firebaseUser && activeFarmOwnerId !== "local_admin") {
+      if (firebaseUser && firebaseUser.emailVerified && ((_a = auth.currentUser) == null ? void 0 : _a.uid) === firebaseUser.uid && ((_b = auth.currentUser) == null ? void 0 : _b.emailVerified) && activeFarmOwnerId !== "local_admin") {
         try {
           await saveFarmRemote(activeFarmOwnerId, updatedFarm);
         } catch (err) {
@@ -45300,7 +50873,7 @@ const FlockProvider = ({ children }) => {
   );
   const saveEntry = reactExports.useCallback(
     async (draft) => {
-      var _a;
+      var _a, _b, _c;
       const isEdit = Boolean(draft.id);
       if (isEdit && !isAdmin) return false;
       if (!isAdmin && !getCaretakerAllowedCategories().includes(draft.category)) {
@@ -45360,7 +50933,7 @@ const FlockProvider = ({ children }) => {
           ...prev,
           farms: prev.farms.map((f) => f.id === activeFarm.id ? updatedFarm : f)
         }));
-        if (firebaseUser && activeFarmOwnerId !== "local_admin") {
+        if (firebaseUser && firebaseUser.emailVerified && ((_b = auth.currentUser) == null ? void 0 : _b.uid) === firebaseUser.uid && ((_c = auth.currentUser) == null ? void 0 : _c.emailVerified) && activeFarmOwnerId !== "local_admin") {
           try {
             await saveFarmRemote(activeFarmOwnerId, updatedFarm);
           } catch (err) {
@@ -45912,6 +51485,7 @@ const FlockProvider = ({ children }) => {
   );
   const saveBudgetCaps = reactExports.useCallback(
     (feedCap, medVetCap, thresholdPercent) => {
+      var _a, _b;
       if (!isAdmin) return;
       const cleanFeed = Math.max(0, Math.min(1e8, Number(feedCap) || 0));
       const cleanMedVet = Math.max(0, Math.min(1e8, Number(medVetCap) || 0));
@@ -45933,7 +51507,7 @@ const FlockProvider = ({ children }) => {
         ...prev,
         farms: prev.farms.map((f) => f.id === activeFarm.id ? updatedFarm : f)
       }));
-      if (firebaseUser && activeFarmOwnerId !== "local_admin") {
+      if (firebaseUser && firebaseUser.emailVerified && ((_a = auth.currentUser) == null ? void 0 : _a.uid) === firebaseUser.uid && ((_b = auth.currentUser) == null ? void 0 : _b.emailVerified) && activeFarmOwnerId !== "local_admin") {
         void saveFarmRemote(activeFarmOwnerId, updatedFarm).catch((err) => {
           console.warn("Cloud budget save warning:", err);
         });
@@ -45953,6 +51527,7 @@ const FlockProvider = ({ children }) => {
   );
   const saveBackupConfig = reactExports.useCallback(
     async (googleSheetWebhookUrl, siaEndpointUrl, siaBucket, siaAuthToken, updateSourceUrl) => {
+      var _a, _b;
       if (!isAdmin) return;
       const cleanSheetUrl = googleSheetWebhookUrl.trim().slice(0, 500);
       const urlChanged = cleanSheetUrl !== effectiveSheetUrl;
@@ -45979,7 +51554,7 @@ const FlockProvider = ({ children }) => {
         } catch {
         }
       }
-      if (firebaseUser && activeFarmOwnerId !== "local_admin") {
+      if (firebaseUser && firebaseUser.emailVerified && ((_a = auth.currentUser) == null ? void 0 : _a.uid) === firebaseUser.uid && ((_b = auth.currentUser) == null ? void 0 : _b.emailVerified) && activeFarmOwnerId !== "local_admin") {
         try {
           await saveFarmRemote(activeFarmOwnerId, updatedFarm);
         } catch (err) {
@@ -46070,7 +51645,7 @@ const FlockProvider = ({ children }) => {
       const json = buildFullSafetyBackupJson([activeFarm], list, matchingAnimals);
       const safeTag = cleanLabel ? cleanLabel.replace(/[^a-zA-Z0-9_-]+/g, "_") : getLocalDateKey(Date.now());
       triggerDownload(
-        `FlockLedger_${safeTag}_Data.json`,
+        `flockledger-1_${safeTag}_Data.json`,
         json,
         "application/json;charset=utf-8;"
       );
@@ -46103,7 +51678,7 @@ const FlockProvider = ({ children }) => {
         );
         const json2 = buildFullSafetyBackupJson([activeFarm], matchedEntries2, matchedAnimals2);
         triggerDownload(
-          `FlockLedger_${onlyDateKey}_Backup.json`,
+          `flockledger-1_${onlyDateKey}_Backup.json`,
           json2,
           "application/json;charset=utf-8;"
         );
@@ -46114,7 +51689,7 @@ const FlockProvider = ({ children }) => {
       const matchedAnimals = farmAnimals.filter((a) => a.eventDateMillis <= cutoffMillis);
       const json = buildFullSafetyBackupJson([activeFarm], matchedEntries, matchedAnimals);
       triggerDownload(
-        `FlockLedger_Until_${getLocalDateKey(cutoffMillis)}.json`,
+        `flockledger-1_Until_${getLocalDateKey(cutoffMillis)}.json`,
         json,
         "application/json;charset=utf-8;"
       );
@@ -46135,7 +51710,7 @@ const FlockProvider = ({ children }) => {
         store.farms,
         store.entries,
         store.animals ?? [],
-        `FlockLedger_PreCleanup_${getLocalDateKey(Date.now())}.json`
+        `flockledger-1_PreCleanup_${getLocalDateKey(Date.now())}.json`
       );
       const removeEntryIds = new Set(targetEntries.map((e) => e.id));
       const removeAnimalIds = new Set(targetAnimals.map((a) => a.id));
@@ -46215,7 +51790,7 @@ const FlockProvider = ({ children }) => {
   );
   const restoreSafetyJson = reactExports.useCallback(
     async (rawJson, mode = "replace") => {
-      var _a;
+      var _a, _b, _c;
       if (!isAdmin) return false;
       try {
         const {
@@ -46250,25 +51825,25 @@ const FlockProvider = ({ children }) => {
           const unrelatedEntries = store.entries.filter((e) => !restoredFarmIds.has(e.farmId));
           nextEntries = [
             ...unrelatedEntries,
-            ...restoredEntries.map((re) => ({
-              ...re,
-              createdByUid: re.createdByUid ?? "",
-              adminNote: re.adminNote ?? "",
-              userReply: re.userReply ?? "",
-              allowedEmails: re.allowedEmails ?? []
+            ...restoredEntries.map((re2) => ({
+              ...re2,
+              createdByUid: re2.createdByUid ?? "",
+              adminNote: re2.adminNote ?? "",
+              userReply: re2.userReply ?? "",
+              allowedEmails: re2.allowedEmails ?? []
             }))
           ].sort((a, b) => b.entryDateMillis - a.entryDateMillis);
         } else {
           const entryMap = new Map(store.entries.map((e) => [e.id, e]));
-          for (const re of restoredEntries) {
-            const existing = entryMap.get(re.id);
-            if (!existing || re.updatedAtMillis >= existing.updatedAtMillis) {
-              entryMap.set(re.id, {
-                ...re,
-                createdByUid: re.createdByUid ?? "",
-                adminNote: re.adminNote ?? "",
-                userReply: re.userReply ?? "",
-                allowedEmails: re.allowedEmails ?? []
+          for (const re2 of restoredEntries) {
+            const existing = entryMap.get(re2.id);
+            if (!existing || re2.updatedAtMillis >= existing.updatedAtMillis) {
+              entryMap.set(re2.id, {
+                ...re2,
+                createdByUid: re2.createdByUid ?? "",
+                adminNote: re2.adminNote ?? "",
+                userReply: re2.userReply ?? "",
+                allowedEmails: re2.allowedEmails ?? []
               });
             }
           }
@@ -46315,7 +51890,7 @@ const FlockProvider = ({ children }) => {
         if (restoredFarms[0]) {
           updatePrefs((p) => ({ ...p, selectedFarmId: restoredFarms[0].id }));
         }
-        if (firebaseUser && targetOwnerId !== "local_admin") {
+        if (firebaseUser && firebaseUser.emailVerified && ((_a = auth.currentUser) == null ? void 0 : _a.uid) === firebaseUser.uid && ((_b = auth.currentUser) == null ? void 0 : _b.emailVerified) && targetOwnerId !== "local_admin") {
           for (const stale of staleEntryRefs) {
             try {
               await deleteEntryRemote(targetOwnerId, stale.farmId, stale.id);
@@ -46377,7 +51952,7 @@ const FlockProvider = ({ children }) => {
             }
           }
         }
-        const primaryRestoredFarmId = ((_a = restoredFarms[0]) == null ? void 0 : _a.id) ?? activeFarm.id;
+        const primaryRestoredFarmId = ((_c = restoredFarms[0]) == null ? void 0 : _c.id) ?? activeFarm.id;
         saveDailySnapshot(
           nextFarms,
           nextEntries.filter((e) => e.farmId === primaryRestoredFarmId),
@@ -46468,7 +52043,7 @@ const FlockProvider = ({ children }) => {
         photoDataUrl: params.photoDataUrl,
         markers: params.markers,
         timestampMillis: now,
-        fileName: `SheepCount_${stamp}.txt`
+        fileName: `flockledger-1_SheepCount_${stamp}.txt`
       };
       const next = [record, ...sheepCounts].slice(0, 30);
       setSheepCounts(next);
@@ -46969,6 +52544,8 @@ const FlockProvider = ({ children }) => {
     isSigningIn,
     isSyncing,
     authError,
+    cloudSyncError,
+    androidSha1Hint,
     prefs,
     s,
     isRtl,
@@ -47002,6 +52579,7 @@ const FlockProvider = ({ children }) => {
     dismissUpdate,
     signInWithGoogle,
     signInWithEmailPassword,
+    signUpWithEmailPassword,
     sendPasswordReset,
     resendVerificationEmail,
     refreshAuthUser,
@@ -47114,7 +52692,7 @@ const AdminReviewDialog = ({ entry, mode, onClose }) => {
                   type: "button",
                   onClick: onClose,
                   className: "p-1.5 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-5 h-5" })
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-5 h-5" })
                 }
               )
             ] }),
@@ -47169,7 +52747,7 @@ const AdminReviewDialog = ({ entry, mode, onClose }) => {
                     className: `inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60 ${mode === "APPROVE" ? "bg-[var(--emerald)] text-[var(--on-emerald)]" : mode === "REJECT" ? "bg-red-600 text-white" : "bg-amber-600 text-white"}`,
                     children: [
                       mode === "APPROVE" && /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "w-4 h-4" }),
-                      mode === "REJECT" && /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-4 h-4" }),
+                      mode === "REJECT" && /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-4 h-4" }),
                       mode === "QUESTION" && /* @__PURE__ */ jsxRuntimeExports.jsx(CircleHelp, { className: "w-4 h-4" }),
                       mode === "APPROVE" ? s.approveAction : mode === "REJECT" ? s.rejectAction : s.askQuestionAction
                     ]
@@ -47225,7 +52803,7 @@ const UserReplyDialog = ({ entry, onClose }) => {
                   type: "button",
                   onClick: onClose,
                   className: "p-1.5 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-5 h-5" })
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-5 h-5" })
                 }
               )
             ] }),
@@ -47346,7 +52924,7 @@ const NotificationsModal = ({ onClose, onReplyQuestion }) => {
           title: s.notifRejectedTitle,
           border: "border-red-500/40 bg-red-500/5",
           iconBg: "bg-red-500/15 text-red-700 dark:text-red-300",
-          icon: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-4 h-4" })
+          icon: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-4 h-4" })
         };
       case NotificationType.QUESTION:
         return {
@@ -47407,7 +52985,7 @@ const NotificationsModal = ({ onClose, onReplyQuestion }) => {
                     type: "button",
                     onClick: onClose,
                     className: "p-1.5 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-5 h-5" })
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-5 h-5" })
                   }
                 )
               ] })
@@ -47485,22 +53063,40 @@ const GoogleSignInScreen = () => {
     toggleTheme,
     signInWithGoogle,
     signInWithEmailPassword,
+    signUpWithEmailPassword,
     sendPasswordReset,
     resendVerificationEmail,
     refreshAuthUser,
     signOutGoogle,
     continueOffline,
     unlockWithPin,
+    showToast,
     isSigningIn,
-    authError
+    authError,
+    androidSha1Hint
   } = useFlock();
   const [email, setEmail] = reactExports.useState("");
   const [password, setPassword] = reactExports.useState("");
+  const [emailMode, setEmailMode] = reactExports.useState("signin");
   const [showPassword, setShowPassword] = reactExports.useState(false);
   const [showEmailForm, setShowEmailForm] = reactExports.useState(false);
   const [showPinForm, setShowPinForm] = reactExports.useState(false);
   const [pin, setPin] = reactExports.useState("");
   const [pinError, setPinError] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    if (androidSha1Hint) {
+      setShowEmailForm(true);
+    }
+  }, [androidSha1Hint]);
+  const handleCopySha1 = async () => {
+    if (!androidSha1Hint) return;
+    try {
+      await navigator.clipboard.writeText(androidSha1Hint);
+      showToast(s.pathCopiedMsg);
+    } catch {
+      showToast(androidSha1Hint);
+    }
+  };
   const handleEnterPinOption = () => {
     setShowPinForm((v) => !v);
     setPinError(null);
@@ -47509,7 +53105,11 @@ const GoogleSignInScreen = () => {
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
     if (isSigningIn) return;
-    await signInWithEmailPassword(email, password);
+    if (emailMode === "signup") {
+      await signUpWithEmailPassword(email, password);
+    } else {
+      await signInWithEmailPassword(email, password);
+    }
   };
   const handlePinSubmit = async (e) => {
     e.preventDefault();
@@ -47559,7 +53159,24 @@ const GoogleSignInScreen = () => {
       /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "text-2xl font-bold tracking-tight", children: s.firebaseSignInTitle }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs sm:text-sm text-[var(--muted)] leading-relaxed", children: s.firebaseSignInSubtitle })
     ] }),
-    authError && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300", children: authError }),
+    authError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300 space-y-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "leading-relaxed break-words", children: authError }),
+      androidSha1Hint && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono break-all select-all", children: androidSha1Hint }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => void handleCopySha1(),
+            className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--outline)] text-[var(--ink)] font-semibold cursor-pointer hover:bg-[var(--card-hi)]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3 h-3" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.androidSha1CopyLabel })
+            ]
+          }
+        )
+      ] })
+    ] }),
     needsEmailVerification ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200 leading-relaxed", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" }),
@@ -47693,6 +53310,26 @@ const GoogleSignInScreen = () => {
               /* @__PURE__ */ jsxRuntimeExports.jsx(Mail, { className: "w-3.5 h-3.5 text-[var(--emerald)]" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.emailLoginHeading })
             ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-1.5", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setEmailMode("signin"),
+                  className: `py-1.5 px-2 rounded-xl text-[11px] font-semibold border cursor-pointer transition ${emailMode === "signin" ? "bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]" : "bg-[var(--card)] text-[var(--ink)] border-[var(--outline)]"}`,
+                  children: s.emailSignInTabLabel
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setEmailMode("signup"),
+                  className: `py-1.5 px-2 rounded-xl text-[11px] font-semibold border cursor-pointer transition ${emailMode === "signup" ? "bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]" : "bg-[var(--card)] text-[var(--ink)] border-[var(--outline)]"}`,
+                  children: s.emailSignUpTabLabel
+                }
+              )
+            ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "input",
               {
@@ -47713,7 +53350,8 @@ const GoogleSignInScreen = () => {
                   value: password,
                   onChange: (e) => setPassword(e.target.value),
                   placeholder: s.passwordInputLabel,
-                  autoComplete: "current-password",
+                  autoComplete: emailMode === "signup" ? "new-password" : "current-password",
+                  minLength: emailMode === "signup" ? 6 : void 0,
                   className: "w-full px-3.5 py-2.5 pe-10 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]",
                   required: true
                 }
@@ -47735,10 +53373,10 @@ const GoogleSignInScreen = () => {
                 type: "submit",
                 disabled: isSigningIn,
                 className: "w-full py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-xs cursor-pointer hover:opacity-95 disabled:opacity-60 transition",
-                children: isSigningIn ? s.signingInLabel : s.signInWithEmailAction
+                children: isSigningIn ? s.signingInLabel : emailMode === "signup" ? s.signUpWithEmailAction : s.signInWithEmailAction
               }
             ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
+            emailMode === "signin" && /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
                 type: "button",
@@ -47873,11 +53511,14 @@ const PinUnlockScreen = () => {
     firebaseUser,
     needsUserPinCreation,
     isSigningIn,
+    isSyncing,
+    cloudSyncError,
     toggleLanguage,
     toggleTheme,
     unlockWithPin,
     signInWithGoogle,
-    signOutGoogle
+    signOutGoogle,
+    syncNow
   } = useFlock();
   const [pin, setPin] = reactExports.useState("");
   const [error, setError] = reactExports.useState(null);
@@ -47952,6 +53593,26 @@ const PinUnlockScreen = () => {
             required: true
           }
         ) }),
+        firebaseUser && cloudSyncError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "leading-relaxed break-words", children: [
+            s.cloudSyncErrorPrefix,
+            " ",
+            cloudSyncError
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              disabled: isSyncing,
+              onClick: () => void syncNow(),
+              className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--outline)] text-[var(--ink)] font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-60",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}` }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.cloudSyncRetryAction })
+              ]
+            }
+          )
+        ] }),
         error && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 text-center", children: error }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "button",
@@ -48332,7 +53993,7 @@ const EntryEditorDialog = ({ seed, onClose }) => {
                   onClick: onClose,
                   className: "p-1.5 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer",
                   "aria-label": s.closeAction,
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-5 h-5" })
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-5 h-5" })
                 }
               )
             ] }),
@@ -48682,7 +54343,7 @@ const ReceiptViewerDialog = ({ receiptBase64, onClose }) => {
                   type: "button",
                   onClick: onClose,
                   className: "p-1.5 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-5 h-5" })
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-5 h-5" })
                 }
               )
             ] }),
@@ -48763,7 +54424,7 @@ const ModalShell = ({ title, onClose, children }) => /* @__PURE__ */ jsxRuntimeE
                 type: "button",
                 onClick: onClose,
                 className: "p-1.5 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer",
-                children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-5 h-5" })
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-5 h-5" })
               }
             )
           ] }),
@@ -49240,7 +54901,7 @@ const BackupSettingsDialog = ({ onClose }) => {
                 {
                   type: "button",
                   onClick: () => triggerDownload(
-                    `FlockLedger_${snap.dateKey}_Snapshot.json`,
+                    `flockledger-1_${snap.dateKey}_Snapshot.json`,
                     snap.json,
                     "application/json;charset=utf-8;"
                   ),
@@ -49310,7 +54971,7 @@ const BackupSettingsDialog = ({ onClose }) => {
           "button",
           {
             type: "button",
-            onClick: () => exportCsv(cutoffStats.dateEntriesList, `flock_ledger_${selectedDateKey}.xlsx`),
+            onClick: () => exportCsv(cutoffStats.dateEntriesList, `flockledger-1_${selectedDateKey}.xlsx`),
             className: "py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-3.5 h-3.5" }),
@@ -49727,13 +55388,44 @@ const ChangeOwnPinDialog = ({ onClose }) => {
   ] }) });
 };
 const StorageInfoDialog = ({ onClose }) => {
-  const { s, firebaseUser, entries, animals, exportSafetyJson } = useFlock();
+  const { s, firebaseUser, entries, animals, exportSafetyJson, syncNow, isSyncing, cloudSyncError } = useFlock();
   const snapshotCount = getSnapshotCount();
+  const [testingConnection, setTestingConnection] = reactExports.useState(false);
+  const [connCheckResult, setConnCheckResult] = reactExports.useState(null);
+  const handleCheckConnection = async () => {
+    setTestingConnection(true);
+    try {
+      const res = await checkFirebaseConnection();
+      if (res.ok) {
+        setConnCheckResult({ ok: true, message: s.firebaseConnectionOkMsg });
+      } else {
+        setConnCheckResult({
+          ok: false,
+          message: `${s.firebaseConnectionFailMsg} ${res.error ?? s.googleAuthNetworkErrorMsg}`
+        });
+      }
+    } finally {
+      setTestingConnection(false);
+    }
+  };
   return /* @__PURE__ */ jsxRuntimeExports.jsx(ModalShell, { title: s.storageInfoTitle, onClose, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 text-xs", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-[var(--muted)]", children: s.storageDatabasePathLabel }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-[11px] break-all", children: firebaseUser ? `${firebaseConfigInfo.projectId} / ${firebaseConfigInfo.firestoreDatabaseId}` : s.offlineCloudBadge })
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-[11px] break-all", children: firebaseUser ? `${firebaseConfigInfo.projectId} / ${firebaseConfigInfo.firestoreDatabaseId}` : s.offlineCloudBadge }),
+      firebaseUser && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-[var(--muted)] break-all", children: firebaseUser.email })
     ] }),
+    cloudSyncError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200 break-words", children: [
+      s.cloudSyncErrorPrefix,
+      " ",
+      cloudSyncError
+    ] }),
+    connCheckResult && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        className: `rounded-xl border p-3 text-xs break-words ${connCheckResult.ok ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200" : "border-red-500/40 bg-red-500/10 text-red-900 dark:text-red-200"}`,
+        children: connCheckResult.message
+      }
+    ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-[var(--muted)]", children: s.storageAppFilesDirLabel }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-mono text-[11px] break-all", children: [
@@ -49748,7 +55440,33 @@ const StorageInfoDialog = ({ onClose }) => {
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "tabular-nums", children: s.storageSnapshotCount.replace("%d", String(snapshotCount)) })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[var(--muted)] leading-relaxed", children: s.storagePrivateNote }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-end gap-2 pt-2", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap justify-end gap-2 pt-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          disabled: testingConnection,
+          onClick: () => void handleCheckConnection(),
+          className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-60",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${testingConnection ? "animate-spin" : ""}` }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.testFirebaseConnectionAction })
+          ]
+        }
+      ),
+      firebaseUser && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          disabled: isSyncing,
+          onClick: () => void syncNow(),
+          className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--emerald)]/40 bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer disabled:opacity-60",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}` }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.cloudSyncRetryAction })
+          ]
+        }
+      ),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
         {
@@ -49917,7 +55635,7 @@ const AnimalEditorDialog = ({ editingAnimal, initialPhotoBase64, initialOrigin, 
                   onClick: onClose,
                   className: "p-2 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center",
                   "aria-label": s.closeAction,
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-5 h-5" })
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-5 h-5" })
                 }
               )
             ] }),
@@ -50273,7 +55991,7 @@ const AnimalOutcomeDialog = ({ animal, mode, onClose }) => {
                   onClick: onClose,
                   className: "p-2 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer",
                   "aria-label": s.closeAction,
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-4 h-4" })
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-4 h-4" })
                 }
               )
             ] }),
@@ -50952,7 +56670,7 @@ const LedgerEntryCard = ({
               onClick: () => onReviewEntry ? onReviewEntry(entry, "REJECT") : onReject == null ? void 0 : onReject(entry.id),
               className: "inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-red-500/40 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-500/10 cursor-pointer",
               children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-3.5 h-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-3.5 h-3.5" }),
                 s.rejectAction
               ]
             }
@@ -51204,7 +56922,7 @@ const FundflowScreen = ({
         return {
           badgeCls: "border-red-500/40 bg-red-500/10",
           label: s.notifRejectedTitle,
-          icon: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" })
+          icon: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" })
         };
       case NotificationType.USER_REPLY:
         return {
@@ -51854,21 +57572,21 @@ const FundflowScreen = ({
             n.id
           );
         }),
-        !isAdmin && unreadOrRecentNotifs.length === 0 && questionEntries.slice(0, 3).map((qe) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        !isAdmin && unreadOrRecentNotifs.length === 0 && questionEntries.slice(0, 3).map((qe2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "div",
           {
             className: "rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 flex flex-wrap items-center justify-between gap-2",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-0.5", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-bold text-amber-800 dark:text-amber-300", children: s.notifQuestionTitle }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-semibold truncate", children: qe.title }),
-                qe.adminNote && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs", children: qe.adminNote })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-semibold truncate", children: qe2.title }),
+                qe2.adminNote && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs", children: qe2.adminNote })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs(
                 "button",
                 {
                   type: "button",
-                  onClick: () => onReplyQuestion(qe),
+                  onClick: () => onReplyQuestion(qe2),
                   className: "inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer shrink-0",
                   children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquareReply, { className: "w-3.5 h-3.5" }),
@@ -51878,7 +57596,7 @@ const FundflowScreen = ({
               )
             ]
           },
-          qe.id
+          qe2.id
         ))
       ] })
     ] }),
@@ -52331,7 +58049,7 @@ const ReportsScreen = ({
           "button",
           {
             type: "button",
-            onClick: () => exportCsv(filteredEntries, `flock_ledger_${exportTag}.xlsx`),
+            onClick: () => exportCsv(filteredEntries, `flockledger-1_${exportTag}.xlsx`),
             className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-4 h-4" }),
@@ -52636,7 +58354,7 @@ const ReportsScreen = ({
                   "button",
                   {
                     type: "button",
-                    onClick: () => exportCsv(group.entries, `flock_ledger_${group.dateKey}.xlsx`),
+                    onClick: () => exportCsv(group.entries, `flockledger-1_${group.dateKey}.xlsx`),
                     className: "px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card-hi)]",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "w-3 h-3" }),
@@ -54569,6 +60287,7 @@ const AppContent = () => {
     activeRoute,
     setActiveRoute,
     activeFarm,
+    cloudSyncError,
     toastMessage,
     clearToast,
     availableUpdate,
@@ -54593,20 +60312,37 @@ const AppContent = () => {
   const [showNotificationsModal, setShowNotificationsModal] = reactExports.useState(false);
   const [reviewState, setReviewState] = reactExports.useState(null);
   const [replyEntry, setReplyEntry] = reactExports.useState(null);
-  if (!authReady || firebaseUser && isSyncing && !unlockedRole) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--ink)]", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-semibold text-[var(--muted)]", children: s.loadingText }) });
-  }
-  if ((!firebaseUser || !firebaseUser.emailVerified) && !offlineSessionActive) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(GoogleSignInScreen, {});
-  }
-  if (!isInvitedUserOnly && isConfirmedAdminAccount && !hasPinsConfigured) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(PinSetupScreen, {});
-  }
-  if (!unlockedRole) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(PinUnlockScreen, {});
-  }
-  if (mustChangeUserPin && unlockedRole === AppRole.CARETAKER) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(UserChangePinScreen, {});
+  const renderActiveContent = () => {
+    if (!authReady || firebaseUser && isSyncing && !unlockedRole) {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--ink)]", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-semibold text-[var(--muted)]", children: s.loadingText }) });
+    }
+    if ((!firebaseUser || !firebaseUser.emailVerified) && !offlineSessionActive) {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(GoogleSignInScreen, {});
+    }
+    if (!isInvitedUserOnly && isConfirmedAdminAccount && !hasPinsConfigured) {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(PinSetupScreen, {});
+    }
+    if (!unlockedRole) {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(PinUnlockScreen, {});
+    }
+    if (mustChangeUserPin && unlockedRole === AppRole.CARETAKER) {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(UserChangePinScreen, {});
+    }
+    return null;
+  };
+  const preWorkspaceScreen = renderActiveContent();
+  if (preWorkspaceScreen) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      preWorkspaceScreen,
+      toastMessage && /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "div",
+        {
+          onClick: clearToast,
+          className: "no-print fixed bottom-6 inset-x-4 max-w-md mx-auto z-50 rounded-2xl bg-[var(--ink)] text-[var(--bg)] px-4 py-3 text-xs font-semibold shadow-lg text-center cursor-pointer",
+          children: toastMessage
+        }
+      )
+    ] });
   }
   const allNavItems = [
     { route: "fundflow", label: s.navFundflow, icon: /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "w-4 h-4" }) },
@@ -54998,6 +60734,26 @@ const AppContent = () => {
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("main", { className: "flex-1 min-w-0 w-full max-w-full p-3 sm:p-6 pb-24 md:pb-10", children: [
+        firebaseUser && cloudSyncError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "no-print mb-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-w-0 flex-1", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-bold", children: [
+            s.cloudSyncErrorPrefix,
+            " ",
+            cloudSyncError
+          ] }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              disabled: isSyncing,
+              onClick: syncNow,
+              className: "px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}` }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.cloudSyncRetryAction })
+              ]
+            }
+          )
+        ] }),
         availableUpdate && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "no-print mb-4 rounded-2xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-bold", children: s.updateAvailableTitle.replace("%s", availableUpdate.versionName) }),
@@ -55048,7 +60804,7 @@ const AppContent = () => {
                       type: "button",
                       onClick: () => setDrawerOpen(false),
                       className: "p-1.5 rounded-lg hover:bg-[var(--card)] cursor-pointer",
-                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "w-4 h-4" })
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(X$1, { className: "w-4 h-4" })
                     }
                   )
                 ] }),

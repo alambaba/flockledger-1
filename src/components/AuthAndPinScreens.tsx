@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  Copy,
   Eye,
   EyeOff,
   Globe,
@@ -25,23 +26,43 @@ export const GoogleSignInScreen: React.FC = () => {
     toggleTheme,
     signInWithGoogle,
     signInWithEmailPassword,
+    signUpWithEmailPassword,
     sendPasswordReset,
     resendVerificationEmail,
     refreshAuthUser,
     signOutGoogle,
     continueOffline,
     unlockWithPin,
+    showToast,
     isSigningIn,
     authError,
+    androidSha1Hint,
   } = useFlock();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [emailMode, setEmailMode] = useState<'signin' | 'signup'>('signin');
   const [showPassword, setShowPassword] = useState(false);
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [showPinForm, setShowPinForm] = useState(false);
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (androidSha1Hint) {
+      setShowEmailForm(true);
+    }
+  }, [androidSha1Hint]);
+
+  const handleCopySha1 = async () => {
+    if (!androidSha1Hint) return;
+    try {
+      await navigator.clipboard.writeText(androidSha1Hint);
+      showToast(s.pathCopiedMsg);
+    } catch {
+      showToast(androidSha1Hint);
+    }
+  };
 
   const handleEnterPinOption = () => {
     setShowPinForm((v) => !v);
@@ -52,7 +73,11 @@ export const GoogleSignInScreen: React.FC = () => {
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSigningIn) return;
-    await signInWithEmailPassword(email, password);
+    if (emailMode === 'signup') {
+      await signUpWithEmailPassword(email, password);
+    } else {
+      await signInWithEmailPassword(email, password);
+    }
   };
 
   const handlePinSubmit = async (e: React.FormEvent) => {
@@ -103,8 +128,21 @@ export const GoogleSignInScreen: React.FC = () => {
         </div>
 
         {authError && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300">
-            {authError}
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300 space-y-2">
+            <p className="leading-relaxed break-words">{authError}</p>
+            {androidSha1Hint && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5">
+                <p className="font-mono break-all select-all">{androidSha1Hint}</p>
+                <button
+                  type="button"
+                  onClick={() => void handleCopySha1()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--outline)] text-[var(--ink)] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{s.androidSha1CopyLabel}</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -232,6 +270,30 @@ export const GoogleSignInScreen: React.FC = () => {
                   <Mail className="w-3.5 h-3.5 text-[var(--emerald)]" />
                   <span>{s.emailLoginHeading}</span>
                 </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setEmailMode('signin')}
+                    className={`py-1.5 px-2 rounded-xl text-[11px] font-semibold border cursor-pointer transition ${
+                      emailMode === 'signin'
+                        ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                        : 'bg-[var(--card)] text-[var(--ink)] border-[var(--outline)]'
+                    }`}
+                  >
+                    {s.emailSignInTabLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEmailMode('signup')}
+                    className={`py-1.5 px-2 rounded-xl text-[11px] font-semibold border cursor-pointer transition ${
+                      emailMode === 'signup'
+                        ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
+                        : 'bg-[var(--card)] text-[var(--ink)] border-[var(--outline)]'
+                    }`}
+                  >
+                    {s.emailSignUpTabLabel}
+                  </button>
+                </div>
                 <input
                   type="email"
                   value={email}
@@ -247,7 +309,8 @@ export const GoogleSignInScreen: React.FC = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={s.passwordInputLabel}
-                    autoComplete="current-password"
+                    autoComplete={emailMode === 'signup' ? 'new-password' : 'current-password'}
+                    minLength={emailMode === 'signup' ? 6 : undefined}
                     className="w-full px-3.5 py-2.5 pe-10 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
                     required
                   />
@@ -265,16 +328,22 @@ export const GoogleSignInScreen: React.FC = () => {
                   disabled={isSigningIn}
                   className="w-full py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-xs cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
                 >
-                  {isSigningIn ? s.signingInLabel : s.signInWithEmailAction}
+                  {isSigningIn
+                    ? s.signingInLabel
+                    : emailMode === 'signup'
+                      ? s.signUpWithEmailAction
+                      : s.signInWithEmailAction}
                 </button>
-                <button
-                  type="button"
-                  disabled={!email.trim() || isSigningIn}
-                  onClick={() => void sendPasswordReset(email)}
-                  className="w-full py-1 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--emerald)] disabled:opacity-50 cursor-pointer"
-                >
-                  {s.forgotPasswordAction}
-                </button>
+                {emailMode === 'signin' && (
+                  <button
+                    type="button"
+                    disabled={!email.trim() || isSigningIn}
+                    onClick={() => void sendPasswordReset(email)}
+                    className="w-full py-1 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--emerald)] disabled:opacity-50 cursor-pointer"
+                  >
+                    {s.forgotPasswordAction}
+                  </button>
+                )}
               </form>
             )}
 
@@ -408,11 +477,14 @@ export const PinUnlockScreen: React.FC = () => {
     firebaseUser,
     needsUserPinCreation,
     isSigningIn,
+    isSyncing,
+    cloudSyncError,
     toggleLanguage,
     toggleTheme,
     unlockWithPin,
     signInWithGoogle,
     signOutGoogle,
+    syncNow,
   } = useFlock();
 
   const [pin, setPin] = useState('');
@@ -493,6 +565,23 @@ export const PinUnlockScreen: React.FC = () => {
             required
           />
         </div>
+
+        {firebaseUser && cloudSyncError && (
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 space-y-2">
+            <p className="leading-relaxed break-words">
+              {s.cloudSyncErrorPrefix} {cloudSyncError}
+            </p>
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={() => void syncNow()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--outline)] text-[var(--ink)] font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>{s.cloudSyncRetryAction}</span>
+            </button>
+          </div>
+        )}
 
         {error && (
           <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 text-center">
