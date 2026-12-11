@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -10,6 +11,7 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
@@ -52,7 +54,8 @@ const ModalShell: React.FC<{
 );
 
 export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { s, farms, activeFarm, selectFarm, updateFarm, createFarm, resetUserPin } = useFlock();
+  const { s, farms, activeFarm, selectFarm, updateFarm, createFarm, resetUserPin, showToast } =
+    useFlock();
   const [farmName, setFarmName] = useState(activeFarm.name);
   const [initialFlock, setInitialFlock] = useState(String(activeFarm.initialFlockCount));
   const [clientUserEmail, setClientUserEmail] = useState(
@@ -64,6 +67,19 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
   const [newFarmName, setNewFarmName] = useState('');
   const [newFarmFlock, setNewFarmFlock] = useState('0');
   const [resettingPin, setResettingPin] = useState(false);
+
+  const handleCopyUserGuide = async () => {
+    const emailLabel = clientUserEmail.trim() || activeFarm.caretakerEmails?.[0] || '(User Gmail)';
+    const msg = s.userInviteGuideTemplate
+      .replace('%s', emailLabel)
+      .replace('%s', 'https://ais-pre-sb3v4dnotazgiscyqcrjj7-896564836987.asia-southeast1.run.app');
+    try {
+      await navigator.clipboard.writeText(msg);
+      showToast(s.userInviteGuideCopiedMsg);
+    } catch {
+      showToast(msg);
+    }
+  };
 
   const handleSaveCurrent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -189,6 +205,15 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
               {s.clientEmailSyncedNotice} {(activeFarm.caretakerEmails ?? []).join(', ')}
             </p>
           )}
+
+          <button
+            type="button"
+            onClick={() => void handleCopyUserGuide()}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+          >
+            <Copy className="w-3.5 h-3.5 text-[var(--emerald)]" />
+            <span>{s.copyUserGuideAction}</span>
+          </button>
         </div>
 
         <button
@@ -1045,14 +1070,37 @@ export const ChangeOwnPinDialog: React.FC<{ onClose: () => void }> = ({ onClose 
 };
 
 export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { s, firebaseUser, entries, animals, exportSafetyJson, syncNow, isSyncing, cloudSyncError } =
-    useFlock();
+  const {
+    s,
+    firebaseUser,
+    entries,
+    animals,
+    activeFarm,
+    isAdmin,
+    isConfirmedAdminAccount,
+    isInvitedUserOnly,
+    isWaitingForAdminInvite,
+    pendingUploadCount,
+    lastSyncedAtMillis,
+    updateFarm,
+    exportSafetyJson,
+    syncNow,
+    isSyncing,
+    cloudSyncError,
+    showToast,
+  } = useFlock();
   const snapshotCount = getSnapshotCount();
   const [testingConnection, setTestingConnection] = useState(false);
+  const [linkingUser, setLinkingUser] = useState(false);
+  const [quickUserEmail, setQuickUserEmail] = useState(activeFarm.caretakerEmails?.[0] ?? '');
   const [connCheckResult, setConnCheckResult] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    setQuickUserEmail(activeFarm.caretakerEmails?.[0] ?? '');
+  }, [activeFarm.caretakerEmails]);
 
   const handleCheckConnection = async () => {
     setTestingConnection(true);
@@ -1071,20 +1119,181 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
     }
   };
 
+  const handleQuickConnectUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = quickUserEmail.trim().toLowerCase();
+    if (!clean.includes('@') || linkingUser) return;
+    setLinkingUser(true);
+    try {
+      const remaining = (activeFarm.caretakerEmails ?? []).slice(1).filter((x) => x !== clean);
+      await updateFarm(activeFarm.id, activeFarm.name, activeFarm.initialFlockCount, [
+        clean,
+        ...remaining,
+      ]);
+      await syncNow();
+    } finally {
+      setLinkingUser(false);
+    }
+  };
+
+  const handleCopyUserGuide = async () => {
+    const targetEmail = quickUserEmail.trim() || activeFarm.caretakerEmails?.[0] || '(User Gmail)';
+    const msg = s.userInviteGuideTemplate
+      .replace('%s', targetEmail)
+      .replace('%s', 'https://ais-pre-sb3v4dnotazgiscyqcrjj7-896564836987.asia-southeast1.run.app');
+    try {
+      await navigator.clipboard.writeText(msg);
+      showToast(s.userInviteGuideCopiedMsg);
+    } catch {
+      showToast(msg);
+    }
+  };
+
+  const handleCopyMyGmail = async () => {
+    if (!firebaseUser?.email) return;
+    try {
+      await navigator.clipboard.writeText(firebaseUser.email);
+      showToast(s.pathCopiedMsg);
+    } catch {
+      showToast(firebaseUser.email);
+    }
+  };
+
+  const connectionRoleLabel = !firebaseUser
+    ? s.offlineCloudBadge
+    : isWaitingForAdminInvite
+      ? s.waitingInviteTitle
+      : isConfirmedAdminAccount
+        ? s.connectedAdminStatus
+        : isInvitedUserOnly
+          ? s.connectedUserStatus
+          : s.connectedAdminStatus;
+
   return (
-    <ModalShell title={s.storageInfoTitle} onClose={onClose}>
+    <ModalShell title={s.connectSyncTitle} onClose={onClose}>
       <div className="space-y-3 text-xs">
-        <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
-          <p className="font-semibold text-[var(--muted)]">{s.storageDatabasePathLabel}</p>
-          <p className="font-mono text-[11px] break-all">
-            {firebaseUser
-              ? `${firebaseConfigInfo.projectId} / ${firebaseConfigInfo.firestoreDatabaseId}`
-              : s.offlineCloudBadge}
-          </p>
-          {firebaseUser && (
-            <p className="text-[11px] text-[var(--muted)] break-all">{firebaseUser.email}</p>
+        {/* Account Connection & Sync Health Summary */}
+        <div
+          className={`rounded-2xl border p-3.5 space-y-2 ${
+            isWaitingForAdminInvite || pendingUploadCount > 0
+              ? 'border-amber-500/45 bg-amber-500/10'
+              : 'border-[var(--emerald)]/35 bg-[var(--emerald-container)]/35'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-[var(--ink)]">
+              <ShieldCheck className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+              <span>{connectionRoleLabel}</span>
+            </div>
+          </div>
+          {firebaseUser?.email && (
+            <p className="text-[11px] font-mono text-[var(--ink)] break-all">
+              {firebaseUser.email} · {activeFarm.name}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted)] pt-0.5">
+            <span>
+              {s.lastSyncedLabel}:{' '}
+              {lastSyncedAtMillis ? new Date(lastSyncedAtMillis).toLocaleString() : s.notSyncedYetLabel}
+            </span>
+          </div>
+          {pendingUploadCount > 0 ? (
+            <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-amber-800 dark:text-amber-200 tabular-nums">
+                {s.pendingUploadsLabel}: {pendingUploadCount}
+              </span>
+              {firebaseUser && (
+                <button
+                  type="button"
+                  disabled={isSyncing}
+                  onClick={() => void syncNow()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                  <span>{s.uploadPendingNowAction.replace('%d', String(pendingUploadCount))}</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="text-[11px] font-semibold text-[var(--emerald)]">
+              {s.allDataSafeSyncedLabel}
+            </p>
           )}
         </div>
+
+        {/* Waiting for Admin Invite Self-Service Card */}
+        {isWaitingForAdminInvite && firebaseUser?.email && (
+          <div className="rounded-2xl border border-amber-500/45 bg-amber-500/10 p-3.5 space-y-2.5 text-amber-900 dark:text-amber-200">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="space-y-1 min-w-0">
+                <p className="font-bold">{s.waitingInviteTitle}</p>
+                <p className="text-[11px] leading-relaxed">{s.waitingInviteBody}</p>
+                <p className="font-mono text-[11px] font-semibold break-all select-all">
+                  {firebaseUser.email}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopyMyGmail()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{s.copyMyGmailAction}</span>
+              </button>
+              <button
+                type="button"
+                disabled={isSyncing}
+                onClick={() => void syncNow()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                <span>{s.checkAdminInviteAction}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Admin Quick Connect User Account Card */}
+        {isAdmin && (
+          <form
+            onSubmit={handleQuickConnectUser}
+            className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2.5"
+          >
+            <div className="flex items-center gap-2 font-bold text-[var(--ink)]">
+              <UserCheck className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+              <span>{s.quickConnectUserTitle}</span>
+            </div>
+            <input
+              type="email"
+              value={quickUserEmail}
+              onChange={(e) => setQuickUserEmail(e.target.value)}
+              placeholder={s.clientUserAbdullahEmailHint}
+              className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-mono"
+            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                disabled={linkingUser || !quickUserEmail.trim().includes('@')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${linkingUser ? 'animate-spin' : ''}`} />
+                <span>{s.connectUserAndSyncAction}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyUserGuide()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+              >
+                <Copy className="w-3.5 h-3.5 text-[var(--emerald)]" />
+                <span>{s.copyUserGuideAction}</span>
+              </button>
+            </div>
+          </form>
+        )}
+
         {cloudSyncError && (
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200 break-words">
             {s.cloudSyncErrorPrefix} {cloudSyncError}
@@ -1101,6 +1310,15 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
             {connCheckResult.message}
           </div>
         )}
+
+        <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
+          <p className="font-semibold text-[var(--muted)]">{s.storageDatabasePathLabel}</p>
+          <p className="font-mono text-[11px] break-all">
+            {firebaseUser
+              ? `${firebaseConfigInfo.projectId} / ${firebaseConfigInfo.firestoreDatabaseId}`
+              : s.offlineCloudBadge}
+          </p>
+        </div>
         <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
           <p className="font-semibold text-[var(--muted)]">{s.storageAppFilesDirLabel}</p>
           <p className="font-mono text-[11px] break-all">

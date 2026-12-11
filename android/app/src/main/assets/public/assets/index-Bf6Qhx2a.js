@@ -44374,6 +44374,26 @@ const sindhiStrings = {
   testFirebaseConnectionAction: "Firebase ڪنيڪشن چيڪ ڪريو",
   firebaseConnectionOkMsg: "Firebase سرور سان رابطو بلڪل درست آھي.",
   firebaseConnectionFailMsg: "Firebase سرور سان رابطو نه ٿي سگھيو:",
+  connectSyncTitle: "ڪنيڪٽ، سنڪ ۽ ڊيٽا تحفظ",
+  connectSyncMenuLabel: "ڪنيڪٽ، سنڪ ۽ ڊيٽا",
+  connectedAdminStatus: "ايڊمن اڪائونٽ ڪنيڪٽ آهي",
+  connectedUserStatus: "يوزر اڪائونٽ ايڊمن فارم سان جڙيل آهي",
+  waitingInviteTitle: "ايڊمن فارم سان اڃا لنڪ ناهي ٿيو",
+  waitingInviteBody: 'هيٺ ڏنل پنھنجي Gmail ايڊمن کي موڪليو ته هو فارم سيٽنگ ۾ شامل ڪري، پوءِ "ايڊمن لنڪ چيڪ ڪريو" دٻايو.',
+  checkAdminInviteAction: "ايڊمن لنڪ چيڪ ۽ سنڪ ڪريو",
+  copyMyGmailAction: "منھنجي Gmail ڪاپي ڪريو",
+  quickConnectUserTitle: "يوزر اڪائونٽ (سنڀاليندڙ) آساني سان جوڙيو",
+  connectUserAndSyncAction: "يوزر محفوظ ۽ سنڪ ڪريو",
+  copyUserGuideAction: "يوزر لاءِ سيٽ اپ پيغام ڪاپي ڪريو",
+  userInviteGuideCopiedMsg: "يوزر لاءِ سيٽ اپ پيغام ڪاپي ٿي ويو — هاڻي WhatsApp تي موڪليو!",
+  userInviteGuideTemplate: 'FlockLedger ايپ کوليو، "Continue with Google" دٻايو ۽ هن Gmail سان لاگن ڪريو: %s — توھان جو سڄو رڪارڊ پاڻمرادو سنڪ ٿي ويندو.\nلنڪ: %s',
+  pendingUploadsLabel: "اپلوڊ جي انتظار ۾ اينٽريون",
+  allDataSafeSyncedLabel: "سڄي ڊيٽا ڪلائوڊ ۽ مقامي بيڪ اپ ۾ محفوظ آهي",
+  lastSyncedLabel: "آخري سنڪ",
+  notSyncedYetLabel: "اڃا ناهي",
+  uploadPendingNowAction: "%d پينڊنگ ڊيٽا هاڻي اپلوڊ ڪريو",
+  dualAccountStepAdmin: "ايڊمن: پنھنجي Gmail سان سائن ان ڪري فارم سيٽنگ ۾ يوزر جي Gmail وجھو.",
+  dualAccountStepUser: "يوزر: ايڊمن جي شامل ڪيل Gmail سان Google سائن ان ڪريو — سڀ ڊيٽا پاڻمرادو سنڪ ٿيندي.",
   installAndroidAppAction: "اينڊرائڊ ايپ انسٽال ڪريو",
   installAppGuideTitle: "موبائيل تي ايپ انسٽال ڪريو",
   installAppAndroidSteps: '1. هيٺ موجود لنڪ Android Chrome برائوزر ۾ کوليو.\n2. مٿي ساڄي پاسي 3 نقطن (⋮) تي ڪلڪ ڪريو.\n3. "Install app" يا "Add to Home screen" چونڊيو — ايپ آئيڪن موبائيل اسڪرين تي اچي ويندو ۽ مڪمل ايپ وانگر هلندي.',
@@ -44947,6 +44967,26 @@ const englishStrings = {
   testFirebaseConnectionAction: "Check Firebase Connection",
   firebaseConnectionOkMsg: "Connected to Firebase Firestore server.",
   firebaseConnectionFailMsg: "Could not reach Firebase server:",
+  connectSyncTitle: "Connect, Sync & Data Safety",
+  connectSyncMenuLabel: "Connect, Sync & Backup",
+  connectedAdminStatus: "Admin Account Connected & Live",
+  connectedUserStatus: "User Account Linked & Synced with Admin",
+  waitingInviteTitle: "Not Linked to Admin Farm Yet",
+  waitingInviteBody: "Send your Gmail below to the Admin so they can add it in Farm Settings, then tap Check Admin Link & Sync.",
+  checkAdminInviteAction: "Check Admin Link & Sync",
+  copyMyGmailAction: "Copy My Gmail",
+  quickConnectUserTitle: "Connect & Sync User Account",
+  connectUserAndSyncAction: "Link User & Sync Now",
+  copyUserGuideAction: "Copy User Setup Guide",
+  userInviteGuideCopiedMsg: "User setup message copied — paste and send it on WhatsApp!",
+  userInviteGuideTemplate: 'Open FlockLedger, tap "Continue with Google" and sign in with: %s — your farm records will sync live automatically.\nApp link: %s',
+  pendingUploadsLabel: "Pending Cloud Uploads",
+  allDataSafeSyncedLabel: "All records are safely backed up in Cloud & Local Snapshots",
+  lastSyncedLabel: "Last synced",
+  notSyncedYetLabel: "Not yet",
+  uploadPendingNowAction: "Upload %d Pending Item(s) Now",
+  dualAccountStepAdmin: "Admin: Sign in with Admin Gmail and add the User Gmail in Farm Settings.",
+  dualAccountStepUser: "User: Sign in with your invited Gmail — entries sync straight to Admin.",
   installAndroidAppAction: "Install Android App",
   installAppGuideTitle: "Install FlockLedger on Phone",
   installAppAndroidSteps: '1. Open the app in Android Chrome.\n2. Tap the 3-dot menu (⋮) in the top corner.\n3. Tap "Install app" or "Add to Home screen" — FlockLedger will install on your Android home screen like a native app.',
@@ -49070,6 +49110,7 @@ const FlockProvider = ({ children }) => {
   const [toastMessage, setToastMessage] = reactExports.useState(null);
   const [availableUpdate, setAvailableUpdate] = reactExports.useState(null);
   const [syncedAuthUid, setSyncedAuthUid] = reactExports.useState(null);
+  const [lastSyncedAtMillis, setLastSyncedAtMillis] = reactExports.useState(null);
   const [savedSnapshots, setSavedSnapshots] = reactExports.useState(
     () => listSavedSnapshots()
   );
@@ -49141,6 +49182,26 @@ const FlockProvider = ({ children }) => {
     }
     return !prefs.caretakerPinHash;
   }, [isInvitedUserOnly, activeFarm.userPinHash, prefs.caretakerPinHash]);
+  const isWaitingForAdminInvite = reactExports.useMemo(
+    () => Boolean(
+      firebaseUser && firebaseUser.emailVerified && !isConfirmedAdminAccount && !isInvitedUserOnly
+    ),
+    [firebaseUser, isConfirmedAdminAccount, isInvitedUserOnly]
+  );
+  const pendingUploadCount = reactExports.useMemo(
+    () => {
+      var _a, _b, _c, _d, _e2, _f;
+      return (((_a = store.pendingUploadEntryIds) == null ? void 0 : _a.length) ?? 0) + (((_b = store.pendingUploadCommentIds) == null ? void 0 : _b.length) ?? 0) + (((_c = store.pendingUploadAnimalIds) == null ? void 0 : _c.length) ?? 0) + (((_d = store.pendingUploadPhotoIds) == null ? void 0 : _d.length) ?? 0) + (((_e2 = store.deletedEntryIds) == null ? void 0 : _e2.length) ?? 0) + (((_f = store.deletedAnimalIds) == null ? void 0 : _f.length) ?? 0);
+    },
+    [
+      store.pendingUploadEntryIds,
+      store.pendingUploadCommentIds,
+      store.pendingUploadAnimalIds,
+      store.pendingUploadPhotoIds,
+      store.deletedEntryIds,
+      store.deletedAnimalIds
+    ]
+  );
   const isAdmin = unlockedRole === AppRole.ADMIN && canUnlockAdmin;
   const canSwitchBothSides = authenticatedAsAdmin && canUnlockAdmin;
   const hasPinsConfigured = Boolean(prefs.adminPinHash && prefs.pinSalt);
@@ -49257,9 +49318,24 @@ const FlockProvider = ({ children }) => {
     },
     []
   );
+  const captureSafetySnapshot = reactExports.useCallback(
+    (farmsList, allEntriesList, allAnimalsList, targetFarmId) => {
+      if (allEntriesList.length === 0 && allAnimalsList.length === 0) return;
+      const fid = targetFarmId ?? activeFarm.id;
+      const scopedEntries = allEntriesList.filter((e) => e.farmId === fid);
+      const scopedAnimals = allAnimalsList.filter((a) => a.farmId === fid);
+      if (scopedEntries.length === 0 && scopedAnimals.length === 0) {
+        saveDailySnapshot(farmsList, allEntriesList, allAnimalsList);
+      } else {
+        saveDailySnapshot(farmsList, scopedEntries, scopedAnimals);
+      }
+      setSavedSnapshots(listSavedSnapshots());
+    },
+    [activeFarm.id]
+  );
   const runCloudSyncForUser = reactExports.useCallback(
     async (user) => {
-      var _a;
+      var _a, _b, _c;
       if (!user.emailVerified || ((_a = auth.currentUser) == null ? void 0 : _a.uid) !== user.uid) {
         setSyncedAuthUid(null);
         setCloudSyncError(null);
@@ -49274,6 +49350,21 @@ const FlockProvider = ({ children }) => {
       let timeoutId;
       try {
         const currentLocal = loadLocalStore();
+        const localCount = currentLocal.entries.length + (((_b = currentLocal.animals) == null ? void 0 : _b.length) ?? 0);
+        if (localCount > 0) {
+          const preSyncFarmId = pickPreferredFarmId(
+            currentLocal.farms,
+            currentLocal.entries,
+            currentLocal.animals ?? [],
+            prefsRef.current.selectedFarmId
+          );
+          captureSafetySnapshot(
+            currentLocal.farms,
+            currentLocal.entries,
+            currentLocal.animals ?? [],
+            preSyncFarmId
+          );
+        }
         const timeoutPromise = new Promise((_, reject) => {
           timeoutId = window.setTimeout(() => {
             reject(new Error("Firebase sync timed out. Check internet connection and retry."));
@@ -49290,12 +49381,28 @@ const FlockProvider = ({ children }) => {
           timeoutPromise
         ]);
         setStore(merged);
+        setLastSyncedAtMillis(Date.now());
         if (syncedPhotos) {
           setFlockPhotosState(syncedPhotos);
         }
         setInvitedFarmOwnerId(foreignOwner);
         const userEmailLower = (user.email ?? "").trim().toLowerCase();
         const isCloudAdminUser = !foreignOwner || BOOTSTRAPPED_ADMIN_EMAILS.includes(userEmailLower);
+        const preferredId = pickPreferredFarmId(
+          merged.farms,
+          merged.entries,
+          merged.animals ?? [],
+          prefsRef.current.selectedFarmId
+        );
+        const mergedCount = merged.entries.length + (((_c = merged.animals) == null ? void 0 : _c.length) ?? 0);
+        if (mergedCount >= localCount && mergedCount > 0) {
+          captureSafetySnapshot(
+            merged.farms,
+            merged.entries,
+            merged.animals ?? [],
+            preferredId
+          );
+        }
         updatePrefs((p) => {
           const selectedId = pickPreferredFarmId(
             merged.farms,
@@ -49336,6 +49443,7 @@ const FlockProvider = ({ children }) => {
       }
     },
     [
+      captureSafetySnapshot,
       extractReadableError,
       pickPreferredFarmId,
       s.cloudSyncDoneMsg,
@@ -50272,6 +50380,7 @@ const FlockProvider = ({ children }) => {
     updatePrefs
   ]);
   const syncNow = reactExports.useCallback(async () => {
+    var _a, _b;
     const liveUser = auth.currentUser;
     if (!firebaseUser || !liveUser || liveUser.uid !== firebaseUser.uid) {
       showToast(s.offlineCloudBadge);
@@ -50286,6 +50395,21 @@ const FlockProvider = ({ children }) => {
     let timeoutId;
     try {
       const currentLocal = loadLocalStore();
+      const localCount = currentLocal.entries.length + (((_a = currentLocal.animals) == null ? void 0 : _a.length) ?? 0);
+      if (localCount > 0) {
+        const preSyncFarmId = pickPreferredFarmId(
+          currentLocal.farms,
+          currentLocal.entries,
+          currentLocal.animals ?? [],
+          prefsRef.current.selectedFarmId
+        );
+        captureSafetySnapshot(
+          currentLocal.farms,
+          currentLocal.entries,
+          currentLocal.animals ?? [],
+          preSyncFarmId
+        );
+      }
       const timeoutPromise = new Promise((_, reject) => {
         timeoutId = window.setTimeout(() => {
           reject(new Error("Firebase sync timed out. Check internet connection and retry."));
@@ -50302,6 +50426,7 @@ const FlockProvider = ({ children }) => {
         timeoutPromise
       ]);
       setStore(merged);
+      setLastSyncedAtMillis(Date.now());
       if (syncedPhotos) {
         setFlockPhotosState(syncedPhotos);
       }
@@ -50309,6 +50434,21 @@ const FlockProvider = ({ children }) => {
       setSyncedAuthUid(firebaseUser.uid);
       const userEmailLower = (firebaseUser.email ?? "").trim().toLowerCase();
       const isCloudAdminUser = !foreignOwner || BOOTSTRAPPED_ADMIN_EMAILS.includes(userEmailLower);
+      const preferredId = pickPreferredFarmId(
+        merged.farms,
+        merged.entries,
+        merged.animals ?? [],
+        prefsRef.current.selectedFarmId
+      );
+      const mergedCount = merged.entries.length + (((_b = merged.animals) == null ? void 0 : _b.length) ?? 0);
+      if (mergedCount >= localCount && mergedCount > 0) {
+        captureSafetySnapshot(
+          merged.farms,
+          merged.entries,
+          merged.animals ?? [],
+          preferredId
+        );
+      }
       updatePrefs((p) => {
         const selectedId = pickPreferredFarmId(
           merged.farms,
@@ -50342,7 +50482,15 @@ const FlockProvider = ({ children }) => {
       silentSyncRef.current = false;
       setIsSyncing(false);
     }
-  }, [extractReadableError, firebaseUser, pickPreferredFarmId, s, showToast, updatePrefs]);
+  }, [
+    captureSafetySnapshot,
+    extractReadableError,
+    firebaseUser,
+    pickPreferredFarmId,
+    s,
+    showToast,
+    updatePrefs
+  ]);
   const syncNowRef = reactExports.useRef(syncNow);
   syncNowRef.current = syncNow;
   const isSyncingRef = reactExports.useRef(isSyncing);
@@ -50368,6 +50516,19 @@ const FlockProvider = ({ children }) => {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [firebaseUser, syncedAuthUid]);
+  reactExports.useEffect(() => {
+    if (!firebaseUser || !firebaseUser.emailVerified || syncedAuthUid !== firebaseUser.uid || pendingUploadCount <= 0 || isSyncing) {
+      return;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    const timer = window.setTimeout(() => {
+      if (isSyncingRef.current) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      silentSyncRef.current = true;
+      void syncNowRef.current();
+    }, 12e3);
+    return () => window.clearTimeout(timer);
+  }, [firebaseUser, syncedAuthUid, pendingUploadCount, isSyncing]);
   const toggleLanguage = reactExports.useCallback(() => {
     updatePrefs((p) => ({
       ...p,
@@ -50722,6 +50883,13 @@ const FlockProvider = ({ children }) => {
       const farmCommentsToSync = normalizedEmails ? store.comments.filter((c) => c.farmId === farmId).map((c) => ({ ...c, allowedEmails: nextAllowed, updatedAtMillis: now })) : [];
       const farmNotifsToSync = normalizedEmails ? (store.notifications ?? []).filter((n) => n.farmId === farmId).map((n) => ({ ...n, allowedEmails: nextAllowed, updatedAtMillis: now })) : [];
       const farmAnimalsToSync = normalizedEmails ? (store.animals ?? []).filter((a) => a.farmId === farmId).map((a) => ({ ...a, allowedEmails: nextAllowed, updatedAtMillis: now })) : [];
+      const nextFarms = store.farms.map((f) => f.id === farmId ? updatedFarm : f);
+      const nextEntries = normalizedEmails ? store.entries.map(
+        (e) => e.farmId === farmId ? { ...e, allowedEmails: nextAllowed, updatedAtMillis: now } : e
+      ) : store.entries;
+      const nextAnimals = normalizedEmails ? (store.animals ?? []).map(
+        (a) => a.farmId === farmId ? { ...a, allowedEmails: nextAllowed, updatedAtMillis: now } : a
+      ) : store.animals ?? [];
       updateStore((prev) => ({
         ...prev,
         farms: prev.farms.map((f) => f.id === farmId ? updatedFarm : f),
@@ -50738,7 +50906,20 @@ const FlockProvider = ({ children }) => {
           (a) => a.farmId === farmId ? { ...a, allowedEmails: nextAllowed, updatedAtMillis: now } : a
         ) : prev.animals ?? []
       }));
+      captureSafetySnapshot(nextFarms, nextEntries, nextAnimals, farmId);
       const targetOwnerId = activeFarmOwnerId !== "local_admin" ? activeFarmOwnerId : (firebaseUser == null ? void 0 : firebaseUser.uid) ?? "";
+      const runInBatches = async (items, worker) => {
+        const CHUNK_SIZE = 15;
+        for (let i = 0; i < items.length; i += CHUNK_SIZE) {
+          await Promise.all(
+            items.slice(i, i + CHUNK_SIZE).map(
+              (item) => worker(item).catch((err) => {
+                console.warn("Cloud batch allowedEmails sync warning:", err);
+              })
+            )
+          );
+        }
+      };
       if (firebaseUser && firebaseUser.emailVerified && ((_a = auth.currentUser) == null ? void 0 : _a.uid) === firebaseUser.uid && ((_b = auth.currentUser) == null ? void 0 : _b.emailVerified) && targetOwnerId) {
         try {
           await saveFarmRemote(targetOwnerId, updatedFarm);
@@ -50746,34 +50927,15 @@ const FlockProvider = ({ children }) => {
           console.warn("Cloud farm update warning:", err);
         }
         if (normalizedEmails) {
-          for (const e of farmEntriesToSync) {
-            try {
-              await saveEntryRemote(targetOwnerId, e);
-            } catch (err) {
-              console.warn("Cloud farm entry allowedEmails sync warning:", err);
-            }
-          }
-          for (const c of farmCommentsToSync) {
-            try {
-              await saveCommentRemote(targetOwnerId, c);
-            } catch (err) {
-              console.warn("Cloud farm comment allowedEmails sync warning:", err);
-            }
-          }
-          for (const n of farmNotifsToSync) {
-            try {
-              await saveNotificationRemote(targetOwnerId, n, { updateAllowedEmails: true });
-            } catch (err) {
-              console.warn("Cloud farm notif allowedEmails sync warning:", err);
-            }
-          }
-          for (const a of farmAnimalsToSync) {
-            try {
-              await saveAnimalRemote(targetOwnerId, a);
-            } catch (err) {
-              console.warn("Cloud farm animal allowedEmails sync warning:", err);
-            }
-          }
+          await Promise.all([
+            runInBatches(farmEntriesToSync, (e) => saveEntryRemote(targetOwnerId, e)),
+            runInBatches(farmCommentsToSync, (c) => saveCommentRemote(targetOwnerId, c)),
+            runInBatches(
+              farmNotifsToSync,
+              (n) => saveNotificationRemote(targetOwnerId, n, { updateAllowedEmails: true })
+            ),
+            runInBatches(farmAnimalsToSync, (a) => saveAnimalRemote(targetOwnerId, a))
+          ]);
           const farmPhotosToSync = flockPhotosState.filter((p) => p.farmId === farmId).map((p) => ({ ...p, allowedEmails: nextAllowed, updatedAtMillis: now }));
           if (farmPhotosToSync.length > 0) {
             setFlockPhotosState((prev) => {
@@ -50783,13 +50945,7 @@ const FlockProvider = ({ children }) => {
               saveFlockPhotos(next);
               return next;
             });
-            for (const p of farmPhotosToSync) {
-              try {
-                await saveFlockPhotoRemote(targetOwnerId, p);
-              } catch (err) {
-                console.warn("Cloud farm photo allowedEmails sync warning:", err);
-              }
-            }
+            await runInBatches(farmPhotosToSync, (p) => saveFlockPhotoRemote(targetOwnerId, p));
           }
         }
       }
@@ -50799,6 +50955,7 @@ const FlockProvider = ({ children }) => {
     },
     [
       activeFarmOwnerId,
+      captureSafetySnapshot,
       currentUserEmail,
       firebaseUser,
       flockPhotosState,
@@ -51080,16 +51237,14 @@ const FlockProvider = ({ children }) => {
           cloudSaveFailedMsg = notifErr;
         }
       }
-      const nextFarmEntries = nextAllEntries.filter((e) => e.farmId === activeFarm.id);
       if (isAdmin && entry.approvalStatus === ApprovalStatus.APPROVED) {
         void syncWebhookOnChange([entry], {
           action: "UPSERT",
           updatedEntryId: entry.id,
           sourceRole: "ADMIN"
         });
-        saveDailySnapshot(store.farms, nextFarmEntries, farmAnimals);
-        setSavedSnapshots(listSavedSnapshots());
       }
+      captureSafetySnapshot(store.farms, nextAllEntries, store.animals ?? [], activeFarm.id);
       showToast(
         cloudSaveFailedMsg ? `${s.cloudSyncErrorPrefix} ${cloudSaveFailedMsg}` : isAdmin ? s.entrySavedMessage : s.entryPendingMsg
       );
@@ -51098,10 +51253,10 @@ const FlockProvider = ({ children }) => {
     [
       activeFarm,
       activeFarmOwnerId,
+      captureSafetySnapshot,
       createNotification,
       currentUserEmail,
       extractReadableError,
-      farmAnimals,
       firebaseUser,
       isAdmin,
       s.cloudSyncErrorPrefix,
@@ -51109,6 +51264,7 @@ const FlockProvider = ({ children }) => {
       s.entryPendingMsg,
       s.entrySavedMessage,
       showToast,
+      store.animals,
       store.entries,
       store.farms,
       syncWebhookOnChange,
@@ -51120,6 +51276,7 @@ const FlockProvider = ({ children }) => {
       if (!isAdmin) return;
       const target = store.entries.find((e) => e.id === entryId);
       const targetFarmId = (target == null ? void 0 : target.farmId) ?? activeFarm.id;
+      captureSafetySnapshot(store.farms, store.entries, store.animals ?? [], targetFarmId);
       const isOnline = Boolean(firebaseUser && activeFarmOwnerId !== "local_admin");
       let cloudDeletedOk = !isOnline;
       dirtyEntryIdsRef.current.delete(entryId);
@@ -51148,12 +51305,15 @@ const FlockProvider = ({ children }) => {
     [
       activeFarm.id,
       activeFarmOwnerId,
+      captureSafetySnapshot,
       clearAdminNotificationsForEntries,
       firebaseUser,
       isAdmin,
       s.entryDeletedMessage,
       showToast,
+      store.animals,
       store.entries,
+      store.farms,
       updateStore
     ]
   );
@@ -52341,6 +52501,7 @@ const FlockProvider = ({ children }) => {
         createdAtMillis: (existing == null ? void 0 : existing.createdAtMillis) ?? now,
         updatedAtMillis: now
       };
+      const nextAllAnimals = (isEdit ? (store.animals ?? []).map((a) => a.id === animal.id ? animal : a) : [animal, ...store.animals ?? []]).sort((a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis);
       const isCloudOnline = Boolean(firebaseUser && activeFarmOwnerId !== "local_admin");
       dirtyAnimalIdsRef.current.add(animal.id);
       updateStore((prev) => {
@@ -52354,6 +52515,7 @@ const FlockProvider = ({ children }) => {
           pendingUploadAnimalIds: isCloudOnline ? prev.pendingUploadAnimalIds ?? [] : Array.from(/* @__PURE__ */ new Set([...prev.pendingUploadAnimalIds ?? [], animal.id]))
         };
       });
+      captureSafetySnapshot(store.farms, store.entries, nextAllAnimals, animal.farmId);
       if (isCloudOnline) {
         try {
           await saveAnimalRemote(activeFarmOwnerId, animal, {
@@ -52381,6 +52543,7 @@ const FlockProvider = ({ children }) => {
       activeFarm.caretakerEmails,
       activeFarm.id,
       activeFarmOwnerId,
+      captureSafetySnapshot,
       currentUserEmail,
       extractReadableError,
       firebaseUser,
@@ -52393,6 +52556,8 @@ const FlockProvider = ({ children }) => {
       s.maleLambsLabel,
       showToast,
       store.animals,
+      store.entries,
+      store.farms,
       updateStore
     ]
   );
@@ -52407,6 +52572,7 @@ const FlockProvider = ({ children }) => {
         promotedToAdultMillis: now,
         updatedAtMillis: now
       };
+      const nextAllAnimals = (store.animals ?? []).map((a) => a.id === updated.id ? updated : a);
       const isCloudOnline = Boolean(firebaseUser && activeFarmOwnerId !== "local_admin");
       dirtyAnimalIdsRef.current.add(updated.id);
       updateStore((prev) => ({
@@ -52414,6 +52580,7 @@ const FlockProvider = ({ children }) => {
         animals: (prev.animals ?? []).map((a) => a.id === updated.id ? updated : a),
         pendingUploadAnimalIds: isCloudOnline ? prev.pendingUploadAnimalIds ?? [] : Array.from(/* @__PURE__ */ new Set([...prev.pendingUploadAnimalIds ?? [], updated.id]))
       }));
+      captureSafetySnapshot(store.farms, store.entries, nextAllAnimals, updated.farmId);
       if (isCloudOnline) {
         try {
           await saveAnimalRemote(activeFarmOwnerId, updated, {
@@ -52436,11 +52603,14 @@ const FlockProvider = ({ children }) => {
     },
     [
       activeFarmOwnerId,
+      captureSafetySnapshot,
       firebaseUser,
       isAdmin,
       s.animalPromotedMsg,
       showToast,
       store.animals,
+      store.entries,
+      store.farms,
       updateStore
     ]
   );
@@ -52465,6 +52635,7 @@ const FlockProvider = ({ children }) => {
         statusDateMillis: dateMillis || now,
         updatedAtMillis: now
       };
+      const nextAllAnimals = (store.animals ?? []).map((a) => a.id === updated.id ? updated : a);
       const isCloudOnline = Boolean(firebaseUser && activeFarmOwnerId !== "local_admin");
       dirtyAnimalIdsRef.current.add(updated.id);
       updateStore((prev) => ({
@@ -52472,6 +52643,7 @@ const FlockProvider = ({ children }) => {
         animals: (prev.animals ?? []).map((a) => a.id === updated.id ? updated : a),
         pendingUploadAnimalIds: isCloudOnline ? prev.pendingUploadAnimalIds ?? [] : Array.from(/* @__PURE__ */ new Set([...prev.pendingUploadAnimalIds ?? [], updated.id]))
       }));
+      captureSafetySnapshot(store.farms, store.entries, nextAllAnimals, updated.farmId);
       if (isCloudOnline) {
         try {
           await saveAnimalRemote(activeFarmOwnerId, updated, {
@@ -52494,11 +52666,14 @@ const FlockProvider = ({ children }) => {
     },
     [
       activeFarmOwnerId,
+      captureSafetySnapshot,
       firebaseUser,
       isAdmin,
       s.animalOutcomeSavedMsg,
       showToast,
       store.animals,
+      store.entries,
+      store.farms,
       updateStore
     ]
   );
@@ -52507,6 +52682,7 @@ const FlockProvider = ({ children }) => {
       if (!isAdmin) return;
       const target = (store.animals ?? []).find((a) => a.id === animalId);
       const targetFarmId = (target == null ? void 0 : target.farmId) ?? activeFarm.id;
+      captureSafetySnapshot(store.farms, store.entries, store.animals ?? [], targetFarmId);
       const isOnline = Boolean(firebaseUser && activeFarmOwnerId !== "local_admin");
       let cloudDeletedOk = !isOnline;
       dirtyAnimalIdsRef.current.delete(animalId);
@@ -52536,11 +52712,14 @@ const FlockProvider = ({ children }) => {
     [
       activeFarm.id,
       activeFarmOwnerId,
+      captureSafetySnapshot,
       firebaseUser,
       isAdmin,
       s.animalDeletedMsg,
       showToast,
       store.animals,
+      store.entries,
+      store.farms,
       updateStore
     ]
   );
@@ -52625,6 +52804,9 @@ const FlockProvider = ({ children }) => {
     for (const item of toAdd) {
       dirtyAnimalIdsRef.current.add(item.id);
     }
+    const nextAllAnimals = [...toAdd, ...store.animals ?? []].sort(
+      (a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis
+    );
     updateStore((prev) => ({
       ...prev,
       animals: [...toAdd, ...prev.animals ?? []].sort(
@@ -52632,6 +52814,7 @@ const FlockProvider = ({ children }) => {
       ),
       pendingUploadAnimalIds: isCloudOnline ? prev.pendingUploadAnimalIds ?? [] : Array.from(/* @__PURE__ */ new Set([...prev.pendingUploadAnimalIds ?? [], ...toAdd.map((i) => i.id)]))
     }));
+    captureSafetySnapshot(store.farms, store.entries, nextAllAnimals, activeFarm.id);
     if (isCloudOnline) {
       for (const item of toAdd) {
         try {
@@ -52655,6 +52838,7 @@ const FlockProvider = ({ children }) => {
     activeFarm.initialFlockCount,
     activeFarm.name,
     activeFarmOwnerId,
+    captureSafetySnapshot,
     currentUserEmail,
     farmEntries,
     firebaseUser,
@@ -52664,6 +52848,8 @@ const FlockProvider = ({ children }) => {
     s.originOpeningLabel,
     showToast,
     store.animals,
+    store.entries,
+    store.farms,
     updateStore
   ]);
   const value = {
@@ -52687,8 +52873,12 @@ const FlockProvider = ({ children }) => {
     isAdmin,
     canSwitchBothSides,
     isInvitedUserOnly,
+    isWaitingForAdminInvite,
     canUnlockAdmin,
     isUserActive,
+    pendingUploadCount,
+    lastSyncedAtMillis,
+    activeFarmOwnerId,
     activeRoute,
     setActiveRoute,
     farms: store.farms,
@@ -53381,7 +53571,10 @@ const GoogleSignInScreen = () => {
           children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isSigningIn ? s.signingInLabel : s.continueWithGoogleAction })
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-2xl border border-[var(--emerald)]/30 bg-[var(--emerald-container)]/40 px-3.5 py-2.5 text-[11px] text-[var(--ink)] text-center leading-relaxed", children: s.googleLoginEasyHint }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-[var(--emerald)]/30 bg-[var(--emerald-container)]/40 px-3.5 py-3 text-[11px] text-[var(--ink)] space-y-1.5 leading-relaxed", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-medium", children: s.dualAccountStepAdmin }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-medium border-t border-[var(--emerald)]/20 pt-1.5", children: s.dualAccountStepUser })
+      ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
         {
@@ -53665,6 +53858,7 @@ const PinUnlockScreen = () => {
     prefs,
     firebaseUser,
     needsUserPinCreation,
+    isWaitingForAdminInvite,
     isSigningIn,
     isSyncing,
     cloudSyncError,
@@ -53673,11 +53867,21 @@ const PinUnlockScreen = () => {
     unlockWithPin,
     signInWithGoogle,
     signOutGoogle,
-    syncNow
+    syncNow,
+    showToast
   } = useFlock();
   const [pin, setPin] = reactExports.useState("");
   const [error, setError] = reactExports.useState(null);
   const [submitting, setSubmitting] = reactExports.useState(false);
+  const handleCopyUserGmail = async () => {
+    if (!(firebaseUser == null ? void 0 : firebaseUser.email)) return;
+    try {
+      await navigator.clipboard.writeText(firebaseUser.email);
+      showToast(s.pathCopiedMsg);
+    } catch {
+      showToast(firebaseUser.email);
+    }
+  };
   const handleUnlock = async (e) => {
     e.preventDefault();
     if (submitting) return;
@@ -53726,9 +53930,61 @@ const PinUnlockScreen = () => {
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-14 h-14 mx-auto rounded-2xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] flex items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Lock, { className: "w-7 h-7" }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "text-2xl font-bold", children: s.enterPinLoginAction }),
           needsUserPinCreation && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-[var(--muted)] leading-relaxed", children: s.userCreatePinPrompt }),
-          (firebaseUser == null ? void 0 : firebaseUser.email) && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-[var(--muted)] flex items-center justify-center gap-1.5", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(UserCheck, { className: "w-3.5 h-3.5 text-[var(--emerald)]" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: firebaseUser.email })
+          (firebaseUser == null ? void 0 : firebaseUser.email) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--muted)]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5 break-all", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(UserCheck, { className: "w-3.5 h-3.5 text-[var(--emerald)] shrink-0" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: firebaseUser.email })
+            ] }),
+            !cloudSyncError && !isWaitingForAdminInvite && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                disabled: isSyncing,
+                onClick: () => void syncNow(),
+                className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--outline)] bg-[var(--surface)] text-[11px] font-semibold text-[var(--ink)] cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-60",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3 h-3 ${isSyncing ? "animate-spin" : ""}` }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isSyncing ? s.cloudSyncingStatus : s.cloudSyncRetryAction })
+                ]
+              }
+            )
+          ] })
+        ] }),
+        isWaitingForAdminInvite && (firebaseUser == null ? void 0 : firebaseUser.email) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-amber-500/45 bg-amber-500/10 p-3.5 space-y-2.5 text-xs text-amber-900 dark:text-amber-200", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1 min-w-0", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-bold", children: s.waitingInviteTitle }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] leading-relaxed", children: s.waitingInviteBody }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-[11px] font-semibold break-all select-all", children: firebaseUser.email })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => void handleCopyUserGmail(),
+                className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3.5 h-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.copyMyGmailAction })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                disabled: isSyncing,
+                onClick: () => void syncNow(),
+                className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}` }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.checkAdminInviteAction })
+                ]
+              }
+            )
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -54591,7 +54847,7 @@ const ModalShell = ({ title, onClose, children }) => /* @__PURE__ */ jsxRuntimeE
 );
 const FarmSettingsDialog = ({ onClose }) => {
   var _a;
-  const { s, farms, activeFarm, selectFarm, updateFarm, createFarm, resetUserPin } = useFlock();
+  const { s, farms, activeFarm, selectFarm, updateFarm, createFarm, resetUserPin, showToast } = useFlock();
   const [farmName, setFarmName] = reactExports.useState(activeFarm.name);
   const [initialFlock, setInitialFlock] = reactExports.useState(String(activeFarm.initialFlockCount));
   const [clientUserEmail, setClientUserEmail] = reactExports.useState(
@@ -54603,6 +54859,17 @@ const FarmSettingsDialog = ({ onClose }) => {
   const [newFarmName, setNewFarmName] = reactExports.useState("");
   const [newFarmFlock, setNewFarmFlock] = reactExports.useState("0");
   const [resettingPin, setResettingPin] = reactExports.useState(false);
+  const handleCopyUserGuide = async () => {
+    var _a2;
+    const emailLabel = clientUserEmail.trim() || ((_a2 = activeFarm.caretakerEmails) == null ? void 0 : _a2[0]) || "(User Gmail)";
+    const msg = s.userInviteGuideTemplate.replace("%s", emailLabel).replace("%s", "https://ais-pre-sb3v4dnotazgiscyqcrjj7-896564836987.asia-southeast1.run.app");
+    try {
+      await navigator.clipboard.writeText(msg);
+      showToast(s.userInviteGuideCopiedMsg);
+    } catch {
+      showToast(msg);
+    }
+  };
   const handleSaveCurrent = async (e) => {
     e.preventDefault();
     const extraEmails = extraEmailsText.split(/[\s,;]+/).map((x2) => x2.trim().toLowerCase()).filter((x2) => x2.includes("@"));
@@ -54708,7 +54975,19 @@ const FarmSettingsDialog = ({ onClose }) => {
           s.clientEmailSyncedNotice,
           " ",
           (activeFarm.caretakerEmails ?? []).join(", ")
-        ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => void handleCopyUserGuide(),
+            className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3.5 h-3.5 text-[var(--emerald)]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.copyUserGuideAction })
+            ]
+          }
+        )
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
@@ -55543,10 +55822,35 @@ const ChangeOwnPinDialog = ({ onClose }) => {
   ] }) });
 };
 const StorageInfoDialog = ({ onClose }) => {
-  const { s, firebaseUser, entries, animals, exportSafetyJson, syncNow, isSyncing, cloudSyncError } = useFlock();
+  var _a;
+  const {
+    s,
+    firebaseUser,
+    entries,
+    animals,
+    activeFarm,
+    isAdmin,
+    isConfirmedAdminAccount,
+    isInvitedUserOnly,
+    isWaitingForAdminInvite,
+    pendingUploadCount,
+    lastSyncedAtMillis,
+    updateFarm,
+    exportSafetyJson,
+    syncNow,
+    isSyncing,
+    cloudSyncError,
+    showToast
+  } = useFlock();
   const snapshotCount = getSnapshotCount();
   const [testingConnection, setTestingConnection] = reactExports.useState(false);
+  const [linkingUser, setLinkingUser] = reactExports.useState(false);
+  const [quickUserEmail, setQuickUserEmail] = reactExports.useState(((_a = activeFarm.caretakerEmails) == null ? void 0 : _a[0]) ?? "");
   const [connCheckResult, setConnCheckResult] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    var _a2;
+    setQuickUserEmail(((_a2 = activeFarm.caretakerEmails) == null ? void 0 : _a2[0]) ?? "");
+  }, [activeFarm.caretakerEmails]);
   const handleCheckConnection = async () => {
     setTestingConnection(true);
     try {
@@ -55563,12 +55867,173 @@ const StorageInfoDialog = ({ onClose }) => {
       setTestingConnection(false);
     }
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(ModalShell, { title: s.storageInfoTitle, onClose, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 text-xs", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-[var(--muted)]", children: s.storageDatabasePathLabel }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-[11px] break-all", children: firebaseUser ? `${firebaseConfigInfo.projectId} / ${firebaseConfigInfo.firestoreDatabaseId}` : s.offlineCloudBadge }),
-      firebaseUser && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-[var(--muted)] break-all", children: firebaseUser.email })
+  const handleQuickConnectUser = async (e) => {
+    e.preventDefault();
+    const clean = quickUserEmail.trim().toLowerCase();
+    if (!clean.includes("@") || linkingUser) return;
+    setLinkingUser(true);
+    try {
+      const remaining = (activeFarm.caretakerEmails ?? []).slice(1).filter((x2) => x2 !== clean);
+      await updateFarm(activeFarm.id, activeFarm.name, activeFarm.initialFlockCount, [
+        clean,
+        ...remaining
+      ]);
+      await syncNow();
+    } finally {
+      setLinkingUser(false);
+    }
+  };
+  const handleCopyUserGuide = async () => {
+    var _a2;
+    const targetEmail = quickUserEmail.trim() || ((_a2 = activeFarm.caretakerEmails) == null ? void 0 : _a2[0]) || "(User Gmail)";
+    const msg = s.userInviteGuideTemplate.replace("%s", targetEmail).replace("%s", "https://ais-pre-sb3v4dnotazgiscyqcrjj7-896564836987.asia-southeast1.run.app");
+    try {
+      await navigator.clipboard.writeText(msg);
+      showToast(s.userInviteGuideCopiedMsg);
+    } catch {
+      showToast(msg);
+    }
+  };
+  const handleCopyMyGmail = async () => {
+    if (!(firebaseUser == null ? void 0 : firebaseUser.email)) return;
+    try {
+      await navigator.clipboard.writeText(firebaseUser.email);
+      showToast(s.pathCopiedMsg);
+    } catch {
+      showToast(firebaseUser.email);
+    }
+  };
+  const connectionRoleLabel = !firebaseUser ? s.offlineCloudBadge : isWaitingForAdminInvite ? s.waitingInviteTitle : isConfirmedAdminAccount ? s.connectedAdminStatus : isInvitedUserOnly ? s.connectedUserStatus : s.connectedAdminStatus;
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(ModalShell, { title: s.connectSyncTitle, onClose, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 text-xs", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "div",
+      {
+        className: `rounded-2xl border p-3.5 space-y-2 ${isWaitingForAdminInvite || pendingUploadCount > 0 ? "border-amber-500/45 bg-amber-500/10" : "border-[var(--emerald)]/35 bg-[var(--emerald-container)]/35"}`,
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-start justify-between gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 font-bold text-[var(--ink)]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "w-4 h-4 text-[var(--emerald)] shrink-0" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: connectionRoleLabel })
+          ] }) }),
+          (firebaseUser == null ? void 0 : firebaseUser.email) && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[11px] font-mono text-[var(--ink)] break-all", children: [
+            firebaseUser.email,
+            " · ",
+            activeFarm.name
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted)] pt-0.5", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+            s.lastSyncedLabel,
+            ":",
+            " ",
+            lastSyncedAtMillis ? new Date(lastSyncedAtMillis).toLocaleString() : s.notSyncedYetLabel
+          ] }) }),
+          pendingUploadCount > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pt-1 flex flex-wrap items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-semibold text-amber-800 dark:text-amber-200 tabular-nums", children: [
+              s.pendingUploadsLabel,
+              ": ",
+              pendingUploadCount
+            ] }),
+            firebaseUser && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                disabled: isSyncing,
+                onClick: () => void syncNow(),
+                className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer disabled:opacity-60",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}` }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.uploadPendingNowAction.replace("%d", String(pendingUploadCount)) })
+                ]
+              }
+            )
+          ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-semibold text-[var(--emerald)]", children: s.allDataSafeSyncedLabel })
+        ]
+      }
+    ),
+    isWaitingForAdminInvite && (firebaseUser == null ? void 0 : firebaseUser.email) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-amber-500/45 bg-amber-500/10 p-3.5 space-y-2.5 text-amber-900 dark:text-amber-200", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-4 h-4 shrink-0 mt-0.5" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1 min-w-0", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-bold", children: s.waitingInviteTitle }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] leading-relaxed", children: s.waitingInviteBody }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-[11px] font-semibold break-all select-all", children: firebaseUser.email })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => void handleCopyMyGmail(),
+            className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3.5 h-3.5" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.copyMyGmailAction })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            disabled: isSyncing,
+            onClick: () => void syncNow(),
+            className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}` }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.checkAdminInviteAction })
+            ]
+          }
+        )
+      ] })
     ] }),
+    isAdmin && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "form",
+      {
+        onSubmit: handleQuickConnectUser,
+        className: "rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2.5",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 font-bold text-[var(--ink)]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(UserCheck, { className: "w-4 h-4 text-[var(--emerald)] shrink-0" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.quickConnectUserTitle })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "email",
+              value: quickUserEmail,
+              onChange: (e) => setQuickUserEmail(e.target.value),
+              placeholder: s.clientUserAbdullahEmailHint,
+              className: "w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-mono"
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "submit",
+                disabled: linkingUser || !quickUserEmail.trim().includes("@"),
+                className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer disabled:opacity-50",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${linkingUser ? "animate-spin" : ""}` }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.connectUserAndSyncAction })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => void handleCopyUserGuide(),
+                className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3.5 h-3.5 text-[var(--emerald)]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.copyUserGuideAction })
+                ]
+              }
+            )
+          ] })
+        ]
+      }
+    ),
     cloudSyncError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200 break-words", children: [
       s.cloudSyncErrorPrefix,
       " ",
@@ -55581,6 +56046,10 @@ const StorageInfoDialog = ({ onClose }) => {
         children: connCheckResult.message
       }
     ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-[var(--muted)]", children: s.storageDatabasePathLabel }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-[11px] break-all", children: firebaseUser ? `${firebaseConfigInfo.projectId} / ${firebaseConfigInfo.firestoreDatabaseId}` : s.offlineCloudBadge })
+    ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-[var(--muted)]", children: s.storageAppFilesDirLabel }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-mono text-[11px] break-all", children: [
@@ -57001,6 +57470,8 @@ const FundflowScreen = ({
     isSigningIn,
     isSyncing,
     isAdmin,
+    isWaitingForAdminInvite,
+    pendingUploadCount,
     farms,
     activeFarm,
     entries,
@@ -57020,7 +57491,8 @@ const FundflowScreen = ({
     refreshAuthUser,
     addFlockPhoto,
     deleteFlockPhoto,
-    setDashboardHeroImage
+    setDashboardHeroImage,
+    showToast
   } = useFlock();
   const restoreInputRef = reactExports.useRef(null);
   const flockCameraInputRef = reactExports.useRef(null);
@@ -57317,6 +57789,74 @@ const FundflowScreen = ({
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(CloudUpload, { className: "w-4 h-4" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: firebaseUser ? s.refreshVerificationAction : s.signInAndSyncNowAction })
+          ]
+        }
+      )
+    ] }),
+    isWaitingForAdminInvite && (firebaseUser == null ? void 0 : firebaseUser.email) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-3xl border border-amber-500/45 bg-amber-500/10 p-4 space-y-2.5 text-amber-900 dark:text-amber-200", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2.5 min-w-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1 min-w-0", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs sm:text-sm font-bold", children: s.waitingInviteTitle }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-relaxed", children: s.waitingInviteBody }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-xs font-semibold break-all select-all", children: firebaseUser.email })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: async () => {
+              if (!(firebaseUser == null ? void 0 : firebaseUser.email)) return;
+              try {
+                await navigator.clipboard.writeText(firebaseUser.email);
+                showToast(s.pathCopiedMsg);
+              } catch {
+                showToast(firebaseUser.email);
+              }
+            },
+            className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3.5 h-3.5" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.copyMyGmailAction })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            disabled: isSyncing,
+            onClick: () => void syncNow(),
+            className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold cursor-pointer hover:opacity-95 disabled:opacity-60",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}` }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.checkAdminInviteAction })
+            ]
+          }
+        )
+      ] })
+    ] }),
+    (firebaseUser == null ? void 0 : firebaseUser.emailVerified) && pendingUploadCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-3xl border border-amber-500/45 bg-amber-500/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-amber-900 dark:text-amber-200", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 text-xs font-bold", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CloudUpload, { className: "w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "tabular-nums", children: [
+          s.pendingUploadsLabel,
+          ": ",
+          pendingUploadCount
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          disabled: isSyncing,
+          onClick: () => void syncNow(),
+          className: "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold shrink-0 cursor-pointer hover:opacity-95 disabled:opacity-60",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}` }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.uploadPendingNowAction.replace("%d", String(pendingUploadCount)) })
           ]
         }
       )
@@ -60442,6 +60982,7 @@ const AppContent = () => {
     canSwitchBothSides,
     isInvitedUserOnly,
     isUserActive,
+    pendingUploadCount,
     unreadNotificationCount,
     activeRoute,
     setActiveRoute,
@@ -60681,12 +61222,18 @@ const AppContent = () => {
               type: "button",
               onClick: syncNow,
               disabled: isSyncing,
-              title: s.firebaseSyncMenu,
+              title: pendingUploadCount > 0 ? `${s.firebaseSyncMenu} (${pendingUploadCount})` : s.firebaseSyncMenu,
               "aria-label": s.firebaseSyncMenu,
-              className: "inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] shrink-0",
+              className: `relative inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-xs font-semibold cursor-pointer shrink-0 ${pendingUploadCount > 0 ? "border-amber-500/50 bg-amber-500/12 text-amber-900 dark:text-amber-200 hover:bg-amber-500/20" : "border-[var(--outline)] bg-[var(--card)] hover:bg-[var(--card-hi)]"}`,
               children: [
-                isSyncing ? /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin text-[var(--emerald)]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Cloud, { className: "w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--emerald)]" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: isSyncing ? s.cloudSyncingStatus : s.cloudSyncedStatus })
+                isSyncing ? /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin text-[var(--emerald)]" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  Cloud,
+                  {
+                    className: `w-4 h-4 sm:w-3.5 sm:h-3.5 ${pendingUploadCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-[var(--emerald)]"}`
+                  }
+                ),
+                pendingUploadCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "sm:hidden absolute -top-1 -end-1 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums", children: pendingUploadCount > 99 ? "99+" : pendingUploadCount }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline tabular-nums", children: isSyncing ? s.cloudSyncingStatus : pendingUploadCount > 0 ? `${s.cloudSyncedStatus} (${pendingUploadCount})` : s.cloudSyncedStatus })
               ]
             }
           ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -60874,7 +61421,7 @@ const AppContent = () => {
               className: "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(HardDrive, { className: "w-4 h-4 text-[var(--muted)]" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.storageInfoMenu })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: s.connectSyncMenuLabel })
               ]
             }
           ),
@@ -61143,7 +61690,7 @@ const AppContent = () => {
                       className: "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer",
                       children: [
                         /* @__PURE__ */ jsxRuntimeExports.jsx(HardDrive, { className: "w-4 h-4" }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.storageInfoMenu })
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: s.connectSyncMenuLabel })
                       ]
                     }
                   )

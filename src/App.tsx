@@ -87,6 +87,7 @@ const AppContent: React.FC = () => {
     canSwitchBothSides,
     isInvitedUserOnly,
     isUserActive,
+    pendingUploadCount,
     unreadNotificationCount,
     activeRoute,
     setActiveRoute,
@@ -349,17 +350,40 @@ const AppContent: React.FC = () => {
                 type="button"
                 onClick={syncNow}
                 disabled={isSyncing}
-                title={s.firebaseSyncMenu}
+                title={
+                  pendingUploadCount > 0
+                    ? `${s.firebaseSyncMenu} (${pendingUploadCount})`
+                    : s.firebaseSyncMenu
+                }
                 aria-label={s.firebaseSyncMenu}
-                className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
+                className={`relative inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl border text-xs font-semibold cursor-pointer shrink-0 ${
+                  pendingUploadCount > 0
+                    ? 'border-amber-500/50 bg-amber-500/12 text-amber-900 dark:text-amber-200 hover:bg-amber-500/20'
+                    : 'border-[var(--outline)] bg-[var(--card)] hover:bg-[var(--card-hi)]'
+                }`}
               >
                 {isSyncing ? (
                   <RefreshCw className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin text-[var(--emerald)]" />
                 ) : (
-                  <Cloud className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--emerald)]" />
+                  <Cloud
+                    className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${
+                      pendingUploadCount > 0
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-[var(--emerald)]'
+                    }`}
+                  />
                 )}
-                <span className="hidden sm:inline">
-                  {isSyncing ? s.cloudSyncingStatus : s.cloudSyncedStatus}
+                {pendingUploadCount > 0 && (
+                  <span className="sm:hidden absolute -top-1 -end-1 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    {pendingUploadCount > 99 ? '99+' : pendingUploadCount}
+                  </span>
+                )}
+                <span className="hidden sm:inline tabular-nums">
+                  {isSyncing
+                    ? s.cloudSyncingStatus
+                    : pendingUploadCount > 0
+                      ? `${s.cloudSyncedStatus} (${pendingUploadCount})`
+                      : s.cloudSyncedStatus}
                 </span>
               </button>
             ) : (
@@ -527,7 +551,7 @@ const AppContent: React.FC = () => {
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
             >
               <HardDrive className="w-4 h-4 text-[var(--muted)]" />
-              <span>{s.storageInfoMenu}</span>
+              <span className="truncate">{s.connectSyncMenuLabel}</span>
             </button>
             {firebaseUser && (
               <button
@@ -774,7 +798,7 @@ const AppContent: React.FC = () => {
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-[var(--card)] cursor-pointer"
                 >
                   <HardDrive className="w-4 h-4" />
-                  <span>{s.storageInfoMenu}</span>
+                  <span className="truncate">{s.connectSyncMenuLabel}</span>
                 </button>
               </div>
             </div>

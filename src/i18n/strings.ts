@@ -490,6 +490,26 @@ export interface AppStrings {
   testFirebaseConnectionAction: string;
   firebaseConnectionOkMsg: string;
   firebaseConnectionFailMsg: string;
+  connectSyncTitle: string;
+  connectSyncMenuLabel: string;
+  connectedAdminStatus: string;
+  connectedUserStatus: string;
+  waitingInviteTitle: string;
+  waitingInviteBody: string;
+  checkAdminInviteAction: string;
+  copyMyGmailAction: string;
+  quickConnectUserTitle: string;
+  connectUserAndSyncAction: string;
+  copyUserGuideAction: string;
+  userInviteGuideCopiedMsg: string;
+  userInviteGuideTemplate: string;
+  pendingUploadsLabel: string;
+  allDataSafeSyncedLabel: string;
+  lastSyncedLabel: string;
+  notSyncedYetLabel: string;
+  uploadPendingNowAction: string;
+  dualAccountStepAdmin: string;
+  dualAccountStepUser: string;
   installAndroidAppAction: string;
   installAppGuideTitle: string;
   installAppAndroidSteps: string;
@@ -1096,6 +1116,28 @@ export const sindhiStrings: AppStrings = {
   testFirebaseConnectionAction: 'Firebase ڪنيڪشن چيڪ ڪريو',
   firebaseConnectionOkMsg: 'Firebase سرور سان رابطو بلڪل درست آھي.',
   firebaseConnectionFailMsg: 'Firebase سرور سان رابطو نه ٿي سگھيو:',
+  connectSyncTitle: 'ڪنيڪٽ، سنڪ ۽ ڊيٽا تحفظ',
+  connectSyncMenuLabel: 'ڪنيڪٽ، سنڪ ۽ ڊيٽا',
+  connectedAdminStatus: 'ايڊمن اڪائونٽ ڪنيڪٽ آهي',
+  connectedUserStatus: 'يوزر اڪائونٽ ايڊمن فارم سان جڙيل آهي',
+  waitingInviteTitle: 'ايڊمن فارم سان اڃا لنڪ ناهي ٿيو',
+  waitingInviteBody:
+    'هيٺ ڏنل پنھنجي Gmail ايڊمن کي موڪليو ته هو فارم سيٽنگ ۾ شامل ڪري، پوءِ "ايڊمن لنڪ چيڪ ڪريو" دٻايو.',
+  checkAdminInviteAction: 'ايڊمن لنڪ چيڪ ۽ سنڪ ڪريو',
+  copyMyGmailAction: 'منھنجي Gmail ڪاپي ڪريو',
+  quickConnectUserTitle: 'يوزر اڪائونٽ (سنڀاليندڙ) آساني سان جوڙيو',
+  connectUserAndSyncAction: 'يوزر محفوظ ۽ سنڪ ڪريو',
+  copyUserGuideAction: 'يوزر لاءِ سيٽ اپ پيغام ڪاپي ڪريو',
+  userInviteGuideCopiedMsg: 'يوزر لاءِ سيٽ اپ پيغام ڪاپي ٿي ويو — هاڻي WhatsApp تي موڪليو!',
+  userInviteGuideTemplate:
+    'FlockLedger ايپ کوليو، "Continue with Google" دٻايو ۽ هن Gmail سان لاگن ڪريو: %s — توھان جو سڄو رڪارڊ پاڻمرادو سنڪ ٿي ويندو.\nلنڪ: %s',
+  pendingUploadsLabel: 'اپلوڊ جي انتظار ۾ اينٽريون',
+  allDataSafeSyncedLabel: 'سڄي ڊيٽا ڪلائوڊ ۽ مقامي بيڪ اپ ۾ محفوظ آهي',
+  lastSyncedLabel: 'آخري سنڪ',
+  notSyncedYetLabel: 'اڃا ناهي',
+  uploadPendingNowAction: '%d پينڊنگ ڊيٽا هاڻي اپلوڊ ڪريو',
+  dualAccountStepAdmin: 'ايڊمن: پنھنجي Gmail سان سائن ان ڪري فارم سيٽنگ ۾ يوزر جي Gmail وجھو.',
+  dualAccountStepUser: 'يوزر: ايڊمن جي شامل ڪيل Gmail سان Google سائن ان ڪريو — سڀ ڊيٽا پاڻمرادو سنڪ ٿيندي.',
   installAndroidAppAction: 'اينڊرائڊ ايپ انسٽال ڪريو',
   installAppGuideTitle: 'موبائيل تي ايپ انسٽال ڪريو',
   installAppAndroidSteps:
@@ -1701,6 +1743,28 @@ export const englishStrings: AppStrings = {
   testFirebaseConnectionAction: 'Check Firebase Connection',
   firebaseConnectionOkMsg: 'Connected to Firebase Firestore server.',
   firebaseConnectionFailMsg: 'Could not reach Firebase server:',
+  connectSyncTitle: 'Connect, Sync & Data Safety',
+  connectSyncMenuLabel: 'Connect, Sync & Backup',
+  connectedAdminStatus: 'Admin Account Connected & Live',
+  connectedUserStatus: 'User Account Linked & Synced with Admin',
+  waitingInviteTitle: 'Not Linked to Admin Farm Yet',
+  waitingInviteBody:
+    'Send your Gmail below to the Admin so they can add it in Farm Settings, then tap Check Admin Link & Sync.',
+  checkAdminInviteAction: 'Check Admin Link & Sync',
+  copyMyGmailAction: 'Copy My Gmail',
+  quickConnectUserTitle: 'Connect & Sync User Account',
+  connectUserAndSyncAction: 'Link User & Sync Now',
+  copyUserGuideAction: 'Copy User Setup Guide',
+  userInviteGuideCopiedMsg: 'User setup message copied — paste and send it on WhatsApp!',
+  userInviteGuideTemplate:
+    'Open FlockLedger, tap "Continue with Google" and sign in with: %s — your farm records will sync live automatically.\nApp link: %s',
+  pendingUploadsLabel: 'Pending Cloud Uploads',
+  allDataSafeSyncedLabel: 'All records are safely backed up in Cloud & Local Snapshots',
+  lastSyncedLabel: 'Last synced',
+  notSyncedYetLabel: 'Not yet',
+  uploadPendingNowAction: 'Upload %d Pending Item(s) Now',
+  dualAccountStepAdmin: 'Admin: Sign in with Admin Gmail and add the User Gmail in Farm Settings.',
+  dualAccountStepUser: 'User: Sign in with your invited Gmail — entries sync straight to Admin.',
   installAndroidAppAction: 'Install Android App',
   installAppGuideTitle: 'Install FlockLedger on Phone',
   installAppAndroidSteps:
