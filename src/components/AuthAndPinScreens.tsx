@@ -37,6 +37,7 @@ export const GoogleSignInScreen: React.FC = () => {
     isSigningIn,
     authError,
     androidSha1Hint,
+    unauthorizedDomainHint,
   } = useFlock();
 
   const [email, setEmail] = useState('');
@@ -49,10 +50,10 @@ export const GoogleSignInScreen: React.FC = () => {
   const [pinError, setPinError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (androidSha1Hint) {
+    if (androidSha1Hint || unauthorizedDomainHint) {
       setShowEmailForm(true);
     }
-  }, [androidSha1Hint]);
+  }, [androidSha1Hint, unauthorizedDomainHint]);
 
   const handleCopySha1 = async () => {
     if (!androidSha1Hint) return;
@@ -61,6 +62,16 @@ export const GoogleSignInScreen: React.FC = () => {
       showToast(s.pathCopiedMsg);
     } catch {
       showToast(androidSha1Hint);
+    }
+  };
+
+  const handleCopyDomain = async () => {
+    if (!unauthorizedDomainHint) return;
+    try {
+      await navigator.clipboard.writeText(unauthorizedDomainHint);
+      showToast(s.pathCopiedMsg);
+    } catch {
+      showToast(unauthorizedDomainHint);
     }
   };
 
@@ -140,6 +151,19 @@ export const GoogleSignInScreen: React.FC = () => {
                 >
                   <Copy className="w-3 h-3" />
                   <span>{s.androidSha1CopyLabel}</span>
+                </button>
+              </div>
+            )}
+            {unauthorizedDomainHint && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5">
+                <p className="font-mono break-all select-all">{unauthorizedDomainHint}</p>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyDomain()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--outline)] text-[var(--ink)] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{s.copyDomainAction}</span>
                 </button>
               </div>
             )}

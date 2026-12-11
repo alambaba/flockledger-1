@@ -43010,6 +43010,13 @@ function getDocs(e) {
   const t = __PRIVATE_cast(e.firestore, Firestore), n = ensureFirestoreConfigured(t), r = new __PRIVATE_ExpUserDataWriter(t);
   return __PRIVATE_validateHasExplicitOrderByForLimitToLast(e._query), __PRIVATE_firestoreClientGetDocumentsViaSnapshotListener(n, e._query).then(((n2) => new QuerySnapshot(t, r, e, n2)));
 }
+function getDocsFromServer(e) {
+  e = __PRIVATE_cast(e, Query);
+  const t = __PRIVATE_cast(e.firestore, Firestore), n = ensureFirestoreConfigured(t), r = new __PRIVATE_ExpUserDataWriter(t);
+  return __PRIVATE_firestoreClientGetDocumentsViaSnapshotListener(n, e._query, {
+    source: "server"
+  }).then(((n2) => new QuerySnapshot(t, r, e, n2)));
+}
 function setDoc(e, t, n) {
   e = __PRIVATE_cast(e, DocumentReference);
   const r = __PRIVATE_cast(e.firestore, Firestore), i = __PRIVATE_applyFirestoreDataConverter(e.converter, t);
@@ -44361,7 +44368,8 @@ const sindhiStrings = {
   androidSha1CopyLabel: "SHA-1 ڪاپي ڪريو",
   googlePopupBlockedMsg: "برائوزر پاپ اپ بند ڪيو — ٻيهر لاگن لاءِ ري ڊائريڪٽ ٿي رهيو آهي...",
   googleAuthNetworkErrorMsg: "انٽرنيٽ يا Firebase سرور سان رابطو نه ٿي سگھيو. مھرباني ڪري نيٽ چيڪ ڪري ٻيهر ڪوشش ڪريو.",
-  googleAuthUnauthorizedDomainMsg: "ھي ڊومين يا ائپ Firebase Authentication ۾ اجازت يافتہ ناھي (Authorized domains چيڪ ڪريو).",
+  googleAuthUnauthorizedDomainMsg: 'ھي ويب ڊومين Firebase Authentication ۾ شامل ناھي. هيٺ ڏنل ڊومين Firebase Console > Authentication > Settings > Authorized domains ۾ شامل ڪريو، يا هيٺ "اي ميل ۽ پاسورڊ" سان لاگن ڪريو، يا اصل Android APK انسٽال ڪريو.',
+  copyDomainAction: "ڊومين ڪاپي ڪريو",
   cloudSyncRetryAction: "ٻيهر سنڪ ڪريو",
   testFirebaseConnectionAction: "Firebase ڪنيڪشن چيڪ ڪريو",
   firebaseConnectionOkMsg: "Firebase سرور سان رابطو بلڪل درست آھي.",
@@ -44933,7 +44941,8 @@ const englishStrings = {
   androidSha1CopyLabel: "Copy SHA-1",
   googlePopupBlockedMsg: "Popup was blocked — redirecting to Google Sign-In...",
   googleAuthNetworkErrorMsg: "Network error reaching Firebase. Check your connection and try again.",
-  googleAuthUnauthorizedDomainMsg: "This app domain or Android signature is not yet authorized in Firebase Console.",
+  googleAuthUnauthorizedDomainMsg: "This web domain is not added in Firebase Authentication. Add the domain below in Firebase Console > Authentication > Settings > Authorized domains, or sign in below with Email & Password, or install the Android APK.",
+  copyDomainAction: "Copy Domain",
   cloudSyncRetryAction: "Retry Sync",
   testFirebaseConnectionAction: "Check Firebase Connection",
   firebaseConnectionOkMsg: "Connected to Firebase Firestore server.",
@@ -47310,6 +47319,24 @@ function getVerifiedCaller() {
     email: (user.email ?? "").trim().toLowerCase()
   };
 }
+function isOfflineFirestoreError(err) {
+  const code = String((err == null ? void 0 : err.code) ?? "").toLowerCase();
+  const msg = String((err == null ? void 0 : err.message) ?? err ?? "").toLowerCase();
+  return code === "unavailable" || code === "failed-precondition" || msg.includes("client is offline") || msg.includes("unavailable") || msg.includes("network-request-failed") || msg.includes("offline");
+}
+async function getDocsPreferServer(q2) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return getDocs(q2);
+  }
+  try {
+    return await getDocsFromServer(q2);
+  } catch (err) {
+    if (isOfflineFirestoreError(err)) {
+      return getDocs(q2);
+    }
+    throw err;
+  }
+}
 function accessDocId(ownerId, farmId, email) {
   const safeOwner = ownerId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 24);
   const safeFarm = farmId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 36);
@@ -47364,7 +47391,7 @@ async function syncFarmAccessLinks(ownerId, rawFarm) {
   const autoCoAdminEmails = (farm.adminEmail === PRIMARY_ADMIN_EMAIL || caller.email === PRIMARY_ADMIN_EMAIL) && (caller.uid === ownerId || caller.email === PRIMARY_ADMIN_EMAIL) ? BOOTSTRAPPED_ADMIN_EMAILS.filter((e) => e !== PRIMARY_ADMIN_EMAIL) : [];
   const desiredEmails = /* @__PURE__ */ new Set([...farm.caretakerEmails, ...autoCoAdminEmails]);
   try {
-    const existingSnap = await getDocs(
+    const existingSnap = await getDocsPreferServer(
       query(collection(db, "farmAccess"), where("ownerId", "==", ownerId))
     );
     if (!getVerifiedCaller()) return;
@@ -47417,7 +47444,7 @@ async function fetchInvitedFarmLinks(userEmail) {
   if (!caller || !cleanEmail) return [];
   const path = "farmAccess";
   try {
-    const snap = await getDocs(
+    const snap = await getDocsPreferServer(
       query(collection(db, "farmAccess"), where("userEmail", "==", cleanEmail))
     );
     return snap.docs.map((d) => {
@@ -47430,6 +47457,10 @@ async function fetchInvitedFarmLinks(userEmail) {
         adminEmail: String(data.adminEmail ?? ""),
         userEmail: String(data.userEmail ?? cleanEmail)
       };
+    }).sort((a, b) => {
+      const aPrimary = a.adminEmail.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL ? 1 : 0;
+      const bPrimary = b.adminEmail.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL ? 1 : 0;
+      return bPrimary - aPrimary;
     });
   } catch (err) {
     if (!getVerifiedCaller()) return [];
@@ -47440,7 +47471,7 @@ async function fetchPrimaryAdminFarmLinks() {
   const caller = getVerifiedCaller();
   if (!caller) return [];
   try {
-    const snap = await getDocs(
+    const snap = await getDocsPreferServer(
       query(collection(db, "farmAccess"), where("adminEmail", "==", PRIMARY_ADMIN_EMAIL))
     );
     return snap.docs.map((d) => {
@@ -48237,7 +48268,36 @@ function subscribeToFarmAnimals(ownerId, farmId, _viewerEmail, _isSelfOwner, onU
     }
   );
 }
+async function purgeStaleFarmDocsRemote(ownerId, farmId, keepEntryIds, keepAnimalIds) {
+  if (!getVerifiedCaller() || !ownerId || ownerId === "local_admin") return [];
+  const removedEntryIds = [];
+  try {
+    const entriesSnap = await getDocsPreferServer(
+      query(collection(db, "users", ownerId, "farms", farmId, "entries"), limit(2e3))
+    );
+    for (const staleDoc of entriesSnap.docs) {
+      if (!keepEntryIds.has(staleDoc.id)) {
+        await deleteDoc(staleDoc.ref);
+        removedEntryIds.push(staleDoc.id);
+      }
+    }
+    if (keepAnimalIds) {
+      const animalsSnap = await getDocsPreferServer(
+        query(collection(db, "users", ownerId, "farms", farmId, "animals"), limit(2e3))
+      );
+      for (const staleDoc of animalsSnap.docs) {
+        if (!keepAnimalIds.has(staleDoc.id)) {
+          await deleteDoc(staleDoc.ref);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("Could not purge stale remote docs during clean replace:", err);
+  }
+  return removedEntryIds;
+}
 async function syncWithCloud(userId, userEmail, localData) {
+  var _a;
   const caller = getVerifiedCaller();
   if (!caller || caller.uid !== userId) {
     return {
@@ -48257,33 +48317,54 @@ async function syncWithCloud(userId, userEmail, localData) {
       fetchInvitedFarmLinks(cleanEmail),
       isCoAdmin ? fetchPrimaryAdminFarmLinks() : Promise.resolve([])
     ]);
+    const primaryLinkOwnerSet = new Set(
+      [...invitedLinks, ...primaryAdminLinks].filter((l) => l.adminEmail.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL).map((l) => l.ownerId.trim()).filter(Boolean)
+    );
     const candidateOwnerIds = Array.from(
       /* @__PURE__ */ new Set([
         ...invitedLinks.map((l) => l.ownerId.trim()).filter((id) => Boolean(id) && id !== userId),
         ...primaryAdminLinks.map((l) => l.ownerId.trim()).filter((id) => Boolean(id) && id !== userId)
       ])
-    );
+    ).slice(0, 8);
     const pendingEntrySet2 = new Set(localData.pendingUploadEntryIds ?? []);
     const pendingAnimalSet2 = new Set(localData.pendingUploadAnimalIds ?? []);
     const pendingPhotoSet2 = new Set(localData.pendingUploadPhotoIds ?? []);
-    for (const ownerId of candidateOwnerIds) {
-      let invitedFarms = [];
-      try {
-        const snap = await getDocs(
-          isCoAdmin ? collection(db, "users", ownerId, "farms") : query(
-            collection(db, "users", ownerId, "farms"),
-            where("caretakerEmails", "array-contains", cleanEmail)
-          )
-        );
-        invitedFarms = snap.docs.map((d) => docToFarm(d.id, ownerId, d.data()));
-      } catch (err) {
-        if (candidateOwnerIds.length === 1) {
-          handleFirestoreError(err, OperationType.LIST, `users/${ownerId}/farms`);
+    const candidateResults = await Promise.all(
+      candidateOwnerIds.map(async (ownerId) => {
+        try {
+          const snap = await getDocsPreferServer(
+            isCoAdmin ? collection(db, "users", ownerId, "farms") : query(
+              collection(db, "users", ownerId, "farms"),
+              where("caretakerEmails", "array-contains", cleanEmail)
+            )
+          );
+          const invitedFarms = snap.docs.map((d) => docToFarm(d.id, ownerId, d.data()));
+          return { ownerId, invitedFarms, err: null };
+        } catch (err) {
+          console.warn("Could not read candidate invited farm:", ownerId, err);
+          return { ownerId, invitedFarms: [], err };
         }
-        console.warn("Could not read candidate invited farm:", ownerId, err);
-        continue;
-      }
-      if (invitedFarms.length > 0) {
+      })
+    );
+    if (candidateOwnerIds.length === 1 && ((_a = candidateResults[0]) == null ? void 0 : _a.err) && candidateResults[0].invitedFarms.length === 0) {
+      handleFirestoreError(
+        candidateResults[0].err,
+        OperationType.LIST,
+        `users/${candidateOwnerIds[0]}/farms`
+      );
+    }
+    const validCandidates = candidateResults.filter((c) => c.invitedFarms.length > 0).sort((a, b) => {
+      const aPrimary = a.invitedFarms.some((f) => f.adminEmail.toLowerCase() === PRIMARY_ADMIN_EMAIL) || primaryLinkOwnerSet.has(a.ownerId) ? 1 : 0;
+      const bPrimary = b.invitedFarms.some((f) => f.adminEmail.toLowerCase() === PRIMARY_ADMIN_EMAIL) || primaryLinkOwnerSet.has(b.ownerId) ? 1 : 0;
+      if (bPrimary !== aPrimary) return bPrimary - aPrimary;
+      const aLatest = Math.max(...a.invitedFarms.map((f) => f.updatedAtMillis || 0));
+      const bLatest = Math.max(...b.invitedFarms.map((f) => f.updatedAtMillis || 0));
+      return bLatest - aLatest;
+    });
+    const chosenCandidate = validCandidates[0];
+    if (chosenCandidate) {
+      const { ownerId, invitedFarms } = chosenCandidate;
+      {
         const mergedEntries = [];
         const mergedComments = [];
         const mergedNotifications = [];
@@ -48292,7 +48373,7 @@ async function syncWithCloud(userId, userEmail, localData) {
         await Promise.all(
           invitedFarms.map(async (farm) => {
             const [entriesRes, commentsRes, notifsRes, animalsRes, photosRes] = await Promise.all([
-              getDocs(collection(db, "users", ownerId, "farms", farm.id, "entries")).catch(
+              getDocsPreferServer(collection(db, "users", ownerId, "farms", farm.id, "entries")).catch(
                 (err) => {
                   handleFirestoreError(
                     err,
@@ -48301,7 +48382,7 @@ async function syncWithCloud(userId, userEmail, localData) {
                   );
                 }
               ),
-              getDocs(collection(db, "users", ownerId, "farms", farm.id, "comments")).catch(
+              getDocsPreferServer(collection(db, "users", ownerId, "farms", farm.id, "comments")).catch(
                 (err) => {
                   handleFirestoreError(
                     err,
@@ -48310,7 +48391,7 @@ async function syncWithCloud(userId, userEmail, localData) {
                   );
                 }
               ),
-              getDocs(collection(db, "users", ownerId, "farms", farm.id, "notifications")).catch(
+              getDocsPreferServer(collection(db, "users", ownerId, "farms", farm.id, "notifications")).catch(
                 (err) => {
                   handleFirestoreError(
                     err,
@@ -48319,13 +48400,13 @@ async function syncWithCloud(userId, userEmail, localData) {
                   );
                 }
               ),
-              getDocs(collection(db, "users", ownerId, "farms", farm.id, "animals")).catch(
+              getDocsPreferServer(collection(db, "users", ownerId, "farms", farm.id, "animals")).catch(
                 (err) => {
                   console.warn("Could not sync invited animals:", err);
                   return null;
                 }
               ),
-              getDocs(collection(db, "users", ownerId, "farms", farm.id, "flockPhotos")).catch(
+              getDocsPreferServer(collection(db, "users", ownerId, "farms", farm.id, "flockPhotos")).catch(
                 (err) => {
                   console.warn("Could not sync invited flockPhotos:", err);
                   return null;
@@ -48361,9 +48442,9 @@ async function syncWithCloud(userId, userEmail, localData) {
         const coAdminMigratedKey = `flockledger_coadmin_migrated_${userId}`;
         if (isCoAdmin && userId !== ownerId && mergedEntries.length === 0 && !localStorage.getItem(coAdminMigratedKey)) {
           try {
-            const ownFarmsSnap = await getDocs(collection(db, "users", userId, "farms"));
+            const ownFarmsSnap = await getDocsPreferServer(collection(db, "users", userId, "farms"));
             for (const ownFarmDoc of ownFarmsSnap.docs) {
-              const ownEntriesSnap = await getDocs(
+              const ownEntriesSnap = await getDocsPreferServer(
                 collection(db, "users", userId, "farms", ownFarmDoc.id, "entries")
               );
               for (const d of ownEntriesSnap.docs) {
@@ -48384,6 +48465,7 @@ async function syncWithCloud(userId, userEmail, localData) {
           }
         }
         const targetFarm = invitedFarms[0];
+        const remoteFarmHasNoEntries = mergedEntries.length === 0;
         const remoteEntryMap = new Map(mergedEntries.map((e) => [e.id, e]));
         const remoteEntryIds = new Set(remoteEntryMap.keys());
         const remoteNotifEntryIds = new Set(mergedNotifications.map((n) => n.entryId));
@@ -48393,7 +48475,7 @@ async function syncWithCloud(userId, userEmail, localData) {
         const remainingPendingEntryIds2 = [];
         for (const le2 of candidateLocalEntries) {
           const remoteMatch = remoteEntryMap.get(le2.id);
-          const isUnlinkedStarterEntry = le2.farmId === "farm_default" && targetFarm.id !== "farm_default" && !le2.createdByUid;
+          const isUnlinkedStarterEntry = remoteFarmHasNoEntries && le2.farmId === "farm_default" && targetFarm.id !== "farm_default" && !le2.createdByUid;
           const isPendingNew = !remoteMatch && (pendingEntrySet2.has(le2.id) || isUnlinkedStarterEntry) && (!le2.createdByUid || le2.createdByUid === userId) && (isCoAdmin || le2.approvalStatus !== ApprovalStatus.REJECTED);
           if (isPendingNew) {
             const now = Date.now();
@@ -48483,11 +48565,12 @@ async function syncWithCloud(userId, userEmail, localData) {
           }
         }
         const mergedAnimals = [...invitedAnimalsRaw];
+        const remoteFarmHasNoAnimals = invitedAnimalsRaw.length === 0;
         const remoteAnimalMap = new Map(mergedAnimals.map((a) => [a.id, a]));
         const remainingPendingAnimalIds2 = [];
         for (const la of localData.animals ?? []) {
           const remoteMatch = remoteAnimalMap.get(la.id);
-          const isUnlinkedStarterAnimal = la.farmId === "farm_default" && targetFarm.id !== "farm_default" && !la.createdByUid;
+          const isUnlinkedStarterAnimal = remoteFarmHasNoAnimals && la.farmId === "farm_default" && targetFarm.id !== "farm_default" && !la.createdByUid;
           if (!remoteMatch && (pendingAnimalSet2.has(la.id) || isUnlinkedStarterAnimal) && (!la.createdByUid || la.createdByUid === userId)) {
             const adoptedAnimal = {
               ...la,
@@ -48529,11 +48612,12 @@ async function syncWithCloud(userId, userEmail, localData) {
           }
         }
         const mergedPhotos = [...invitedPhotosRaw];
+        const remoteFarmHasNoPhotos = invitedPhotosRaw.length === 0;
         const remotePhotoIds = new Set(mergedPhotos.map((p) => p.id));
         const localOfflinePhotos = loadFlockPhotos();
         const remainingPendingPhotoIds2 = [];
         for (const lp of localOfflinePhotos) {
-          const isUnlinkedStarterPhoto = lp.farmId === "farm_default" && targetFarm.id !== "farm_default" && !lp.createdByUid;
+          const isUnlinkedStarterPhoto = remoteFarmHasNoPhotos && lp.farmId === "farm_default" && targetFarm.id !== "farm_default" && !lp.createdByUid;
           if (!remotePhotoIds.has(lp.id) && (pendingPhotoSet2.has(lp.id) || isUnlinkedStarterPhoto) && (!lp.createdByUid || lp.createdByUid === userId)) {
             const adoptedPhoto = {
               ...lp,
@@ -48581,7 +48665,7 @@ async function syncWithCloud(userId, userEmail, localData) {
   const farmsPath = `users/${userId}/farms`;
   let remoteFarms = [];
   try {
-    const snap = await getDocs(collection(db, "users", userId, "farms"));
+    const snap = await getDocsPreferServer(collection(db, "users", userId, "farms"));
     remoteFarms = snap.docs.map((d) => docToFarm(d.id, userId, d.data()));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, farmsPath);
@@ -48594,7 +48678,7 @@ async function syncWithCloud(userId, userEmail, localData) {
     );
     for (const linkedOwnerId of linkedOwners) {
       try {
-        const linkedSnap = await getDocs(collection(db, "users", linkedOwnerId, "farms"));
+        const linkedSnap = await getDocsPreferServer(collection(db, "users", linkedOwnerId, "farms"));
         const linkedFarms = linkedSnap.docs.map((d) => docToFarm(d.id, linkedOwnerId, d.data()));
         if (linkedFarms.length > 0) {
           const linkedEntries = [];
@@ -48604,11 +48688,11 @@ async function syncWithCloud(userId, userEmail, localData) {
           const linkedPhotos = [];
           for (const lf of linkedFarms) {
             const [eSnap, cSnap, nSnap, aSnap, pSnap] = await Promise.all([
-              getDocs(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "entries"), limit(2e3))),
-              getDocs(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "comments"), limit(500))),
-              getDocs(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "notifications"), limit(500))),
-              getDocs(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "animals"), limit(2e3))),
-              getDocs(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "flockPhotos"), limit(200)))
+              getDocsPreferServer(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "entries"), limit(2e3))),
+              getDocsPreferServer(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "comments"), limit(500))),
+              getDocsPreferServer(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "notifications"), limit(500))),
+              getDocsPreferServer(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "animals"), limit(2e3))),
+              getDocsPreferServer(query(collection(db, "users", linkedOwnerId, "farms", lf.id, "flockPhotos"), limit(200)))
             ]);
             linkedEntries.push(...eSnap.docs.map((d) => docToEntry(d.id, lf.id, d.data())));
             linkedComments.push(...cSnap.docs.map((d) => docToComment(d.id, lf.id, d.data())));
@@ -48759,19 +48843,19 @@ async function syncWithCloud(userId, userEmail, localData) {
     const notifPath = `users/${userId}/farms/${farm.id}/notifications`;
     const animalsPath = `users/${userId}/farms/${farm.id}/animals`;
     const [entriesSnap, commentsSnap, notifSnap, animalsSnap, photosSnap] = await Promise.all([
-      getDocs(query(collection(db, "users", userId, "farms", farm.id, "entries"), limit(2e3))).catch(
-        (err) => handleFirestoreError(err, OperationType.LIST, entriesPath)
-      ),
-      getDocs(query(collection(db, "users", userId, "farms", farm.id, "comments"), limit(500))).catch(
-        (err) => handleFirestoreError(err, OperationType.LIST, commentsPath)
-      ),
-      getDocs(
+      getDocsPreferServer(
+        query(collection(db, "users", userId, "farms", farm.id, "entries"), limit(2e3))
+      ).catch((err) => handleFirestoreError(err, OperationType.LIST, entriesPath)),
+      getDocsPreferServer(
+        query(collection(db, "users", userId, "farms", farm.id, "comments"), limit(500))
+      ).catch((err) => handleFirestoreError(err, OperationType.LIST, commentsPath)),
+      getDocsPreferServer(
         query(collection(db, "users", userId, "farms", farm.id, "notifications"), limit(500))
       ).catch((err) => handleFirestoreError(err, OperationType.LIST, notifPath)),
-      getDocs(query(collection(db, "users", userId, "farms", farm.id, "animals"), limit(2e3))).catch(
-        (err) => handleFirestoreError(err, OperationType.LIST, animalsPath)
-      ),
-      getDocs(
+      getDocsPreferServer(
+        query(collection(db, "users", userId, "farms", farm.id, "animals"), limit(2e3))
+      ).catch((err) => handleFirestoreError(err, OperationType.LIST, animalsPath)),
+      getDocsPreferServer(
         query(collection(db, "users", userId, "farms", farm.id, "flockPhotos"), limit(100))
       ).catch((err) => {
         console.warn("Could not sync flockPhotos:", err);
@@ -48978,6 +49062,7 @@ const FlockProvider = ({ children }) => {
   const [authError, setAuthError] = reactExports.useState(null);
   const [cloudSyncError, setCloudSyncError] = reactExports.useState(null);
   const [androidSha1Hint, setAndroidSha1Hint] = reactExports.useState(null);
+  const [unauthorizedDomainHint, setUnauthorizedDomainHint] = reactExports.useState(null);
   const [unlockedRole, setUnlockedRole] = reactExports.useState(null);
   const [authenticatedAsAdmin, setAuthenticatedAsAdmin] = reactExports.useState(false);
   const [mustChangeUserPin, setMustChangeUserPin] = reactExports.useState(false);
@@ -49261,22 +49346,31 @@ const FlockProvider = ({ children }) => {
     ]
   );
   reactExports.useEffect(() => {
+    if (isNativeAndroidApp()) return;
     let active = true;
     getRedirectResult(auth).then((res) => {
       if (!active || !(res == null ? void 0 : res.user)) return;
       setOfflineSessionActive(false);
       setAuthError(null);
+      setUnauthorizedDomainHint(null);
       updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
     }).catch((err) => {
       if (!active) return;
-      const msg = extractReadableError(err);
+      const code = (err == null ? void 0 : err.code) ?? "";
+      const raw = extractReadableError(err);
       console.warn("Google redirect sign-in result warning:", err);
-      setAuthError(msg);
+      if (code === "auth/unauthorized-domain" || raw.includes("auth/unauthorized-domain")) {
+        const host = typeof window !== "undefined" ? window.location.hostname.trim() : "";
+        if (host) setUnauthorizedDomainHint(host);
+        setAuthError(s.googleAuthUnauthorizedDomainMsg);
+        return;
+      }
+      setAuthError(raw);
     });
     return () => {
       active = false;
     };
-  }, [extractReadableError, updatePrefs]);
+  }, [extractReadableError, s.googleAuthUnauthorizedDomainMsg, updatePrefs]);
   reactExports.useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
@@ -49285,6 +49379,7 @@ const FlockProvider = ({ children }) => {
           setOfflineSessionActive(false);
           setAuthError(null);
           setAndroidSha1Hint(null);
+          setUnauthorizedDomainHint(null);
         }
         await runCloudSyncForUser(user);
       } else {
@@ -49935,6 +50030,7 @@ const FlockProvider = ({ children }) => {
     setIsSigningIn(true);
     setAuthError(null);
     setAndroidSha1Hint(null);
+    setUnauthorizedDomainHint(null);
     try {
       if (isNativeAndroidApp()) {
         const nativeRes = await nativeGoogleSignIn(firebaseConfigInfo.oAuthClientId);
@@ -49974,7 +50070,15 @@ const FlockProvider = ({ children }) => {
         showToast(hintMsg);
         return;
       }
-      const msg = raw.includes("NETWORK_ERROR") || code === "auth/network-request-failed" ? s.googleAuthNetworkErrorMsg : code === "auth/unauthorized-domain" ? s.googleAuthUnauthorizedDomainMsg : raw || "Google Sign-In failed";
+      const isUnauthorizedDomain = code === "auth/unauthorized-domain" || raw.includes("auth/unauthorized-domain");
+      if (isUnauthorizedDomain) {
+        const host = typeof window !== "undefined" ? window.location.hostname.trim() : "";
+        if (host) setUnauthorizedDomainHint(host);
+        setAuthError(s.googleAuthUnauthorizedDomainMsg);
+        showToast(s.googleAuthUnauthorizedDomainMsg);
+        return;
+      }
+      const msg = raw.includes("NETWORK_ERROR") || code === "auth/network-request-failed" ? s.googleAuthNetworkErrorMsg : raw || "Google Sign-In failed";
       setAuthError(msg);
       showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
     } finally {
@@ -50151,6 +50255,7 @@ const FlockProvider = ({ children }) => {
     setSyncedAuthUid(null);
     setCloudSyncError(null);
     setAndroidSha1Hint(null);
+    setUnauthorizedDomainHint(null);
     setAuthenticatedAsAdmin(false);
     setUnlockedRole(null);
     setMustChangeUserPin(false);
@@ -51801,8 +51906,11 @@ const FlockProvider = ({ children }) => {
         if (restoredFarms.length === 0 && restoredEntries.length === 0 && restoredAnimals.length === 0) {
           throw new Error("Empty backup payload");
         }
+        const parsedRawRoot = JSON.parse(rawJson);
+        const hasAnimalsField = Array.isArray(parsedRawRoot == null ? void 0 : parsedRawRoot.animals);
         const targetOwnerId = activeFarmOwnerId !== "local_admin" ? activeFarmOwnerId : (firebaseUser == null ? void 0 : firebaseUser.uid) ?? "local_admin";
         const restoredFarmIds = new Set(restoredFarms.map((f) => f.id));
+        const restoreNowMillis = Date.now();
         const farmMap = new Map(store.farms.map((f) => [f.id, f]));
         for (const rf of restoredFarms) {
           const existing = farmMap.get(rf.id);
@@ -51812,7 +51920,8 @@ const FlockProvider = ({ children }) => {
               ownerId: targetOwnerId,
               adminEmail: rf.adminEmail || (existing == null ? void 0 : existing.adminEmail) || currentUserEmail,
               caretakerEmails: rf.caretakerEmails.length > 0 ? rf.caretakerEmails : (existing == null ? void 0 : existing.caretakerEmails) ?? [],
-              googleSheetWebhookUrl: rf.googleSheetWebhookUrl ?? (existing == null ? void 0 : existing.googleSheetWebhookUrl) ?? ""
+              googleSheetWebhookUrl: rf.googleSheetWebhookUrl ?? (existing == null ? void 0 : existing.googleSheetWebhookUrl) ?? "",
+              updatedAtMillis: mode === "replace" ? Math.max(rf.updatedAtMillis, restoreNowMillis) : rf.updatedAtMillis
             });
           }
         }
@@ -51854,7 +51963,8 @@ const FlockProvider = ({ children }) => {
         const existingAnimals = store.animals ?? [];
         let nextAnimals = existingAnimals;
         let staleAnimalRefs = [];
-        if (restoredAnimals.length > 0) {
+        const shouldReplaceAnimals = restoredAnimals.length > 0 || mode === "replace" && hasAnimalsField;
+        if (shouldReplaceAnimals) {
           if (mode === "replace") {
             const restoredAnimalIdSet = new Set(restoredAnimals.map((a) => a.id));
             staleAnimalRefs = existingAnimals.filter((a) => restoredFarmIds.has(a.farmId) && !restoredAnimalIdSet.has(a.id)).map((a) => ({ id: a.id, farmId: a.farmId }));
@@ -51891,7 +52001,28 @@ const FlockProvider = ({ children }) => {
           updatePrefs((p) => ({ ...p, selectedFarmId: restoredFarms[0].id }));
         }
         if (firebaseUser && firebaseUser.emailVerified && ((_a = auth.currentUser) == null ? void 0 : _a.uid) === firebaseUser.uid && ((_b = auth.currentUser) == null ? void 0 : _b.emailVerified) && targetOwnerId !== "local_admin") {
+          const allPurgedEntryIds = new Set(staleEntryRefs.map((sItem) => sItem.id));
+          if (mode === "replace") {
+            for (const farmIdToPurge of restoredFarmIds) {
+              const keepEntryIds = new Set(
+                restoredEntries.filter((e) => e.farmId === farmIdToPurge).map((e) => e.id)
+              );
+              const keepAnimalIds = shouldReplaceAnimals ? new Set(
+                restoredAnimals.filter((a) => a.farmId === farmIdToPurge).map((a) => a.id)
+              ) : void 0;
+              const serverPurgedIds = await purgeStaleFarmDocsRemote(
+                targetOwnerId,
+                farmIdToPurge,
+                keepEntryIds,
+                keepAnimalIds
+              );
+              for (const purgedId of serverPurgedIds) {
+                allPurgedEntryIds.add(purgedId);
+              }
+            }
+          }
           for (const stale of staleEntryRefs) {
+            if (mode === "replace") continue;
             try {
               await deleteEntryRemote(targetOwnerId, stale.farmId, stale.id);
             } catch (err) {
@@ -51899,17 +52030,15 @@ const FlockProvider = ({ children }) => {
             }
           }
           for (const stale of staleAnimalRefs) {
+            if (mode === "replace") continue;
             try {
               await deleteAnimalRemote(targetOwnerId, stale.farmId, stale.id);
             } catch (err) {
               console.warn("Cloud clean replace animal delete warning:", err);
             }
           }
-          if (staleEntryRefs.length > 0) {
-            await clearAdminNotificationsForEntries(
-              staleEntryRefs.map((sItem) => sItem.id),
-              ["ADMIN", "USER"]
-            );
+          if (allPurgedEntryIds.size > 0) {
+            await clearAdminNotificationsForEntries(Array.from(allPurgedEntryIds), ["ADMIN", "USER"]);
           }
           for (const f of restoredFarms) {
             const farmObj = farmMap.get(f.id) ?? f;
@@ -52546,6 +52675,7 @@ const FlockProvider = ({ children }) => {
     authError,
     cloudSyncError,
     androidSha1Hint,
+    unauthorizedDomainHint,
     prefs,
     s,
     isRtl,
@@ -53073,7 +53203,8 @@ const GoogleSignInScreen = () => {
     showToast,
     isSigningIn,
     authError,
-    androidSha1Hint
+    androidSha1Hint,
+    unauthorizedDomainHint
   } = useFlock();
   const [email, setEmail] = reactExports.useState("");
   const [password, setPassword] = reactExports.useState("");
@@ -53084,10 +53215,10 @@ const GoogleSignInScreen = () => {
   const [pin, setPin] = reactExports.useState("");
   const [pinError, setPinError] = reactExports.useState(null);
   reactExports.useEffect(() => {
-    if (androidSha1Hint) {
+    if (androidSha1Hint || unauthorizedDomainHint) {
       setShowEmailForm(true);
     }
-  }, [androidSha1Hint]);
+  }, [androidSha1Hint, unauthorizedDomainHint]);
   const handleCopySha1 = async () => {
     if (!androidSha1Hint) return;
     try {
@@ -53095,6 +53226,15 @@ const GoogleSignInScreen = () => {
       showToast(s.pathCopiedMsg);
     } catch {
       showToast(androidSha1Hint);
+    }
+  };
+  const handleCopyDomain = async () => {
+    if (!unauthorizedDomainHint) return;
+    try {
+      await navigator.clipboard.writeText(unauthorizedDomainHint);
+      showToast(s.pathCopiedMsg);
+    } catch {
+      showToast(unauthorizedDomainHint);
     }
   };
   const handleEnterPinOption = () => {
@@ -53172,6 +53312,21 @@ const GoogleSignInScreen = () => {
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3 h-3" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.androidSha1CopyLabel })
+            ]
+          }
+        )
+      ] }),
+      unauthorizedDomainHint && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono break-all select-all", children: unauthorizedDomainHint }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => void handleCopyDomain(),
+            className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--outline)] text-[var(--ink)] font-semibold cursor-pointer hover:bg-[var(--card-hi)]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3 h-3" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.copyDomainAction })
             ]
           }
         )
@@ -59333,7 +59488,11 @@ const LoansScreen = ({
   ] });
 };
 const MAX_VIDEO_UPLOAD_BYTES = 24 * 1024 * 1024;
+const NATIVE_API_BASE_URL = "https://ais-pre-sb3v4dnotazgiscyqcrjj7-896564836987.asia-southeast1.run.app";
 function resolveApiUrl(pathname) {
+  if (isNativeAndroidApp()) {
+    return `${NATIVE_API_BASE_URL}${pathname}`;
+  }
   return pathname;
 }
 async function countFlockVideoRemote(params) {

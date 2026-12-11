@@ -485,6 +485,7 @@ export interface AppStrings {
   googlePopupBlockedMsg: string;
   googleAuthNetworkErrorMsg: string;
   googleAuthUnauthorizedDomainMsg: string;
+  copyDomainAction: string;
   cloudSyncRetryAction: string;
   testFirebaseConnectionAction: string;
   firebaseConnectionOkMsg: string;
@@ -1089,7 +1090,8 @@ export const sindhiStrings: AppStrings = {
   googleAuthNetworkErrorMsg:
     'انٽرنيٽ يا Firebase سرور سان رابطو نه ٿي سگھيو. مھرباني ڪري نيٽ چيڪ ڪري ٻيهر ڪوشش ڪريو.',
   googleAuthUnauthorizedDomainMsg:
-    'ھي ڊومين يا ائپ Firebase Authentication ۾ اجازت يافتہ ناھي (Authorized domains چيڪ ڪريو).',
+    'ھي ويب ڊومين Firebase Authentication ۾ شامل ناھي. هيٺ ڏنل ڊومين Firebase Console > Authentication > Settings > Authorized domains ۾ شامل ڪريو، يا هيٺ "اي ميل ۽ پاسورڊ" سان لاگن ڪريو، يا اصل Android APK انسٽال ڪريو.',
+  copyDomainAction: 'ڊومين ڪاپي ڪريو',
   cloudSyncRetryAction: 'ٻيهر سنڪ ڪريو',
   testFirebaseConnectionAction: 'Firebase ڪنيڪشن چيڪ ڪريو',
   firebaseConnectionOkMsg: 'Firebase سرور سان رابطو بلڪل درست آھي.',
@@ -1693,7 +1695,8 @@ export const englishStrings: AppStrings = {
   googlePopupBlockedMsg: 'Popup was blocked — redirecting to Google Sign-In...',
   googleAuthNetworkErrorMsg: 'Network error reaching Firebase. Check your connection and try again.',
   googleAuthUnauthorizedDomainMsg:
-    'This app domain or Android signature is not yet authorized in Firebase Console.',
+    'This web domain is not added in Firebase Authentication. Add the domain below in Firebase Console > Authentication > Settings > Authorized domains, or sign in below with Email & Password, or install the Android APK.',
+  copyDomainAction: 'Copy Domain',
   cloudSyncRetryAction: 'Retry Sync',
   testFirebaseConnectionAction: 'Check Firebase Connection',
   firebaseConnectionOkMsg: 'Connected to Firebase Firestore server.',

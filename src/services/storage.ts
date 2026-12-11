@@ -2,11 +2,14 @@ import {
   collection,
   deleteDoc,
   doc,
+  DocumentData,
   getDoc,
   getDocs,
+  getDocsFromServer,
   limit,
   onSnapshot,
   orderBy,
+  Query,
   query,
   serverTimestamp,
   setDoc,
@@ -482,6 +485,33 @@ function getVerifiedCaller(): { uid: string; email: string } | null {
   };
 }
 
+function isOfflineFirestoreError(err: unknown): boolean {
+  const code = String((err as { code?: unknown })?.code ?? '').toLowerCase();
+  const msg = String((err as { message?: unknown })?.message ?? err ?? '').toLowerCase();
+  return (
+    code === 'unavailable' ||
+    code === 'failed-precondition' ||
+    msg.includes('client is offline') ||
+    msg.includes('unavailable') ||
+    msg.includes('network-request-failed') ||
+    msg.includes('offline')
+  );
+}
+
+async function getDocsPreferServer<T = DocumentData>(q: Query<T>) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return getDocs(q);
+  }
+  try {
+    return await getDocsFromServer(q);
+  } catch (err) {
+    if (isOfflineFirestoreError(err)) {
+      return getDocs(q);
+    }
+    throw err;
+  }
+}
+
 function accessDocId(ownerId: string, farmId: string, email: string): string {
   const safeOwner = ownerId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
   const safeFarm = farmId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 36);
@@ -545,7 +575,7 @@ export async function syncFarmAccessLinks(ownerId: string, rawFarm: Farm): Promi
   const desiredEmails = new Set([...farm.caretakerEmails, ...autoCoAdminEmails]);
 
   try {
-    const existingSnap = await getDocs(
+    const existingSnap = await getDocsPreferServer(
       query(collection(db, 'farmAccess'), where('ownerId', '==', ownerId)),
     );
     if (!getVerifiedCaller()) return;
@@ -604,20 +634,26 @@ export async function fetchInvitedFarmLinks(userEmail: string): Promise<FarmAcce
   if (!caller || !cleanEmail) return [];
   const path = 'farmAccess';
   try {
-    const snap = await getDocs(
+    const snap = await getDocsPreferServer(
       query(collection(db, 'farmAccess'), where('userEmail', '==', cleanEmail)),
     );
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        ownerId: String(data.ownerId ?? ''),
-        farmId: String(data.farmId ?? ''),
-        farmName: String(data.farmName ?? 'Farm'),
-        adminEmail: String(data.adminEmail ?? ''),
-        userEmail: String(data.userEmail ?? cleanEmail),
-      };
-    });
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          ownerId: String(data.ownerId ?? ''),
+          farmId: String(data.farmId ?? ''),
+          farmName: String(data.farmName ?? 'Farm'),
+          adminEmail: String(data.adminEmail ?? ''),
+          userEmail: String(data.userEmail ?? cleanEmail),
+        };
+      })
+      .sort((a, b) => {
+        const aPrimary = a.adminEmail.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL ? 1 : 0;
+        const bPrimary = b.adminEmail.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL ? 1 : 0;
+        return bPrimary - aPrimary;
+      });
   } catch (err) {
     if (!getVerifiedCaller()) return [];
     handleFirestoreError(err, OperationType.LIST, path);
@@ -628,7 +664,7 @@ export async function fetchPrimaryAdminFarmLinks(): Promise<FarmAccessLink[]> {
   const caller = getVerifiedCaller();
   if (!caller) return [];
   try {
-    const snap = await getDocs(
+    const snap = await getDocsPreferServer(
       query(collection(db, 'farmAccess'), where('adminEmail', '==', PRIMARY_ADMIN_EMAIL)),
     );
     return snap.docs.map((d) => {
@@ -1602,6 +1638,40 @@ export function subscribeToFarmAnimals(
   );
 }
 
+export async function purgeStaleFarmDocsRemote(
+  ownerId: string,
+  farmId: string,
+  keepEntryIds: Set<string>,
+  keepAnimalIds?: Set<string>,
+): Promise<string[]> {
+  if (!getVerifiedCaller() || !ownerId || ownerId === 'local_admin') return [];
+  const removedEntryIds: string[] = [];
+  try {
+    const entriesSnap = await getDocsPreferServer(
+      query(collection(db, 'users', ownerId, 'farms', farmId, 'entries'), limit(2000)),
+    );
+    for (const staleDoc of entriesSnap.docs) {
+      if (!keepEntryIds.has(staleDoc.id)) {
+        await deleteDoc(staleDoc.ref);
+        removedEntryIds.push(staleDoc.id);
+      }
+    }
+    if (keepAnimalIds) {
+      const animalsSnap = await getDocsPreferServer(
+        query(collection(db, 'users', ownerId, 'farms', farmId, 'animals'), limit(2000)),
+      );
+      for (const staleDoc of animalsSnap.docs) {
+        if (!keepAnimalIds.has(staleDoc.id)) {
+          await deleteDoc(staleDoc.ref);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Could not purge stale remote docs during clean replace:', err);
+  }
+  return removedEntryIds;
+}
+
 export async function syncWithCloud(
   userId: string,
   userEmail: string | null,
@@ -1634,6 +1704,12 @@ export async function syncWithCloud(
       fetchInvitedFarmLinks(cleanEmail),
       isCoAdmin ? fetchPrimaryAdminFarmLinks() : Promise.resolve([] as FarmAccessLink[]),
     ]);
+    const primaryLinkOwnerSet = new Set(
+      [...invitedLinks, ...primaryAdminLinks]
+        .filter((l) => l.adminEmail.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL)
+        .map((l) => l.ownerId.trim())
+        .filter(Boolean),
+    );
     const candidateOwnerIds = Array.from(
       new Set([
         ...invitedLinks
@@ -1643,33 +1719,67 @@ export async function syncWithCloud(
           .map((l) => l.ownerId.trim())
           .filter((id) => Boolean(id) && id !== userId),
       ]),
-    );
+    ).slice(0, 8);
 
     const pendingEntrySet = new Set(localData.pendingUploadEntryIds ?? []);
     const pendingAnimalSet = new Set(localData.pendingUploadAnimalIds ?? []);
     const pendingPhotoSet = new Set(localData.pendingUploadPhotoIds ?? []);
 
-    for (const ownerId of candidateOwnerIds) {
-      let invitedFarms: Farm[] = [];
-      try {
-        const snap = await getDocs(
-          isCoAdmin
-            ? collection(db, 'users', ownerId, 'farms')
-            : query(
-                collection(db, 'users', ownerId, 'farms'),
-                where('caretakerEmails', 'array-contains', cleanEmail),
-              ),
-        );
-        invitedFarms = snap.docs.map((d) => docToFarm(d.id, ownerId, d.data()));
-      } catch (err) {
-        if (candidateOwnerIds.length === 1) {
-          handleFirestoreError(err, OperationType.LIST, `users/${ownerId}/farms`);
+    const candidateResults = await Promise.all(
+      candidateOwnerIds.map(async (ownerId) => {
+        try {
+          const snap = await getDocsPreferServer(
+            isCoAdmin
+              ? collection(db, 'users', ownerId, 'farms')
+              : query(
+                  collection(db, 'users', ownerId, 'farms'),
+                  where('caretakerEmails', 'array-contains', cleanEmail),
+                ),
+          );
+          const invitedFarms = snap.docs.map((d) => docToFarm(d.id, ownerId, d.data()));
+          return { ownerId, invitedFarms, err: null as unknown };
+        } catch (err) {
+          console.warn('Could not read candidate invited farm:', ownerId, err);
+          return { ownerId, invitedFarms: [] as Farm[], err };
         }
-        console.warn('Could not read candidate invited farm:', ownerId, err);
-        continue;
-      }
+      }),
+    );
 
-      if (invitedFarms.length > 0) {
+    if (
+      candidateOwnerIds.length === 1 &&
+      candidateResults[0]?.err &&
+      candidateResults[0].invitedFarms.length === 0
+    ) {
+      handleFirestoreError(
+        candidateResults[0].err,
+        OperationType.LIST,
+        `users/${candidateOwnerIds[0]}/farms`,
+      );
+    }
+
+    const validCandidates = candidateResults
+      .filter((c) => c.invitedFarms.length > 0)
+      .sort((a, b) => {
+        const aPrimary =
+          a.invitedFarms.some((f) => f.adminEmail.toLowerCase() === PRIMARY_ADMIN_EMAIL) ||
+          primaryLinkOwnerSet.has(a.ownerId)
+            ? 1
+            : 0;
+        const bPrimary =
+          b.invitedFarms.some((f) => f.adminEmail.toLowerCase() === PRIMARY_ADMIN_EMAIL) ||
+          primaryLinkOwnerSet.has(b.ownerId)
+            ? 1
+            : 0;
+        if (bPrimary !== aPrimary) return bPrimary - aPrimary;
+        const aLatest = Math.max(...a.invitedFarms.map((f) => f.updatedAtMillis || 0));
+        const bLatest = Math.max(...b.invitedFarms.map((f) => f.updatedAtMillis || 0));
+        return bLatest - aLatest;
+      });
+
+    const chosenCandidate = validCandidates[0];
+    if (chosenCandidate) {
+      const { ownerId, invitedFarms } = chosenCandidate;
+      {
         const mergedEntries: LedgerEntry[] = [];
         const mergedComments: ReportComment[] = [];
         const mergedNotifications: FarmNotification[] = [];
@@ -1679,7 +1789,7 @@ export async function syncWithCloud(
         await Promise.all(
           invitedFarms.map(async (farm) => {
             const [entriesRes, commentsRes, notifsRes, animalsRes, photosRes] = await Promise.all([
-              getDocs(collection(db, 'users', ownerId, 'farms', farm.id, 'entries')).catch(
+              getDocsPreferServer(collection(db, 'users', ownerId, 'farms', farm.id, 'entries')).catch(
                 (err) => {
                   handleFirestoreError(
                     err,
@@ -1688,7 +1798,7 @@ export async function syncWithCloud(
                   );
                 },
               ),
-              getDocs(collection(db, 'users', ownerId, 'farms', farm.id, 'comments')).catch(
+              getDocsPreferServer(collection(db, 'users', ownerId, 'farms', farm.id, 'comments')).catch(
                 (err) => {
                   handleFirestoreError(
                     err,
@@ -1697,7 +1807,7 @@ export async function syncWithCloud(
                   );
                 },
               ),
-              getDocs(collection(db, 'users', ownerId, 'farms', farm.id, 'notifications')).catch(
+              getDocsPreferServer(collection(db, 'users', ownerId, 'farms', farm.id, 'notifications')).catch(
                 (err) => {
                   handleFirestoreError(
                     err,
@@ -1706,13 +1816,13 @@ export async function syncWithCloud(
                   );
                 },
               ),
-              getDocs(collection(db, 'users', ownerId, 'farms', farm.id, 'animals')).catch(
+              getDocsPreferServer(collection(db, 'users', ownerId, 'farms', farm.id, 'animals')).catch(
                 (err) => {
                   console.warn('Could not sync invited animals:', err);
                   return null;
                 },
               ),
-              getDocs(collection(db, 'users', ownerId, 'farms', farm.id, 'flockPhotos')).catch(
+              getDocsPreferServer(collection(db, 'users', ownerId, 'farms', farm.id, 'flockPhotos')).catch(
                 (err) => {
                   console.warn('Could not sync invited flockPhotos:', err);
                   return null;
@@ -1756,9 +1866,9 @@ export async function syncWithCloud(
           !localStorage.getItem(coAdminMigratedKey)
         ) {
           try {
-            const ownFarmsSnap = await getDocs(collection(db, 'users', userId, 'farms'));
+            const ownFarmsSnap = await getDocsPreferServer(collection(db, 'users', userId, 'farms'));
             for (const ownFarmDoc of ownFarmsSnap.docs) {
-              const ownEntriesSnap = await getDocs(
+              const ownEntriesSnap = await getDocsPreferServer(
                 collection(db, 'users', userId, 'farms', ownFarmDoc.id, 'entries'),
               );
               for (const d of ownEntriesSnap.docs) {
@@ -1781,8 +1891,9 @@ export async function syncWithCloud(
           }
         }
 
-        // Push only genuine offline / unlinked / failed-upload local entries — never resurrect admin-deleted items
+        // Push only genuine offline / failed-upload local entries (never resurrect old starter data into an active farm)
         const targetFarm = invitedFarms[0];
+        const remoteFarmHasNoEntries = mergedEntries.length === 0;
         const remoteEntryMap = new Map(mergedEntries.map((e) => [e.id, e]));
         const remoteEntryIds = new Set(remoteEntryMap.keys());
         const remoteNotifEntryIds = new Set(mergedNotifications.map((n) => n.entryId));
@@ -1794,7 +1905,10 @@ export async function syncWithCloud(
         for (const le of candidateLocalEntries) {
           const remoteMatch = remoteEntryMap.get(le.id);
           const isUnlinkedStarterEntry =
-            le.farmId === 'farm_default' && targetFarm.id !== 'farm_default' && !le.createdByUid;
+            remoteFarmHasNoEntries &&
+            le.farmId === 'farm_default' &&
+            targetFarm.id !== 'farm_default' &&
+            !le.createdByUid;
           const isPendingNew =
             !remoteMatch &&
             (pendingEntrySet.has(le.id) || isUnlinkedStarterEntry) &&
@@ -1908,12 +2022,16 @@ export async function syncWithCloud(
         }
 
         const mergedAnimals: AnimalRecord[] = [...invitedAnimalsRaw];
+        const remoteFarmHasNoAnimals = invitedAnimalsRaw.length === 0;
         const remoteAnimalMap = new Map(mergedAnimals.map((a) => [a.id, a]));
         const remainingPendingAnimalIds: string[] = [];
         for (const la of localData.animals ?? []) {
           const remoteMatch = remoteAnimalMap.get(la.id);
           const isUnlinkedStarterAnimal =
-            la.farmId === 'farm_default' && targetFarm.id !== 'farm_default' && !la.createdByUid;
+            remoteFarmHasNoAnimals &&
+            la.farmId === 'farm_default' &&
+            targetFarm.id !== 'farm_default' &&
+            !la.createdByUid;
           if (
             !remoteMatch &&
             (pendingAnimalSet.has(la.id) || isUnlinkedStarterAnimal) &&
@@ -1964,12 +2082,16 @@ export async function syncWithCloud(
         }
 
         const mergedPhotos: FlockPhoto[] = [...invitedPhotosRaw];
+        const remoteFarmHasNoPhotos = invitedPhotosRaw.length === 0;
         const remotePhotoIds = new Set(mergedPhotos.map((p) => p.id));
         const localOfflinePhotos = loadFlockPhotos();
         const remainingPendingPhotoIds: string[] = [];
         for (const lp of localOfflinePhotos) {
           const isUnlinkedStarterPhoto =
-            lp.farmId === 'farm_default' && targetFarm.id !== 'farm_default' && !lp.createdByUid;
+            remoteFarmHasNoPhotos &&
+            lp.farmId === 'farm_default' &&
+            targetFarm.id !== 'farm_default' &&
+            !lp.createdByUid;
           if (
             !remotePhotoIds.has(lp.id) &&
             (pendingPhotoSet.has(lp.id) || isUnlinkedStarterPhoto) &&
@@ -2024,7 +2146,7 @@ export async function syncWithCloud(
   const farmsPath = `users/${userId}/farms`;
   let remoteFarms: Farm[] = [];
   try {
-    const snap = await getDocs(collection(db, 'users', userId, 'farms'));
+    const snap = await getDocsPreferServer(collection(db, 'users', userId, 'farms'));
     remoteFarms = snap.docs.map((d) => docToFarm(d.id, userId, d.data()));
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, farmsPath);
@@ -2041,7 +2163,7 @@ export async function syncWithCloud(
     );
     for (const linkedOwnerId of linkedOwners) {
       try {
-        const linkedSnap = await getDocs(collection(db, 'users', linkedOwnerId, 'farms'));
+        const linkedSnap = await getDocsPreferServer(collection(db, 'users', linkedOwnerId, 'farms'));
         const linkedFarms = linkedSnap.docs.map((d) => docToFarm(d.id, linkedOwnerId, d.data()));
         if (linkedFarms.length > 0) {
           const linkedEntries: LedgerEntry[] = [];
@@ -2051,11 +2173,11 @@ export async function syncWithCloud(
           const linkedPhotos: FlockPhoto[] = [];
           for (const lf of linkedFarms) {
             const [eSnap, cSnap, nSnap, aSnap, pSnap] = await Promise.all([
-              getDocs(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'entries'), limit(2000))),
-              getDocs(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'comments'), limit(500))),
-              getDocs(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'notifications'), limit(500))),
-              getDocs(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'animals'), limit(2000))),
-              getDocs(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'flockPhotos'), limit(200))),
+              getDocsPreferServer(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'entries'), limit(2000))),
+              getDocsPreferServer(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'comments'), limit(500))),
+              getDocsPreferServer(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'notifications'), limit(500))),
+              getDocsPreferServer(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'animals'), limit(2000))),
+              getDocsPreferServer(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'flockPhotos'), limit(200))),
             ]);
             linkedEntries.push(...eSnap.docs.map((d) => docToEntry(d.id, lf.id, d.data())));
             linkedComments.push(...cSnap.docs.map((d) => docToComment(d.id, lf.id, d.data())));
@@ -2225,19 +2347,19 @@ export async function syncWithCloud(
     const animalsPath = `users/${userId}/farms/${farm.id}/animals`;
 
     const [entriesSnap, commentsSnap, notifSnap, animalsSnap, photosSnap] = await Promise.all([
-      getDocs(query(collection(db, 'users', userId, 'farms', farm.id, 'entries'), limit(2000))).catch(
-        (err) => handleFirestoreError(err, OperationType.LIST, entriesPath),
-      ),
-      getDocs(query(collection(db, 'users', userId, 'farms', farm.id, 'comments'), limit(500))).catch(
-        (err) => handleFirestoreError(err, OperationType.LIST, commentsPath),
-      ),
-      getDocs(
+      getDocsPreferServer(
+        query(collection(db, 'users', userId, 'farms', farm.id, 'entries'), limit(2000)),
+      ).catch((err) => handleFirestoreError(err, OperationType.LIST, entriesPath)),
+      getDocsPreferServer(
+        query(collection(db, 'users', userId, 'farms', farm.id, 'comments'), limit(500)),
+      ).catch((err) => handleFirestoreError(err, OperationType.LIST, commentsPath)),
+      getDocsPreferServer(
         query(collection(db, 'users', userId, 'farms', farm.id, 'notifications'), limit(500)),
       ).catch((err) => handleFirestoreError(err, OperationType.LIST, notifPath)),
-      getDocs(query(collection(db, 'users', userId, 'farms', farm.id, 'animals'), limit(2000))).catch(
-        (err) => handleFirestoreError(err, OperationType.LIST, animalsPath),
-      ),
-      getDocs(
+      getDocsPreferServer(
+        query(collection(db, 'users', userId, 'farms', farm.id, 'animals'), limit(2000)),
+      ).catch((err) => handleFirestoreError(err, OperationType.LIST, animalsPath)),
+      getDocsPreferServer(
         query(collection(db, 'users', userId, 'farms', farm.id, 'flockPhotos'), limit(100)),
       ).catch((err) => {
         console.warn('Could not sync flockPhotos:', err);

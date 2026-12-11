@@ -56,6 +56,7 @@ import {
   loadSheepCounts,
   LocalStoreData,
   PRIMARY_ADMIN_EMAIL,
+  purgeStaleFarmDocsRemote,
   resetFarmUserPinRemote,
   saveAnimalRemote,
   saveCommentRemote,
@@ -164,6 +165,7 @@ interface FlockContextValue {
   authError: string | null;
   cloudSyncError: string | null;
   androidSha1Hint: string | null;
+  unauthorizedDomainHint: string | null;
   prefs: UserPreferences;
   s: AppStrings;
   isRtl: boolean;
@@ -315,6 +317,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [authError, setAuthError] = useState<string | null>(null);
   const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
   const [androidSha1Hint, setAndroidSha1Hint] = useState<string | null>(null);
+  const [unauthorizedDomainHint, setUnauthorizedDomainHint] = useState<string | null>(null);
   const [unlockedRole, setUnlockedRole] = useState<AppRole | null>(null);
   const [authenticatedAsAdmin, setAuthenticatedAsAdmin] = useState(false);
   const [mustChangeUserPin, setMustChangeUserPin] = useState(false);
@@ -678,24 +681,33 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Check web redirect sign-in result on startup (for mobile browsers where popups are blocked)
   useEffect(() => {
+    if (isNativeAndroidApp()) return;
     let active = true;
     getRedirectResult(auth)
       .then((res) => {
         if (!active || !res?.user) return;
         setOfflineSessionActive(false);
         setAuthError(null);
+        setUnauthorizedDomainHint(null);
         updatePrefs((p) => ({ ...p, offlineContinueEnabled: false }));
       })
       .catch((err) => {
         if (!active) return;
-        const msg = extractReadableError(err);
+        const code = (err as { code?: string })?.code ?? '';
+        const raw = extractReadableError(err);
         console.warn('Google redirect sign-in result warning:', err);
-        setAuthError(msg);
+        if (code === 'auth/unauthorized-domain' || raw.includes('auth/unauthorized-domain')) {
+          const host = typeof window !== 'undefined' ? window.location.hostname.trim() : '';
+          if (host) setUnauthorizedDomainHint(host);
+          setAuthError(s.googleAuthUnauthorizedDomainMsg);
+          return;
+        }
+        setAuthError(raw);
       });
     return () => {
       active = false;
     };
-  }, [extractReadableError, updatePrefs]);
+  }, [extractReadableError, s.googleAuthUnauthorizedDomainMsg, updatePrefs]);
 
   // Auth listener & initial bidirectional sync
   useEffect(() => {
@@ -706,6 +718,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setOfflineSessionActive(false);
           setAuthError(null);
           setAndroidSha1Hint(null);
+          setUnauthorizedDomainHint(null);
         }
         await runCloudSyncForUser(user);
       } else {
@@ -1503,6 +1516,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsSigningIn(true);
     setAuthError(null);
     setAndroidSha1Hint(null);
+    setUnauthorizedDomainHint(null);
     try {
       if (isNativeAndroidApp()) {
         const nativeRes = await nativeGoogleSignIn(firebaseConfigInfo.oAuthClientId);
@@ -1556,12 +1570,20 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
 
+      const isUnauthorizedDomain =
+        code === 'auth/unauthorized-domain' || raw.includes('auth/unauthorized-domain');
+      if (isUnauthorizedDomain) {
+        const host = typeof window !== 'undefined' ? window.location.hostname.trim() : '';
+        if (host) setUnauthorizedDomainHint(host);
+        setAuthError(s.googleAuthUnauthorizedDomainMsg);
+        showToast(s.googleAuthUnauthorizedDomainMsg);
+        return;
+      }
+
       const msg =
         raw.includes('NETWORK_ERROR') || code === 'auth/network-request-failed'
           ? s.googleAuthNetworkErrorMsg
-          : code === 'auth/unauthorized-domain'
-            ? s.googleAuthUnauthorizedDomainMsg
-            : raw || 'Google Sign-In failed';
+          : raw || 'Google Sign-In failed';
       setAuthError(msg);
       showToast(`${s.cloudSyncErrorPrefix} ${msg}`);
     } finally {
@@ -1776,6 +1798,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setSyncedAuthUid(null);
     setCloudSyncError(null);
     setAndroidSha1Hint(null);
+    setUnauthorizedDomainHint(null);
     setAuthenticatedAsAdmin(false);
     setUnlockedRole(null);
     setMustChangeUserPin(false);
@@ -3709,12 +3732,15 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (restoredFarms.length === 0 && restoredEntries.length === 0 && restoredAnimals.length === 0) {
           throw new Error('Empty backup payload');
         }
+        const parsedRawRoot = JSON.parse(rawJson) as Record<string, unknown>;
+        const hasAnimalsField = Array.isArray(parsedRawRoot?.animals);
 
         const targetOwnerId =
           activeFarmOwnerId !== 'local_admin'
             ? activeFarmOwnerId
             : (firebaseUser?.uid ?? 'local_admin');
         const restoredFarmIds = new Set(restoredFarms.map((f) => f.id));
+        const restoreNowMillis = Date.now();
 
         const farmMap = new Map(store.farms.map((f) => [f.id, f]));
         for (const rf of restoredFarms) {
@@ -3730,6 +3756,10 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                   : (existing?.caretakerEmails ?? []),
               googleSheetWebhookUrl:
                 rf.googleSheetWebhookUrl ?? existing?.googleSheetWebhookUrl ?? '',
+              updatedAtMillis:
+                mode === 'replace'
+                  ? Math.max(rf.updatedAtMillis, restoreNowMillis)
+                  : rf.updatedAtMillis,
             });
           }
         }
@@ -3775,7 +3805,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const existingAnimals = store.animals ?? [];
         let nextAnimals: AnimalRecord[] = existingAnimals;
         let staleAnimalRefs: { id: string; farmId: string }[] = [];
-        if (restoredAnimals.length > 0) {
+        const shouldReplaceAnimals = restoredAnimals.length > 0 || (mode === 'replace' && hasAnimalsField);
+        if (shouldReplaceAnimals) {
           if (mode === 'replace') {
             const restoredAnimalIdSet = new Set(restoredAnimals.map((a) => a.id));
             staleAnimalRefs = existingAnimals
@@ -3826,7 +3857,30 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           auth.currentUser?.emailVerified &&
           targetOwnerId !== 'local_admin'
         ) {
+          const allPurgedEntryIds = new Set<string>(staleEntryRefs.map((sItem) => sItem.id));
+          if (mode === 'replace') {
+            for (const farmIdToPurge of restoredFarmIds) {
+              const keepEntryIds = new Set(
+                restoredEntries.filter((e) => e.farmId === farmIdToPurge).map((e) => e.id),
+              );
+              const keepAnimalIds = shouldReplaceAnimals
+                ? new Set(
+                    restoredAnimals.filter((a) => a.farmId === farmIdToPurge).map((a) => a.id),
+                  )
+                : undefined;
+              const serverPurgedIds = await purgeStaleFarmDocsRemote(
+                targetOwnerId,
+                farmIdToPurge,
+                keepEntryIds,
+                keepAnimalIds,
+              );
+              for (const purgedId of serverPurgedIds) {
+                allPurgedEntryIds.add(purgedId);
+              }
+            }
+          }
           for (const stale of staleEntryRefs) {
+            if (mode === 'replace') continue;
             try {
               await deleteEntryRemote(targetOwnerId, stale.farmId, stale.id);
             } catch (err) {
@@ -3834,17 +3888,15 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             }
           }
           for (const stale of staleAnimalRefs) {
+            if (mode === 'replace') continue;
             try {
               await deleteAnimalRemote(targetOwnerId, stale.farmId, stale.id);
             } catch (err) {
               console.warn('Cloud clean replace animal delete warning:', err);
             }
           }
-          if (staleEntryRefs.length > 0) {
-            await clearAdminNotificationsForEntries(
-              staleEntryRefs.map((sItem) => sItem.id),
-              ['ADMIN', 'USER'],
-            );
+          if (allPurgedEntryIds.size > 0) {
+            await clearAdminNotificationsForEntries(Array.from(allPurgedEntryIds), ['ADMIN', 'USER']);
           }
           for (const f of restoredFarms) {
             const farmObj = farmMap.get(f.id) ?? f;
@@ -4572,6 +4624,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     authError,
     cloudSyncError,
     androidSha1Hint,
+    unauthorizedDomainHint,
     prefs,
     s,
     isRtl,

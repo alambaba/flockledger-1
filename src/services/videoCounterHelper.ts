@@ -1,4 +1,5 @@
 import { AppLanguage } from '../types/farm';
+import { isNativeAndroidApp } from './nativeGoogleAuth';
 
 export type VideoCountSessionType = 'MORNING_OUT' | 'RETURN_IN';
 
@@ -15,12 +16,12 @@ export interface VideoFlockCountResult {
 
 export const MAX_VIDEO_UPLOAD_BYTES = 24 * 1024 * 1024;
 
+const NATIVE_API_BASE_URL =
+  'https://ais-pre-sb3v4dnotazgiscyqcrjj7-896564836987.asia-southeast1.run.app';
+
 function resolveApiUrl(pathname: string): string {
-  const configuredBase = (
-    import.meta.env.VITE_API_BASE_URL as string | undefined
-  )?.trim().replace(/\/+$/, '');
-  if (configuredBase) {
-    return `${configuredBase}${pathname}`;
+  if (isNativeAndroidApp()) {
+    return `${NATIVE_API_BASE_URL}${pathname}`;
   }
   return pathname;
 }
@@ -68,7 +69,7 @@ export async function countFlockVideoRemote(params: {
   try {
     parsed = JSON.parse(text) as Record<string, unknown>;
   } catch {
-    // non-JSON response (e.g. standalone APK without VITE_API_BASE_URL or 502 HTML)
+    // non-JSON response (e.g. 502 HTML or unreachable backend)
   }
 
   if (!response.ok) {
