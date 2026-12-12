@@ -50,6 +50,7 @@ jobs:
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Prepare signing key
+        id: signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
@@ -58,6 +59,7 @@ jobs:
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
           else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set. A temporary keystore was generated with a new SHA-1; add the SHA-1 below to Firebase Console (com.flockledger.app) or configure ANDROID_KEYSTORE_BASE64."
             keytool -genkeypair \
               -keystore ~/.android/debug.keystore \
               -storepass android \
@@ -69,6 +71,8 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
           keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
+          SHA1=$(keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | awk '/SHA1:/ {print $2; exit}')
+          echo "sha1=${SHA1}" >> "$GITHUB_OUTPUT"
 
       - name: Build APK
         working-directory: android
@@ -96,6 +100,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ steps.version.outputs.name }}"
+          NOTES="Download flockledger-1-v${{ steps.version.outputs.name }}.apk on your Android phone and open it to install or update. Package: com.flockledger.app | SHA-1: ${{ steps.signing.outputs.sha1 }}"
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-output/*.apk --clobber
@@ -103,5 +108,5 @@ jobs:
             gh release create "$TAG" release-output/*.apk \
               --target "${GITHUB_SHA}" \
               --title "flockledger-1 ${TAG}" \
-              --notes "Download flockledger-1-v${{ steps.version.outputs.name }}.apk on your Android phone and open it to install or update."
+              --notes "$NOTES"
           fi

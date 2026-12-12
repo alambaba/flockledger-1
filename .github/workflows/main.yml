@@ -1,15 +1,6 @@
-name: Build flockledger-1 APK
+name: Build flockledger-1 APK (Manual)
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "app/**"
-      - "gradle/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - ".github/workflows/main.yml"
   workflow_dispatch:
 
 permissions:
@@ -26,96 +17,77 @@ jobs:
 
       - name: Check Firebase Configuration
         run: |
-          test -f app/google-services.json || {
-            echo "ERROR: Missing app/google-services.json"
+          test -f android/app/google-services.json || {
+            echo "ERROR: Missing android/app/google-services.json"
             exit 1
           }
-      - name: Get SHA Fingerprints
-        run: ./gradlew signingReport
-      - name: Setup Java 17
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-      - name: Build APK
-        working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+          java-version: '21'
 
-      - name: Verify APK
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Copy web app into Android project
+        run: npx cap sync android
+
+      - name: Compute Versioned APK Name
+        id: version
         run: |
-          ls -lah android/app/build/outputs/apk/debug/
-          test -f android/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: flockledger-1-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            platforms;android-36
-            build-tools;36.0.0
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.3.1"
+          BASE_NAME=$(node -p "require('./package.json').version")
+          NEW_CODE="${GITHUB_RUN_NUMBER}"
+          NEW_NAME="${BASE_NAME}.${GITHUB_RUN_NUMBER}"
+          sed -i -E "s/versionCode [0-9]+/versionCode ${NEW_CODE}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"${NEW_NAME}\"/" android/app/build.gradle
+          echo "version_name=${NEW_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=v${NEW_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Restore Consistent Signing Key
+        id: signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
+          mkdir -p ~/.android
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > debug.keystore
-          elif [ -f debug.keystore.base64 ]; then
-            base64 --decode debug.keystore.base64 > debug.keystore
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
           else
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set. Generating a temporary debug.keystore; register the printed SHA-1 in Firebase Console under com.flockledger.app."
+            keytool -genkeypair \
+              -keystore ~/.android/debug.keystore \
               -storepass android \
-              -alias androiddebugkey \
               -keypass android \
+              -alias androiddebugkey \
               -keyalg RSA \
               -keysize 2048 \
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
-          test -s debug.keystore
+          SHA1=$(keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | awk '/SHA1:/ {print $2; exit}')
+          echo "sha1=${SHA1}" >> "$GITHUB_OUTPUT"
+          echo "APK Package: com.flockledger.app | SHA-1: ${SHA1}"
 
-      - name: Compute Versioned APK Name
-        id: version
-        run: |
-          BASE_CODE=$(grep -E '^\s*versionCode\s*=' app/build.gradle.kts | sed -E 's/[^0-9]//g' | head -n1)
-          BASE_NAME=$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/' | head -n1)
-          BASE_CODE=${BASE_CODE:-2}
-          BASE_NAME=${BASE_NAME:-1.1}
-          NEW_CODE=$((BASE_CODE + GITHUB_RUN_NUMBER))
-          NEW_NAME="${BASE_NAME}.${GITHUB_RUN_NUMBER}"
-          sed -i -E "s/^([[:space:]]*versionCode[[:space:]]*=).*/\1 ${NEW_CODE}/" app/build.gradle.kts
-          sed -i -E "s/^([[:space:]]*versionName[[:space:]]*=).*/\1 \"${NEW_NAME}\"/" app/build.gradle.kts
-          echo "version_code=${NEW_CODE}" >> "$GITHUB_OUTPUT"
-          echo "version_name=${NEW_NAME}" >> "$GITHUB_OUTPUT"
-          echo "tag_name=v${NEW_NAME}" >> "$GITHUB_OUTPUT"
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: flockledger-1-APK
-          path: |
-            **/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
       - name: Build APK
-        run: gradle --no-daemon assembleDebug --stacktrace
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
 
       - name: Package & Verify APK
         run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK"
-          SDK_BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
-          "$SDK_BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           mkdir -p release-output
           cp "$APK" "release-output/flockledger-1-v${{ steps.version.outputs.version_name }}.apk"
 
@@ -133,10 +105,12 @@ jobs:
         run: |
           TAG="${{ steps.version.outputs.tag_name }}"
           APK_FILE="release-output/flockledger-1-v${{ steps.version.outputs.version_name }}.apk"
+          NOTES="Download flockledger-1-v${{ steps.version.outputs.version_name }}.apk directly on your Android phone. Package: com.flockledger.app | SHA-1: ${{ steps.signing.outputs.sha1 }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_FILE" --clobber
           else
             gh release create "$TAG" "$APK_FILE" \
+              --target "${GITHUB_SHA}" \
               --title "flockledger-1 $TAG" \
-              --notes "Download flockledger-1-v${{ steps.version.outputs.version_name }}.apk directly on your Android phone to install or update safely without losing data."
+              --notes "$NOTES"
           fi

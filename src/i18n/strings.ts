@@ -482,6 +482,7 @@ export interface AppStrings {
   weakPasswordMsg: string;
   googleSignInAndroidSha1Hint: string;
   androidSha1CopyLabel: string;
+  androidAppSignatureLabel: string;
   googlePopupBlockedMsg: string;
   googleAuthNetworkErrorMsg: string;
   googleAuthUnauthorizedDomainMsg: string;
@@ -1111,6 +1112,7 @@ export const sindhiStrings: AppStrings = {
   googleSignInAndroidSha1Hint:
     'ھن Android APK لاءِ Firebase Console (Project settings > Android app: com.flockledger.app) ۾ هي SHA-1 شامل ناهي، يا هيٺ "اي ميل ۽ پاسورڊ" ذريعي فوري لاگن ڪريو:',
   androidSha1CopyLabel: 'SHA-1 ڪاپي ڪريو',
+  androidAppSignatureLabel: 'Android ايپ ID ۽ SHA-1 سرٽيفڪيٽ',
   googlePopupBlockedMsg:
     'برائوزر پاپ اپ بند ڪيو — ٻيهر لاگن لاءِ ري ڊائريڪٽ ٿي رهيو آهي...',
   googleAuthNetworkErrorMsg:
@@ -1748,6 +1750,7 @@ export const englishStrings: AppStrings = {
   googleSignInAndroidSha1Hint:
     'Add this APK SHA-1 fingerprint to Firebase Console (Project Settings > Android app: com.flockledger.app), OR sign in immediately using Email & Password below:',
   androidSha1CopyLabel: 'Copy SHA-1',
+  androidAppSignatureLabel: 'Android App ID & SHA-1 Certificate',
   googlePopupBlockedMsg: 'Popup was blocked — redirecting to Google Sign-In...',
   googleAuthNetworkErrorMsg: 'Network error reaching Firebase. Check your connection and try again.',
   googleAuthUnauthorizedDomainMsg:

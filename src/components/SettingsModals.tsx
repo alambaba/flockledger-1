@@ -24,6 +24,10 @@ import {
   isValidAppsScriptWebAppUrl,
   triggerDownload,
 } from '../services/backup';
+import {
+  AppSignatureInfo,
+  getNativeAppSignatures,
+} from '../services/nativeGoogleAuth';
 
 const ModalShell: React.FC<{
   title: string;
@@ -1203,10 +1207,21 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
     ok: boolean;
     message: string;
   } | null>(null);
+  const [nativeSig, setNativeSig] = useState<AppSignatureInfo | null>(null);
 
   useEffect(() => {
     setQuickUserEmail(activeFarm.caretakerEmails?.[0] ?? '');
   }, [activeFarm.caretakerEmails]);
+
+  useEffect(() => {
+    let mounted = true;
+    void getNativeAppSignatures().then((sig) => {
+      if (mounted && sig) setNativeSig(sig);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleCheckConnection = async () => {
     setTestingConnection(true);
@@ -1425,6 +1440,36 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
               : s.offlineCloudBadge}
           </p>
         </div>
+        {nativeSig && (
+          <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-[var(--muted)]">{s.androidAppSignatureLabel}</p>
+              {nativeSig.sha1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard
+                      .writeText(nativeSig.sha1)
+                      .then(() => showToast(s.pathCopiedMsg))
+                      .catch(() => showToast(nativeSig.sha1));
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--emerald)] cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{s.androidSha1CopyLabel}</span>
+                </button>
+              )}
+            </div>
+            <p className="font-mono text-[11px] break-all text-[var(--ink)]">
+              {nativeSig.packageName}
+            </p>
+            {nativeSig.sha1 && (
+              <p className="font-mono text-[10px] break-all select-all text-[var(--muted)]">
+                SHA-1: {nativeSig.sha1}
+              </p>
+            )}
+          </div>
+        )}
         <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
           <p className="font-semibold text-[var(--muted)]">{s.storageAppFilesDirLabel}</p>
           <p className="font-mono text-[11px] break-all">

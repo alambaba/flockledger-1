@@ -44366,6 +44366,7 @@ const sindhiStrings = {
   weakPasswordMsg: "پاسورڊ گھٽ ۾ گھٽ 6 اکرن يا انگن جو ھجڻ گھرجي.",
   googleSignInAndroidSha1Hint: 'ھن Android APK لاءِ Firebase Console (Project settings > Android app: com.flockledger.app) ۾ هي SHA-1 شامل ناهي، يا هيٺ "اي ميل ۽ پاسورڊ" ذريعي فوري لاگن ڪريو:',
   androidSha1CopyLabel: "SHA-1 ڪاپي ڪريو",
+  androidAppSignatureLabel: "Android ايپ ID ۽ SHA-1 سرٽيفڪيٽ",
   googlePopupBlockedMsg: "برائوزر پاپ اپ بند ڪيو — ٻيهر لاگن لاءِ ري ڊائريڪٽ ٿي رهيو آهي...",
   googleAuthNetworkErrorMsg: "انٽرنيٽ يا Firebase سرور سان رابطو نه ٿي سگھيو. مھرباني ڪري نيٽ چيڪ ڪري ٻيهر ڪوشش ڪريو.",
   googleAuthUnauthorizedDomainMsg: 'ھي ويب ڊومين Firebase Authentication ۾ شامل ناھي. هيٺ ڏنل ڊومين Firebase Console > Authentication > Settings > Authorized domains ۾ شامل ڪريو، يا هيٺ "اي ميل ۽ پاسورڊ" سان لاگن ڪريو، يا اصل Android APK انسٽال ڪريو.',
@@ -44965,6 +44966,7 @@ const englishStrings = {
   weakPasswordMsg: "Password must be at least 6 characters long.",
   googleSignInAndroidSha1Hint: "Add this APK SHA-1 fingerprint to Firebase Console (Project Settings > Android app: com.flockledger.app), OR sign in immediately using Email & Password below:",
   androidSha1CopyLabel: "Copy SHA-1",
+  androidAppSignatureLabel: "Android App ID & SHA-1 Certificate",
   googlePopupBlockedMsg: "Popup was blocked — redirecting to Google Sign-In...",
   googleAuthNetworkErrorMsg: "Network error reaching Firebase. Check your connection and try again.",
   googleAuthUnauthorizedDomainMsg: "This web domain is not added in Firebase Authentication. Add the domain below in Firebase Console > Authentication > Settings > Authorized domains, or sign in below with Email & Password, or install the Android APK.",
@@ -53516,18 +53518,29 @@ const GoogleSignInScreen = () => {
   const [showPinForm, setShowPinForm] = reactExports.useState(false);
   const [pin, setPin] = reactExports.useState("");
   const [pinError, setPinError] = reactExports.useState(null);
+  const [nativeSig, setNativeSig] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    let mounted = true;
+    void getNativeAppSignatures().then((sig) => {
+      if (mounted && sig) setNativeSig(sig);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
   reactExports.useEffect(() => {
     if (androidSha1Hint || unauthorizedDomainHint) {
       setShowEmailForm(true);
     }
   }, [androidSha1Hint, unauthorizedDomainHint]);
-  const handleCopySha1 = async () => {
-    if (!androidSha1Hint) return;
+  const resolvedSha1 = androidSha1Hint || (nativeSig == null ? void 0 : nativeSig.sha1) || "";
+  const handleCopySha1 = async (value = resolvedSha1) => {
+    if (!value) return;
     try {
-      await navigator.clipboard.writeText(androidSha1Hint);
+      await navigator.clipboard.writeText(value);
       showToast(s.pathCopiedMsg);
     } catch {
-      showToast(androidSha1Hint);
+      showToast(value);
     }
   };
   const handleCopyDomain = async () => {
@@ -53603,13 +53616,14 @@ const GoogleSignInScreen = () => {
     ] }),
     authError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300 space-y-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "leading-relaxed break-words", children: authError }),
-      androidSha1Hint && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono break-all select-all", children: androidSha1Hint }),
+      resolvedSha1 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5", children: [
+        (nativeSig == null ? void 0 : nativeSig.packageName) && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono break-all font-semibold", children: nativeSig.packageName }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono break-all select-all", children: resolvedSha1 }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "button",
           {
             type: "button",
-            onClick: () => void handleCopySha1(),
+            onClick: () => void handleCopySha1(resolvedSha1),
             className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--outline)] text-[var(--ink)] font-semibold cursor-pointer hover:bg-[var(--card-hi)]",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3 h-3" }),
@@ -53850,7 +53864,26 @@ const GoogleSignInScreen = () => {
         }
       )
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-center text-[var(--muted)] leading-relaxed", children: s.offlineModeSubtitle })
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-center text-[var(--muted)] leading-relaxed", children: s.offlineModeSubtitle }),
+    nativeSig && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-[var(--outline)] bg-[var(--surface)] px-3 py-2 text-[10px] text-[var(--muted)] space-y-1", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: s.androidAppSignatureLabel }),
+        nativeSig.sha1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => void handleCopySha1(nativeSig.sha1),
+            className: "inline-flex items-center gap-1 text-[var(--emerald)] font-semibold cursor-pointer",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3 h-3" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.androidSha1CopyLabel })
+            ]
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono break-all text-[var(--ink)]", children: nativeSig.packageName }),
+      nativeSig.sha1 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono break-all select-all", children: nativeSig.sha1 })
+    ] })
   ] }) });
 };
 const PinSetupScreen = () => {
@@ -56056,10 +56089,20 @@ const StorageInfoDialog = ({ onClose }) => {
   const [linkingUser, setLinkingUser] = reactExports.useState(false);
   const [quickUserEmail, setQuickUserEmail] = reactExports.useState(((_a = activeFarm.caretakerEmails) == null ? void 0 : _a[0]) ?? "");
   const [connCheckResult, setConnCheckResult] = reactExports.useState(null);
+  const [nativeSig, setNativeSig] = reactExports.useState(null);
   reactExports.useEffect(() => {
     var _a2;
     setQuickUserEmail(((_a2 = activeFarm.caretakerEmails) == null ? void 0 : _a2[0]) ?? "");
   }, [activeFarm.caretakerEmails]);
+  reactExports.useEffect(() => {
+    let mounted = true;
+    void getNativeAppSignatures().then((sig) => {
+      if (mounted && sig) setNativeSig(sig);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
   const handleCheckConnection = async () => {
     setTestingConnection(true);
     try {
@@ -56258,6 +56301,30 @@ const StorageInfoDialog = ({ onClose }) => {
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-[var(--muted)]", children: s.storageDatabasePathLabel }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-[11px] break-all", children: firebaseUser ? `${firebaseConfigInfo.projectId} / ${firebaseConfigInfo.firestoreDatabaseId}` : s.offlineCloudBadge })
+    ] }),
+    nativeSig && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1.5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-[var(--muted)]", children: s.androidAppSignatureLabel }),
+        nativeSig.sha1 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              navigator.clipboard.writeText(nativeSig.sha1).then(() => showToast(s.pathCopiedMsg)).catch(() => showToast(nativeSig.sha1));
+            },
+            className: "inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--emerald)] cursor-pointer",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "w-3 h-3" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s.androidSha1CopyLabel })
+            ]
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-[11px] break-all text-[var(--ink)]", children: nativeSig.packageName }),
+      nativeSig.sha1 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-mono text-[10px] break-all select-all text-[var(--muted)]", children: [
+        "SHA-1: ",
+        nativeSig.sha1
+      ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-[var(--muted)]", children: s.storageAppFilesDirLabel }),

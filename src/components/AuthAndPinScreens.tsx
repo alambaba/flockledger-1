@@ -15,6 +15,10 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
+import {
+  AppSignatureInfo,
+  getNativeAppSignatures,
+} from '../services/nativeGoogleAuth';
 
 export const GoogleSignInScreen: React.FC = () => {
   const {
@@ -48,6 +52,17 @@ export const GoogleSignInScreen: React.FC = () => {
   const [showPinForm, setShowPinForm] = useState(false);
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
+  const [nativeSig, setNativeSig] = useState<AppSignatureInfo | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    void getNativeAppSignatures().then((sig) => {
+      if (mounted && sig) setNativeSig(sig);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (androidSha1Hint || unauthorizedDomainHint) {
@@ -55,13 +70,15 @@ export const GoogleSignInScreen: React.FC = () => {
     }
   }, [androidSha1Hint, unauthorizedDomainHint]);
 
-  const handleCopySha1 = async () => {
-    if (!androidSha1Hint) return;
+  const resolvedSha1 = androidSha1Hint || nativeSig?.sha1 || '';
+
+  const handleCopySha1 = async (value = resolvedSha1) => {
+    if (!value) return;
     try {
-      await navigator.clipboard.writeText(androidSha1Hint);
+      await navigator.clipboard.writeText(value);
       showToast(s.pathCopiedMsg);
     } catch {
-      showToast(androidSha1Hint);
+      showToast(value);
     }
   };
 
@@ -141,12 +158,17 @@ export const GoogleSignInScreen: React.FC = () => {
         {authError && (
           <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300 space-y-2">
             <p className="leading-relaxed break-words">{authError}</p>
-            {androidSha1Hint && (
+            {resolvedSha1 && (
               <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5">
-                <p className="font-mono break-all select-all">{androidSha1Hint}</p>
+                {nativeSig?.packageName && (
+                  <p className="font-mono break-all font-semibold">
+                    {nativeSig.packageName}
+                  </p>
+                )}
+                <p className="font-mono break-all select-all">{resolvedSha1}</p>
                 <button
                   type="button"
-                  onClick={() => void handleCopySha1()}
+                  onClick={() => void handleCopySha1(resolvedSha1)}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--outline)] text-[var(--ink)] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
                 >
                   <Copy className="w-3 h-3" />
@@ -380,6 +402,28 @@ export const GoogleSignInScreen: React.FC = () => {
         <p className="text-xs text-center text-[var(--muted)] leading-relaxed">
           {s.offlineModeSubtitle}
         </p>
+
+        {nativeSig && (
+          <div className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] px-3 py-2 text-[10px] text-[var(--muted)] space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold">{s.androidAppSignatureLabel}</span>
+              {nativeSig.sha1 && (
+                <button
+                  type="button"
+                  onClick={() => void handleCopySha1(nativeSig.sha1)}
+                  className="inline-flex items-center gap-1 text-[var(--emerald)] font-semibold cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{s.androidSha1CopyLabel}</span>
+                </button>
+              )}
+            </div>
+            <p className="font-mono break-all text-[var(--ink)]">{nativeSig.packageName}</p>
+            {nativeSig.sha1 && (
+              <p className="font-mono break-all select-all">{nativeSig.sha1}</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
