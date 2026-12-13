@@ -108,8 +108,17 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
       ? [primaryClean, ...extraEmails]
       : extraEmails;
     const emails = Array.from(new Set(combined)).slice(0, 10);
-    await updateFarm(activeFarm.id, farmName, parseInt(initialFlock || '0', 10) || 0, emails);
-    onClose();
+    const saved = await updateFarm(
+      activeFarm.id,
+      farmName,
+      parseInt(initialFlock || '0', 10) || 0,
+      emails,
+    );
+    const isEditingEmails =
+      emails.length > 0 || (activeFarm.caretakerEmails?.length ?? 0) > 0;
+    if (saved || !isEditingEmails) {
+      onClose();
+    }
   };
 
   const handleCreateFarm = async (e: React.FormEvent) => {
@@ -1247,11 +1256,15 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
     setLinkingUser(true);
     try {
       const remaining = (activeFarm.caretakerEmails ?? []).slice(1).filter((x) => x !== clean);
-      await updateFarm(activeFarm.id, activeFarm.name, activeFarm.initialFlockCount, [
-        clean,
-        ...remaining,
-      ]);
-      await syncNow();
+      const saved = await updateFarm(
+        activeFarm.id,
+        activeFarm.name,
+        activeFarm.initialFlockCount,
+        [clean, ...remaining],
+      );
+      if (saved) {
+        await syncNow();
+      }
     } finally {
       setLinkingUser(false);
     }

@@ -346,6 +346,13 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() && isValidId(accessId) && (existing().ownerId == request.auth.uid || isBootstrappedAdmin());
     }
 
+    match /{path=**}/farms/{farmId} {
+      allow list: if isSignedIn() && (
+        isBootstrappedAdmin()
+        || (isVerifiedUser() && ('caretakerEmails' in existing()) && (authEmail() in existing().caretakerEmails))
+      );
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId) || isBootstrappedAdmin();
       allow list: if false;

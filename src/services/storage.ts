@@ -1,5 +1,6 @@
 import {
   collection,
+  collectionGroup,
   deleteDoc,
   doc,
   DocumentData,
@@ -679,6 +680,29 @@ export async function fetchPrimaryAdminFarmLinks(): Promise<FarmAccessLink[]> {
       };
     });
   } catch {
+    return [];
+  }
+}
+
+async function fetchCollectionGroupInvitedFarms(
+  cleanEmail: string,
+): Promise<Array<{ ownerId: string; farm: Farm }>> {
+  const caller = getVerifiedCaller();
+  if (!caller || !cleanEmail) return [];
+  try {
+    const snap = await getDocsPreferServer(
+      query(collectionGroup(db, 'farms'), where('caretakerEmails', 'array-contains', cleanEmail)),
+    );
+    const out: Array<{ ownerId: string; farm: Farm }> = [];
+    for (const d of snap.docs) {
+      const ownerId = d.ref.parent.parent?.id ?? '';
+      if (ownerId) {
+        out.push({ ownerId, farm: docToFarm(d.id, ownerId, d.data()) });
+      }
+    }
+    return out;
+  } catch (err) {
+    console.warn('Collection group farm fallback lookup skipped:', err);
     return [];
   }
 }
@@ -1744,6 +1768,10 @@ export async function syncWithCloud(
       fetchInvitedFarmLinks(cleanEmail),
       isCoAdmin ? fetchPrimaryAdminFarmLinks() : Promise.resolve([] as FarmAccessLink[]),
     ]);
+    const collectionGroupMatches =
+      invitedLinks.length === 0 && (!isCoAdmin || primaryAdminLinks.length === 0)
+        ? await fetchCollectionGroupInvitedFarms(cleanEmail)
+        : [];
     const primaryLinkOwnerSet = new Set(
       [...invitedLinks, ...primaryAdminLinks]
         .filter((l) => l.adminEmail.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL)
@@ -1757,6 +1785,9 @@ export async function syncWithCloud(
           .filter((id) => Boolean(id) && id !== userId),
         ...primaryAdminLinks
           .map((l) => l.ownerId.trim())
+          .filter((id) => Boolean(id) && id !== userId),
+        ...collectionGroupMatches
+          .map((m) => m.ownerId.trim())
           .filter((id) => Boolean(id) && id !== userId),
       ]),
     ).slice(0, 8);
@@ -1780,7 +1811,10 @@ export async function syncWithCloud(
           return { ownerId, invitedFarms, err: null as unknown };
         } catch (err) {
           console.warn('Could not read candidate invited farm:', ownerId, err);
-          return { ownerId, invitedFarms: [] as Farm[], err };
+          const fallbackFarms = collectionGroupMatches
+            .filter((m) => m.ownerId === ownerId)
+            .map((m) => m.farm);
+          return { ownerId, invitedFarms: fallbackFarms, err };
         }
       }),
     );
@@ -1811,6 +1845,9 @@ export async function syncWithCloud(
             ? 1
             : 0;
         if (bPrimary !== aPrimary) return bPrimary - aPrimary;
+        const aPopulated = a.invitedFarms.some((f) => f.initialFlockCount > 0 || f.id !== 'farm_default') ? 1 : 0;
+        const bPopulated = b.invitedFarms.some((f) => f.initialFlockCount > 0 || f.id !== 'farm_default') ? 1 : 0;
+        if (bPopulated !== aPopulated) return bPopulated - aPopulated;
         const aLatest = Math.max(...a.invitedFarms.map((f) => f.updatedAtMillis || 0));
         const bLatest = Math.max(...b.invitedFarms.map((f) => f.updatedAtMillis || 0));
         return bLatest - aLatest;
@@ -1931,8 +1968,31 @@ export async function syncWithCloud(
           }
         }
 
+        // Prioritize the active/populated farm (with entries, animals, or flock count) over an empty farm_default
+        const entryCountsByFarm = new Map<string, number>();
+        for (const me of mergedEntries) {
+          entryCountsByFarm.set(me.farmId, (entryCountsByFarm.get(me.farmId) ?? 0) + 1);
+        }
+        const animalCountsByFarm = new Map<string, number>();
+        for (const ma of invitedAnimalsRaw) {
+          animalCountsByFarm.set(ma.farmId, (animalCountsByFarm.get(ma.farmId) ?? 0) + 1);
+        }
+        const prioritizedInvitedFarms = [...invitedFarms].sort((a, b) => {
+          const aDataCount = (entryCountsByFarm.get(a.id) ?? 0) + (animalCountsByFarm.get(a.id) ?? 0);
+          const bDataCount = (entryCountsByFarm.get(b.id) ?? 0) + (animalCountsByFarm.get(b.id) ?? 0);
+          const aHasData = aDataCount > 0 ? 1 : 0;
+          const bHasData = bDataCount > 0 ? 1 : 0;
+          if (bHasData !== aHasData) return bHasData - aHasData;
+          const aHasFlock = a.initialFlockCount > 0 ? 1 : 0;
+          const bHasFlock = b.initialFlockCount > 0 ? 1 : 0;
+          if (bHasFlock !== aHasFlock) return bHasFlock - aHasFlock;
+          if (bDataCount !== aDataCount) return bDataCount - aDataCount;
+          if (b.updatedAtMillis !== a.updatedAtMillis) return b.updatedAtMillis - a.updatedAtMillis;
+          return a.createdAtMillis - b.createdAtMillis;
+        });
+
         // Push only genuine offline / failed-upload local entries (never resurrect old starter data into an active farm)
-        const targetFarm = invitedFarms[0];
+        const targetFarm = prioritizedInvitedFarms[0];
         const remoteFarmHasNoEntries = mergedEntries.length === 0;
         const remoteEntryMap = new Map(mergedEntries.map((e) => [e.id, e]));
         const remoteEntryIds = new Set(remoteEntryMap.keys());
@@ -2157,7 +2217,7 @@ export async function syncWithCloud(
         const sortedPhotos = mergedPhotos.sort((a, b) => b.createdAtMillis - a.createdAtMillis);
         saveFlockPhotos(sortedPhotos);
         const merged: LocalStoreData = {
-          farms: invitedFarms.sort((a, b) => a.createdAtMillis - b.createdAtMillis),
+          farms: prioritizedInvitedFarms,
           entries: mergedEntries.sort((a, b) => b.entryDateMillis - a.entryDateMillis),
           comments: mergedComments.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
           notifications: mergedNotifications.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
@@ -2179,6 +2239,28 @@ export async function syncWithCloud(
           flockPhotos: sortedPhotos,
         };
       }
+    }
+
+    // Do NOT create an isolated private farm in Firestore for unlinked non-admin caretakers;
+    // preserve their local offline queue safely until Admin adds their Gmail.
+    if (!isCoAdmin) {
+      const waitingStore: LocalStoreData = {
+        ...localData,
+        farms: (localData.farms.length > 0 ? localData.farms : [createDefaultFarm('local_admin', '')]).map(
+          (f) => ({
+            ...f,
+            ownerId: 'local_admin',
+            adminEmail: '',
+          }),
+        ),
+      };
+      saveLocalStore(waitingStore);
+      return {
+        merged: waitingStore,
+        uploadedCount: 0,
+        downloadedCount: 0,
+        invitedFarmOwnerId: null,
+      };
     }
   }
 
@@ -2211,7 +2293,48 @@ export async function syncWithCloud(
           const linkedNotifications: FarmNotification[] = [];
           const linkedAnimals: AnimalRecord[] = [];
           const linkedPhotos: FlockPhoto[] = [];
+          const pendingEntrySet = new Set(localData.pendingUploadEntryIds ?? []);
+          const pendingAnimalSet = new Set(localData.pendingUploadAnimalIds ?? []);
+          const pendingCommentSet = new Set(localData.pendingUploadCommentIds ?? []);
+          const pendingPhotoSet = new Set(localData.pendingUploadPhotoIds ?? []);
+          const remainingPendingEntryIds: string[] = [];
+          const remainingPendingAnimalIds: string[] = [];
+          const remainingPendingCommentIds: string[] = [];
+          const remainingPendingPhotoIds: string[] = [];
+          const remainingDeletedEntryRefs: DeletedEntryRef[] = [];
+          const remainingDeletedAnimalRefs: DeletedEntryRef[] = [];
+
           for (const lf of linkedFarms) {
+            if ((lf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) && getVerifiedCaller()) {
+              try {
+                await syncFarmAccessLinks(linkedOwnerId, lf);
+              } catch (linkErr) {
+                console.warn('Linked primary admin farmAccess sync warning:', linkErr);
+              }
+            }
+
+            const deletedForFarm = (localData.deletedEntryIds ?? []).filter((d) => d.farmId === lf.id);
+            const deletedIdSet = new Set(deletedForFarm.map((d) => d.id));
+            const deletedAnimalsForFarm = (localData.deletedAnimalIds ?? []).filter((d) => d.farmId === lf.id);
+            const deletedAnimalIdSet = new Set(deletedAnimalsForFarm.map((d) => d.id));
+
+            await Promise.all([
+              ...deletedForFarm.map(async (d) => {
+                try {
+                  await deleteEntryRemote(linkedOwnerId, lf.id, d.id);
+                } catch {
+                  remainingDeletedEntryRefs.push(d);
+                }
+              }),
+              ...deletedAnimalsForFarm.map(async (d) => {
+                try {
+                  await deleteAnimalRemote(linkedOwnerId, lf.id, d.id);
+                } catch {
+                  remainingDeletedAnimalRefs.push(d);
+                }
+              }),
+            ]);
+
             const [eSnap, cSnap, nSnap, aSnap, pSnap] = await Promise.all([
               getDocsPreferServer(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'entries'), limit(2000))),
               getDocsPreferServer(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'comments'), limit(500))),
@@ -2219,26 +2342,113 @@ export async function syncWithCloud(
               getDocsPreferServer(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'animals'), limit(2000))),
               getDocsPreferServer(query(collection(db, 'users', linkedOwnerId, 'farms', lf.id, 'flockPhotos'), limit(200))),
             ]);
-            linkedEntries.push(...eSnap.docs.map((d) => docToEntry(d.id, lf.id, d.data())));
-            linkedComments.push(...cSnap.docs.map((d) => docToComment(d.id, lf.id, d.data())));
+
+            const remoteFarmEntries = eSnap.docs
+              .map((d) => docToEntry(d.id, lf.id, d.data()))
+              .filter((e) => !deletedIdSet.has(e.id));
+            const remoteEntryMap = new Map(remoteFarmEntries.map((e) => [e.id, e]));
+            for (const le of localData.entries.filter((e) => e.farmId === lf.id && !deletedIdSet.has(e.id))) {
+              const re = remoteEntryMap.get(le.id);
+              if (pendingEntrySet.has(le.id) && (!re || le.updatedAtMillis > re.updatedAtMillis)) {
+                const syncedEntry = { ...le, allowedEmails: lf.caretakerEmails };
+                try {
+                  await saveEntryRemote(linkedOwnerId, syncedEntry, { isNew: !re });
+                  remoteEntryMap.set(le.id, syncedEntry);
+                  uploadedCount++;
+                } catch {
+                  remainingPendingEntryIds.push(le.id);
+                  remoteEntryMap.set(le.id, syncedEntry);
+                }
+              }
+            }
+            linkedEntries.push(...remoteEntryMap.values());
+
+            const remoteComments = cSnap.docs.map((d) => docToComment(d.id, lf.id, d.data()));
+            const remoteCommentMap = new Map(remoteComments.map((c) => [c.id, c]));
+            for (const lc of localData.comments.filter((c) => c.farmId === lf.id)) {
+              const rc = remoteCommentMap.get(lc.id);
+              if (pendingCommentSet.has(lc.id) && (!rc || lc.updatedAtMillis > rc.updatedAtMillis)) {
+                const syncedComment = { ...lc, allowedEmails: lf.caretakerEmails };
+                try {
+                  await saveCommentRemote(linkedOwnerId, syncedComment, { isNew: !rc });
+                  remoteCommentMap.set(lc.id, syncedComment);
+                  uploadedCount++;
+                } catch {
+                  remainingPendingCommentIds.push(lc.id);
+                  remoteCommentMap.set(lc.id, syncedComment);
+                }
+              }
+            }
+            linkedComments.push(...remoteCommentMap.values());
+
             linkedNotifications.push(...nSnap.docs.map((d) => docToNotification(d.id, lf.id, d.data())));
-            linkedAnimals.push(...aSnap.docs.map((d) => docToAnimalRecord(d.id, lf.id, d.data())));
-            linkedPhotos.push(...pSnap.docs.map((d) => docToFlockPhoto(d.id, lf.id, d.data())));
+
+            const remoteAnimals = aSnap.docs
+              .map((d) => docToAnimalRecord(d.id, lf.id, d.data()))
+              .filter((a) => !deletedAnimalIdSet.has(a.id));
+            const remoteAnimalMap = new Map(remoteAnimals.map((a) => [a.id, a]));
+            for (const la of (localData.animals ?? []).filter((a) => a.farmId === lf.id && !deletedAnimalIdSet.has(a.id))) {
+              const ra = remoteAnimalMap.get(la.id);
+              if (pendingAnimalSet.has(la.id) && (!ra || la.updatedAtMillis > ra.updatedAtMillis)) {
+                const syncedAnimal = { ...la, allowedEmails: lf.caretakerEmails };
+                try {
+                  await saveAnimalRemote(linkedOwnerId, syncedAnimal, { isNew: !ra });
+                  remoteAnimalMap.set(la.id, syncedAnimal);
+                  uploadedCount++;
+                } catch {
+                  remainingPendingAnimalIds.push(la.id);
+                  remoteAnimalMap.set(la.id, syncedAnimal);
+                }
+              }
+            }
+            linkedAnimals.push(...remoteAnimalMap.values());
+
+            const remotePhotos = pSnap.docs.map((d) => docToFlockPhoto(d.id, lf.id, d.data()));
+            const remotePhotoMap = new Map(remotePhotos.map((p) => [p.id, p]));
+            for (const lp of loadFlockPhotos().filter((p) => p.farmId === lf.id)) {
+              if (!remotePhotoMap.has(lp.id) && pendingPhotoSet.has(lp.id)) {
+                const syncedPhoto = { ...lp, allowedEmails: lf.caretakerEmails };
+                try {
+                  await saveFlockPhotoRemote(linkedOwnerId, syncedPhoto, { isNew: true });
+                  remotePhotoMap.set(lp.id, syncedPhoto);
+                } catch {
+                  remainingPendingPhotoIds.push(lp.id);
+                  remotePhotoMap.set(lp.id, syncedPhoto);
+                }
+              }
+            }
+            linkedPhotos.push(...remotePhotoMap.values());
           }
+
+          const linkedEntriesByFarm = new Map<string, number>();
+          for (const le of linkedEntries) {
+            linkedEntriesByFarm.set(le.farmId, (linkedEntriesByFarm.get(le.farmId) ?? 0) + 1);
+          }
+          const sortedLinkedFarms = [...linkedFarms].sort((a, b) => {
+            const aCount = linkedEntriesByFarm.get(a.id) ?? 0;
+            const bCount = linkedEntriesByFarm.get(b.id) ?? 0;
+            if ((bCount > 0 ? 1 : 0) !== (aCount > 0 ? 1 : 0)) {
+              return (bCount > 0 ? 1 : 0) - (aCount > 0 ? 1 : 0);
+            }
+            if (b.initialFlockCount !== a.initialFlockCount) {
+              return b.initialFlockCount - a.initialFlockCount;
+            }
+            return a.createdAtMillis - b.createdAtMillis;
+          });
           const sortedPhotos = linkedPhotos.sort((a, b) => b.createdAtMillis - a.createdAtMillis);
           saveFlockPhotos(sortedPhotos);
           const merged: LocalStoreData = {
-            farms: linkedFarms.sort((a, b) => a.createdAtMillis - b.createdAtMillis),
+            farms: sortedLinkedFarms,
             entries: linkedEntries.sort((a, b) => b.entryDateMillis - a.entryDateMillis),
             comments: linkedComments.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
             notifications: linkedNotifications.sort((a, b) => b.createdAtMillis - a.createdAtMillis),
             animals: linkedAnimals.sort((a, b) => b.eventDateMillis - a.eventDateMillis),
-            deletedEntryIds: [],
-            deletedAnimalIds: [],
-            pendingUploadEntryIds: [],
-            pendingUploadCommentIds: [],
-            pendingUploadAnimalIds: [],
-            pendingUploadPhotoIds: [],
+            deletedEntryIds: remainingDeletedEntryRefs,
+            deletedAnimalIds: remainingDeletedAnimalRefs,
+            pendingUploadEntryIds: remainingPendingEntryIds,
+            pendingUploadCommentIds: remainingPendingCommentIds,
+            pendingUploadAnimalIds: remainingPendingAnimalIds,
+            pendingUploadPhotoIds: remainingPendingPhotoIds,
           };
           downloadedCount =
             linkedEntries.length +

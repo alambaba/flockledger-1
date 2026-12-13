@@ -618,8 +618,10 @@ export const PinUnlockScreen: React.FC = () => {
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] flex items-center justify-center">
             <Lock className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-bold">{s.enterPinLoginAction}</h1>
-          {needsUserPinCreation && (
+          <h1 className="text-2xl font-bold">
+            {isWaitingForAdminInvite ? s.waitingInviteTitle : s.enterPinLoginAction}
+          </h1>
+          {!isWaitingForAdminInvite && needsUserPinCreation && (
             <p className="text-xs text-[var(--muted)] leading-relaxed">
               {s.userCreatePinPrompt}
             </p>
@@ -679,22 +681,24 @@ export const PinUnlockScreen: React.FC = () => {
           </div>
         )}
 
-        <div className="space-y-2">
-          <input
-            type="password"
-            inputMode="numeric"
-            maxLength={8}
-            autoFocus
-            value={pin}
-            onChange={(e) => {
-              setPin(e.target.value.replace(/\D/g, ''));
-              setError(null);
-            }}
-            placeholder={s.enterPinHint}
-            className="w-full px-4 py-3.5 text-center rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-lg tracking-[0.35em] tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
-            required
-          />
-        </div>
+        {!isWaitingForAdminInvite && (
+          <div className="space-y-2">
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={8}
+              autoFocus
+              value={pin}
+              onChange={(e) => {
+                setPin(e.target.value.replace(/\D/g, ''));
+                setError(null);
+              }}
+              placeholder={s.enterPinHint}
+              className="w-full px-4 py-3.5 text-center rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-lg tracking-[0.35em] tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+              required
+            />
+          </div>
+        )}
 
         {firebaseUser && cloudSyncError && (
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 space-y-2">
@@ -713,19 +717,21 @@ export const PinUnlockScreen: React.FC = () => {
           </div>
         )}
 
-        {error && (
+        {error && !isWaitingForAdminInvite && (
           <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 text-center">
             {error}
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full py-3.5 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-sm cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
-        >
-          {s.unlockAction}
-        </button>
+        {!isWaitingForAdminInvite && (
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full py-3.5 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] font-semibold text-sm cursor-pointer hover:opacity-95 disabled:opacity-60 transition"
+          >
+            {s.unlockAction}
+          </button>
+        )}
 
         {!firebaseUser && (
           <div className="space-y-2.5 pt-1">
