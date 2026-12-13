@@ -144,7 +144,7 @@ export const GoogleSignInScreen: React.FC = () => {
 
         <div className="text-center space-y-2.5">
           <img
-            src="/flock_icon_art.png?v=7"
+            src="/flock_icon_art.png?v=9"
             alt={s.appTitle}
             referrerPolicy="no-referrer"
             className="w-20 h-20 mx-auto rounded-full object-cover border border-[var(--outline)] shadow-sm"
@@ -353,7 +353,7 @@ export const GoogleSignInScreen: React.FC = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="flockledger1@gmail.com"
+                  placeholder="alamnizamani@gmail.com"
                   autoComplete="email"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
                   required

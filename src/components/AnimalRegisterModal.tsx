@@ -72,6 +72,7 @@ export const AnimalEditorDialog: React.FC<{
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (editing && !isAdmin) return;
 
     const parsedCount = parseInt(countText.trim(), 10);
     if (Number.isNaN(parsedCount) || parsedCount <= 0) {
@@ -473,7 +474,7 @@ export const AnimalOutcomeDialog: React.FC<{
   mode: 'SOLD' | 'DEAD';
   onClose: () => void;
 }> = ({ animal, mode, onClose }) => {
-  const { s, recordAnimalOutcome } = useFlock();
+  const { s, isAdmin, recordAnimalOutcome } = useFlock();
   const maxActive = Math.max(1, getAnimalActiveCount(animal));
   const [qtyText, setQtyText] = useState('1');
   const [salePriceText, setSalePriceText] = useState('');
@@ -482,6 +483,8 @@ export const AnimalOutcomeDialog: React.FC<{
   const [isSaving, setIsSaving] = useState(false);
 
   const todayDateStr = toDateInputValue(Date.now());
+
+  if (!isAdmin) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

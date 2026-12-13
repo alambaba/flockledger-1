@@ -16,8 +16,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def storePath = System.getenv("PLAYSTORE_KEYSTORE_PATH")
+            if (storePath) {
+                storeFile file(storePath)
+                storePassword System.getenv("PLAYSTORE_KEYSTORE_PASSWORD") ?: "android"
+                keyAlias System.getenv("PLAYSTORE_KEY_ALIAS") ?: "upload"
+                keyPassword System.getenv("PLAYSTORE_KEY_PASSWORD") ?: (System.getenv("PLAYSTORE_KEYSTORE_PASSWORD") ?: "android")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("PLAYSTORE_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

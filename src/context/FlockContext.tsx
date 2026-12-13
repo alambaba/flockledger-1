@@ -3524,16 +3524,20 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       const updated: LedgerEntry = {
         ...target,
-        title: updatedDraft?.title?.trim() || target.title,
-        amount:
-          updatedDraft?.amount !== undefined && Number.isFinite(updatedDraft.amount)
-            ? updatedDraft.amount
-            : target.amount,
-        note: updatedDraft?.note !== undefined ? updatedDraft.note.trim() : target.note,
-        receiptBase64:
-          updatedDraft?.receiptBase64 !== undefined
-            ? updatedDraft.receiptBase64
-            : target.receiptBase64,
+        ...(isAdmin
+          ? {
+              title: updatedDraft?.title?.trim() || target.title,
+              amount:
+                updatedDraft?.amount !== undefined && Number.isFinite(updatedDraft.amount)
+                  ? updatedDraft.amount
+                  : target.amount,
+              note: updatedDraft?.note !== undefined ? updatedDraft.note.trim() : target.note,
+              receiptBase64:
+                updatedDraft?.receiptBase64 !== undefined
+                  ? updatedDraft.receiptBase64
+                  : target.receiptBase64,
+            }
+          : {}),
         userReply: cleanReply,
         approvalStatus: ApprovalStatus.PENDING,
         allowedEmails: mergedAllowedEmails,
@@ -4489,13 +4493,9 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const deleteFlockPhoto = useCallback(
     async (photoId: string) => {
+      if (!isAdmin) return;
       const target = flockPhotosState.find((p) => p.id === photoId);
       if (!target) return;
-      const canDelete =
-        isAdmin ||
-        !target.createdByUid ||
-        (firebaseUser?.uid && target.createdByUid === firebaseUser.uid);
-      if (!canDelete) return;
       setFlockPhotosState((prev) => {
         const next = prev.filter((p) => p.id !== photoId);
         saveFlockPhotos(next);
@@ -4535,6 +4535,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (draft: AnimalDraft): Promise<boolean> => {
       const now = Date.now();
       const isEdit = Boolean(draft.id);
+      if (isEdit && !isAdmin) return false;
       const existing = isEdit
         ? (store.animals ?? []).find((a) => a.id === draft.id)
         : undefined;
@@ -4674,6 +4675,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const promoteAnimalToAdult = useCallback(
     async (animalId: string) => {
+      if (!isAdmin) return;
       const target = (store.animals ?? []).find((a) => a.id === animalId);
       if (!target || target.stage === 'ADULT') return;
       const now = Date.now();
@@ -4736,6 +4738,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       salePrice = 0,
       dateMillis = Date.now(),
     ) => {
+      if (!isAdmin) return;
       const target = (store.animals ?? []).find((a) => a.id === animalId);
       if (!target) return;
       const active = Math.max(0, target.count - target.soldCount - target.deadCount);
@@ -4860,6 +4863,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const importLedgerTradeToAnimals = useCallback(async (): Promise<number> => {
+    if (!isAdmin) return 0;
     const now = Date.now();
     const existingIds = new Set((store.animals ?? []).map((a) => a.id));
     const mergedAllowedEmails = Array.from(

@@ -570,7 +570,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
               s={s}
               isAdmin={isAdmin}
               runningCashBalance={runningBalances[entry.id]}
-              onEdit={(item) => onOpenEntryModal({ editingEntry: item })}
+              onEdit={isAdmin ? (item) => onOpenEntryModal({ editingEntry: item }) : undefined}
               onViewReceipt={onViewReceipt}
               onApprove={approveEntry}
               onReject={rejectEntry}

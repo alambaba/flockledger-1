@@ -328,10 +328,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
           {flockPhotos.map((photo) => {
             const imgSrc = toImageSrc(photo.imageBase64);
             if (!imgSrc) return null;
-            const canDelete =
-              isAdmin ||
-              !photo.createdByUid ||
-              (firebaseUser?.uid && photo.createdByUid === firebaseUser.uid);
+            const canDelete = isAdmin;
 
             return (
               <div

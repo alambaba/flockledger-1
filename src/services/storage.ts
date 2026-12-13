@@ -50,6 +50,7 @@ const LOCAL_COUNTS_KEY = 'flockledger_sheep_counts_v1';
 const LOCAL_FLOCK_PHOTOS_KEY = 'flockledger_flock_photos_v1';
 
 export const PRIMARY_ADMIN_EMAIL = 'alamnizamani@gmail.com';
+export const DEFAULT_CARETAKER_EMAIL = 'abdullahnizamanitalhar@gmail.com';
 export const BOOTSTRAPPED_ADMIN_EMAILS = ['alamnizamani@gmail.com', 'flockledger1@gmail.com'];
 
 export interface DeletedEntryRef {
@@ -80,7 +81,7 @@ export function createDefaultFarm(ownerId = 'local_admin', adminEmail = ''): Far
     shepherds: [],
     initialFlockCount: 0,
     adminEmail: adminEmail.trim().toLowerCase(),
-    caretakerEmails: [],
+    caretakerEmails: [DEFAULT_CARETAKER_EMAIL],
     userPinHash: '',
     userPinSalt: '',
     userPinResetAtMillis: 0,
@@ -937,19 +938,9 @@ export async function saveEntryRemote(
       await setDoc(ref, newPayload);
     } else if (options?.isCaretakerAction) {
       await updateDoc(ref, {
-        category: entry.category,
-        subCategory: entry.subCategory,
-        amount: entry.amount,
-        livestockCount: entry.livestockCount,
-        shepherdName: entry.shepherdName,
-        title: entry.title,
-        note: entry.note,
-        receiptBase64: entry.receiptBase64,
-        entryDateMillis: entry.entryDateMillis,
         updatedAtMillis: entry.updatedAtMillis,
         approvalStatus: entry.approvalStatus,
         userReply: entry.userReply,
-        paymentMethod: entry.paymentMethod,
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -2076,10 +2067,17 @@ export async function syncWithCloud(
               (remoteMatch.approvalStatus === ApprovalStatus.QUESTION &&
                 le.approvalStatus === ApprovalStatus.PENDING))
           ) {
-            const syncedUpdate: LedgerEntry = {
-              ...le,
-              allowedEmails: isCoAdmin ? sharedAllowed : remoteMatch.allowedEmails,
-            };
+            const syncedUpdate: LedgerEntry = isCoAdmin
+              ? {
+                  ...le,
+                  allowedEmails: sharedAllowed,
+                }
+              : {
+                  ...remoteMatch,
+                  userReply: le.userReply,
+                  approvalStatus: ApprovalStatus.PENDING,
+                  updatedAtMillis: le.updatedAtMillis,
+                };
             try {
               await saveEntryRemote(ownerId, syncedUpdate, {
                 isCaretakerAction: !isCoAdmin,
@@ -2158,17 +2156,18 @@ export async function syncWithCloud(
               mergedAnimals.push(la);
             }
           } else if (
+            isCoAdmin &&
             remoteMatch &&
             pendingAnimalSet.has(la.id) &&
             la.updatedAtMillis > remoteMatch.updatedAtMillis
           ) {
             const syncedAnimal: AnimalRecord = {
               ...la,
-              allowedEmails: isCoAdmin ? sharedAllowed : remoteMatch.allowedEmails,
+              allowedEmails: sharedAllowed,
             };
             try {
               await saveAnimalRemote(ownerId, syncedAnimal, {
-                isCaretakerAction: !isCoAdmin,
+                isCaretakerAction: false,
               });
               const idx = mergedAnimals.findIndex((x) => x.id === la.id);
               if (idx >= 0) mergedAnimals[idx] = syncedAnimal;
@@ -2304,8 +2303,26 @@ export async function syncWithCloud(
           const remainingDeletedEntryRefs: DeletedEntryRef[] = [];
           const remainingDeletedAnimalRefs: DeletedEntryRef[] = [];
 
-          for (const lf of linkedFarms) {
-            if ((lf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) && getVerifiedCaller()) {
+          for (let i = 0; i < linkedFarms.length; i++) {
+            let lf = linkedFarms[i];
+            const needsDefaultUser =
+              cleanEmail === PRIMARY_ADMIN_EMAIL &&
+              !lf.caretakerEmails.includes(DEFAULT_CARETAKER_EMAIL);
+            if (needsDefaultUser && getVerifiedCaller()) {
+              lf = {
+                ...lf,
+                adminEmail: lf.adminEmail || cleanEmail,
+                caretakerEmails: Array.from(
+                  new Set([DEFAULT_CARETAKER_EMAIL, ...lf.caretakerEmails]),
+                ).slice(0, 10),
+              };
+              linkedFarms[i] = lf;
+              try {
+                await saveFarmRemote(linkedOwnerId, lf);
+              } catch (linkErr) {
+                console.warn('Linked primary admin farm save warning:', linkErr);
+              }
+            } else if ((lf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) && getVerifiedCaller()) {
               try {
                 await syncFarmAccessLinks(linkedOwnerId, lf);
               } catch (linkErr) {
@@ -2498,7 +2515,23 @@ export async function syncWithCloud(
       const existingRemote = farmMap.get(lf.id);
       if (existingRemote) {
         downloadedCount++;
-        if ((existingRemote.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) && getVerifiedCaller()) {
+        const ensuredEmails =
+          cleanEmail === PRIMARY_ADMIN_EMAIL &&
+          !existingRemote.caretakerEmails.includes(DEFAULT_CARETAKER_EMAIL)
+            ? Array.from(new Set([DEFAULT_CARETAKER_EMAIL, ...existingRemote.caretakerEmails])).slice(0, 10)
+            : existingRemote.caretakerEmails;
+        if (ensuredEmails.length !== existingRemote.caretakerEmails.length) {
+          const patched = {
+            ...existingRemote,
+            adminEmail: existingRemote.adminEmail || cleanEmail,
+            caretakerEmails: ensuredEmails,
+          };
+          await saveFarmRemote(userId, patched);
+          farmMap.set(lf.id, patched);
+        } else if (
+          (existingRemote.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) &&
+          getVerifiedCaller()
+        ) {
           await syncFarmAccessLinks(userId, existingRemote);
         }
       }
@@ -2506,13 +2539,28 @@ export async function syncWithCloud(
     }
     const rf = farmMap.get(lf.id);
     const enrichedAdminEmail = lf.adminEmail || cleanEmail;
+    const baseEmails = lf.caretakerEmails ?? [];
+    const enrichedCaretakerEmails =
+      cleanEmail === PRIMARY_ADMIN_EMAIL && !baseEmails.includes(DEFAULT_CARETAKER_EMAIL)
+        ? Array.from(new Set([DEFAULT_CARETAKER_EMAIL, ...baseEmails])).slice(0, 10)
+        : baseEmails;
     if (!rf && (isFirstTimeCloudMigration || lf.ownerId === 'local_admin')) {
-      const toUpload = { ...lf, ownerId: userId, adminEmail: enrichedAdminEmail };
+      const toUpload = {
+        ...lf,
+        ownerId: userId,
+        adminEmail: enrichedAdminEmail,
+        caretakerEmails: enrichedCaretakerEmails,
+      };
       await saveFarmRemote(userId, toUpload);
       farmMap.set(lf.id, toUpload);
       uploadedCount++;
     } else if (rf && lf.updatedAtMillis > rf.updatedAtMillis) {
-      const toUpload = { ...lf, ownerId: userId, adminEmail: enrichedAdminEmail };
+      const toUpload = {
+        ...lf,
+        ownerId: userId,
+        adminEmail: enrichedAdminEmail,
+        caretakerEmails: enrichedCaretakerEmails,
+      };
       await saveFarmRemote(userId, toUpload);
       farmMap.set(lf.id, toUpload);
       uploadedCount++;
@@ -2520,8 +2568,17 @@ export async function syncWithCloud(
       if (rf.updatedAtMillis > lf.updatedAtMillis) {
         downloadedCount++;
       }
-      if (!rf.adminEmail && cleanEmail) {
-        const patched = { ...rf, adminEmail: cleanEmail };
+      const needsDefaultUser =
+        cleanEmail === PRIMARY_ADMIN_EMAIL && !rf.caretakerEmails.includes(DEFAULT_CARETAKER_EMAIL);
+      if (!rf.adminEmail && cleanEmail || needsDefaultUser) {
+        const nextEmails = needsDefaultUser
+          ? Array.from(new Set([DEFAULT_CARETAKER_EMAIL, ...rf.caretakerEmails])).slice(0, 10)
+          : rf.caretakerEmails;
+        const patched = {
+          ...rf,
+          adminEmail: rf.adminEmail || cleanEmail,
+          caretakerEmails: nextEmails,
+        };
         await saveFarmRemote(userId, patched);
         farmMap.set(rf.id, patched);
       } else if ((rf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) && getVerifiedCaller()) {
@@ -2533,7 +2590,17 @@ export async function syncWithCloud(
   for (const rf of remoteFarms) {
     if (!localData.farms.some((lf) => lf.id === rf.id)) {
       downloadedCount++;
-      if ((rf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) && getVerifiedCaller()) {
+      const needsDefaultUser =
+        cleanEmail === PRIMARY_ADMIN_EMAIL && !rf.caretakerEmails.includes(DEFAULT_CARETAKER_EMAIL);
+      if (needsDefaultUser) {
+        const patched = {
+          ...rf,
+          adminEmail: rf.adminEmail || cleanEmail,
+          caretakerEmails: Array.from(new Set([DEFAULT_CARETAKER_EMAIL, ...rf.caretakerEmails])).slice(0, 10),
+        };
+        await saveFarmRemote(userId, patched);
+        farmMap.set(rf.id, patched);
+      } else if ((rf.caretakerEmails.length > 0 || cleanEmail === PRIMARY_ADMIN_EMAIL) && getVerifiedCaller()) {
         await syncFarmAccessLinks(userId, rf);
       }
     }

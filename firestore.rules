@@ -468,10 +468,7 @@ service cloud.firestore {
                 && existing().approvalStatus == 'QUESTION'
                 && incoming().approvalStatus == 'PENDING'
                 && incoming().diff(existing()).affectedKeys().hasOnly([
-                  'category', 'subCategory', 'amount', 'livestockCount',
-                  'shepherdName', 'title', 'note', 'receiptBase64',
-                  'entryDateMillis', 'updatedAtMillis', 'approvalStatus',
-                  'userReply', 'paymentMethod', 'updatedAt'
+                  'userReply', 'approvalStatus', 'updatedAtMillis', 'updatedAt'
                 ])
               )
             );
@@ -585,14 +582,9 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
                  'caption', 'allowedEmails', 'updatedAtMillis', 'updatedAt', 'createdAt'
                ]);
-          allow delete: if isVerifiedUser()
+          allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
             && isValidId(farmId)
-            && isValidId(photoId)
-            && (
-              isVerifiedOwner(userId)
-              || isBootstrappedAdmin()
-              || (isFarmCaretaker(userId, farmId) && resource != null && ('createdByUid' in existing()) && existing().createdByUid == request.auth.uid)
-            );
+            && isValidId(photoId);
         }
 
         match /animals/{animalId} {
@@ -616,35 +608,21 @@ service cloud.firestore {
                 && incoming().createdByUid == request.auth.uid
               )
             );
-          allow update: if isVerifiedUser()
+          allow update: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
             && isValidId(farmId)
             && isValidId(animalId)
             && isValidAnimalRecord(farmId, incoming())
             && isValidUpdateTimestamps(incoming(), existing())
             && incoming().farmId == existing().farmId
             && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
-            && (
-              (
-                (isVerifiedOwner(userId) || isBootstrappedAdmin())
-                && incoming().diff(existing()).affectedKeys().hasOnly([
-                  'tagNumber', 'name', 'sex', 'stage', 'origin', 'status',
-                  'count', 'soldCount', 'deadCount', 'motherTag', 'breedOrColor',
-                  'purchasePrice', 'salePrice', 'eventDateMillis', 'statusDateMillis',
-                  'promotedToAdultMillis', 'photoBase64', 'note', 'allowedEmails',
-                  'createdByUid', 'createdByName', 'createdAtMillis', 'updatedAtMillis',
-                  'createdAt', 'updatedAt'
-                ])
-              )
-              || (
-                isFarmCaretaker(userId, farmId)
-                && incoming().diff(existing()).affectedKeys().hasOnly([
-                  'tagNumber', 'name', 'sex', 'stage', 'origin', 'status',
-                  'count', 'soldCount', 'deadCount', 'motherTag', 'breedOrColor',
-                  'purchasePrice', 'salePrice', 'eventDateMillis', 'statusDateMillis',
-                  'promotedToAdultMillis', 'photoBase64', 'note', 'updatedAtMillis', 'updatedAt'
-                ])
-              )
-            );
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'tagNumber', 'name', 'sex', 'stage', 'origin', 'status',
+              'count', 'soldCount', 'deadCount', 'motherTag', 'breedOrColor',
+              'purchasePrice', 'salePrice', 'eventDateMillis', 'statusDateMillis',
+              'promotedToAdultMillis', 'photoBase64', 'note', 'allowedEmails',
+              'createdByUid', 'createdByName', 'createdAtMillis', 'updatedAtMillis',
+              'createdAt', 'updatedAt'
+            ]);
           allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
             && isValidId(farmId)
             && isValidId(animalId);

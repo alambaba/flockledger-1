@@ -199,7 +199,7 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
               entry={entry}
               s={s}
               isAdmin={isAdmin}
-              onEdit={(item) => onOpenEntryModal({ editingEntry: item })}
+              onEdit={isAdmin ? (item) => onOpenEntryModal({ editingEntry: item }) : undefined}
               onViewReceipt={onViewReceipt}
               onApprove={approveEntry}
               onReject={rejectEntry}
@@ -370,7 +370,7 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
                 entry={entry}
                 s={s}
                 isAdmin={isAdmin}
-                onEdit={(item) => onOpenEntryModal({ editingEntry: item })}
+                onEdit={isAdmin ? (item) => onOpenEntryModal({ editingEntry: item }) : undefined}
                 onViewReceipt={onViewReceipt}
                 onApprove={approveEntry}
                 onReject={rejectEntry}
@@ -538,7 +538,7 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
             entry={entry}
             s={s}
             isAdmin={isAdmin}
-            onEdit={(item) => onOpenEntryModal({ editingEntry: item })}
+            onEdit={isAdmin ? (item) => onOpenEntryModal({ editingEntry: item }) : undefined}
             onViewReceipt={onViewReceipt}
             onApprove={approveEntry}
             onReject={rejectEntry}
@@ -633,7 +633,7 @@ export const MedicalScreen: React.FC<SectionCommonProps> = ({
             entry={entry}
             s={s}
             isAdmin={isAdmin}
-            onEdit={(item) => onOpenEntryModal({ editingEntry: item })}
+            onEdit={isAdmin ? (item) => onOpenEntryModal({ editingEntry: item }) : undefined}
             onViewReceipt={onViewReceipt}
             onApprove={approveEntry}
             onReject={rejectEntry}
@@ -730,7 +730,7 @@ export const BudgetScreen: React.FC<
               entry={entry}
               s={s}
               isAdmin={isAdmin}
-              onEdit={(item) => onOpenEntryModal({ editingEntry: item })}
+              onEdit={isAdmin ? (item) => onOpenEntryModal({ editingEntry: item }) : undefined}
               onViewReceipt={onViewReceipt}
               onApprove={approveEntry}
               onReject={rejectEntry}
@@ -881,7 +881,7 @@ export const LoansScreen: React.FC<SectionCommonProps> = ({
             entry={entry}
             s={s}
             isAdmin={isAdmin}
-            onEdit={(item) => onOpenEntryModal({ editingEntry: item })}
+            onEdit={isAdmin ? (item) => onOpenEntryModal({ editingEntry: item }) : undefined}
             onViewReceipt={onViewReceipt}
             onApprove={approveEntry}
             onReject={rejectEntry}

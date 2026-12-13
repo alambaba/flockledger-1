@@ -1057,13 +1057,13 @@ export const sindhiStrings: AppStrings = {
   userPinResetMsg: 'يوزر PIN ريسيٽ ٿي ويو! ھاڻي يوزر نئون PIN لڳائي سگھندو.',
   clientUserEmailMenu: 'ڪلائنٽ يوزر (عبدالله) اي ميل',
   clientUserAbdullahEmailLabel: 'ڪلائنٽ يوزر (عبدالله) Google اي ميل',
-  clientUserAbdullahEmailHint: 'مثال: abdullah@gmail.com',
+  clientUserAbdullahEmailHint: 'abdullahnizamanitalhar@gmail.com',
   extraAuthorizedEmailsLabel: 'ٻيون مجاز اي ميلز (اختياري)',
   clientEmailSyncedNotice: 'سنڪ ٿيل ڪلائنٽ اي ميل:',
   clientEmailSavedSyncMsg: 'عبدالله جي اي ميل محفوظ ٿي وئي ۽ سڄي ڊيٽا سنڪ لاءِ تيار آھي!',
   userSignInEmailToSyncPrompt: 'ايڊمن سان سڄي ڊيٽا ھڪ جھڙي سنڪ رکڻ لاءِ Google اي ميل سان سائن ان ڪريو',
   userDashboardReadOnlyHint:
-    'فقط ڏسڻ لاءِ (View Only) — توھان سڄو ڊيشبورڊ ۽ سڀ اينٽريون ڏسي سگھو ٿا، پر تبديلي يا خرچ جي منظوري صرف ايڊمن ڪري سگھي ٿو.',
+    'صرف ڏسڻ ۽ نئين اينٽري شامل ڪرڻ لاءِ — توھان رڪارڊ ڏسي ۽ نئين اينٽري لکي سگھو ٿا، پر ايڊٽ، ڊليٽ يا منظوري صرف ايڊمن ڪري سگھي ٿو.',
   flockPhotosTitle: 'رڍن جون تصويرون',
   flockPhotosEmpty: 'رڍن جي تصوير رکڻ لاءِ ڪيميرا دٻايو',
   photoSavedMsg: 'رڍن جي تصوير محفوظ ٿي وئي',
@@ -1100,7 +1100,7 @@ export const sindhiStrings: AppStrings = {
   emailAuthDisabledMsg:
     'Firebase Console ۾ Email/Password لاگن آن ناهي (auth/operation-not-allowed). ايڊمن Firebase Console > Authentication > Sign-in method ۾ وڃي Email/Password کي Enable ڪري، يا مٿي "Google سان سائن ان ڪريو" بٽڻ استعمال ڪري.',
   invalidEmailCredentialMsg:
-    'اي ميل يا پاسورڊ غلط آهي، يا هن اي ميل لاءِ اڃا پاسورڊ سيٽ نه ٿيو آهي (مثال: flockledger1@gmail.com جي اسپيلنگ چيڪ ڪريو).',
+    'اي ميل يا پاسورڊ غلط آهي، يا هن اي ميل لاءِ اڃا پاسورڊ سيٽ نه ٿيو آهي (مثال: alamnizamani@gmail.com جي اسپيلنگ چيڪ ڪريو).',
   googleLoginEasyHint:
     'ايڊمن ۽ يوزر (سنڀاليندڙ) ٻئي مٿي Google بٽڻ مان پنھنجي Gmail سان سڌو لاگن ڪريو — يوزر جي هر اينٽري ايڊمن وٽ پاڻمرادو پھچي ويندي.',
   emailLoginOptionalToggle: 'اي ميل ۽ پاسورڊ سان لاگن (متبادل)',
@@ -1110,7 +1110,7 @@ export const sindhiStrings: AppStrings = {
   emailAlreadyInUseMsg: 'ھي اي ميل اڳ ئي رجسٽر ٿيل آھي — "اڳوڻو اڪائونٽ (لاگن)" مان سائن ان ڪريو.',
   weakPasswordMsg: 'پاسورڊ گھٽ ۾ گھٽ 6 اکرن يا انگن جو ھجڻ گھرجي.',
   googleSignInAndroidSha1Hint:
-    'ھن Android APK لاءِ Firebase Console (Project settings > Android app: com.flockledger.app) ۾ هي SHA-1 شامل ناهي، يا هيٺ "اي ميل ۽ پاسورڊ" ذريعي فوري لاگن ڪريو:',
+    'ھن Android ايپ لاءِ Firebase Console (Project settings > Android app: com.flockledger.app) ۾ هي SHA-1 شامل ناهي، يا هيٺ "اي ميل ۽ پاسورڊ" ذريعي فوري لاگن ڪريو:',
   androidSha1CopyLabel: 'SHA-1 ڪاپي ڪريو',
   androidAppSignatureLabel: 'Android ايپ ID ۽ SHA-1 سرٽيفڪيٽ',
   googlePopupBlockedMsg:
@@ -1118,7 +1118,7 @@ export const sindhiStrings: AppStrings = {
   googleAuthNetworkErrorMsg:
     'انٽرنيٽ يا Firebase سرور سان رابطو نه ٿي سگھيو. مھرباني ڪري نيٽ چيڪ ڪري ٻيهر ڪوشش ڪريو.',
   googleAuthUnauthorizedDomainMsg:
-    'ھي ويب ڊومين Firebase Authentication ۾ شامل ناھي. هيٺ ڏنل ڊومين Firebase Console > Authentication > Settings > Authorized domains ۾ شامل ڪريو، يا هيٺ "اي ميل ۽ پاسورڊ" سان لاگن ڪريو، يا اصل Android APK انسٽال ڪريو.',
+    'ھي ويب ڊومين Firebase Authentication ۾ شامل ناھي. مھرباني ڪري سڌو Android ايپ (Play Store AAB) استعمال ڪريو يا هيٺ "اي ميل ۽ پاسورڊ" سان لاگن ڪريو:',
   copyDomainAction: 'ڊومين ڪاپي ڪريو',
   cloudSyncRetryAction: 'ٻيهر سنڪ ڪريو',
   testFirebaseConnectionAction: 'Firebase ڪنيڪشن چيڪ ڪريو',
@@ -1138,14 +1138,14 @@ export const sindhiStrings: AppStrings = {
   copyUserGuideAction: 'يوزر لاءِ سيٽ اپ پيغام ڪاپي ڪريو',
   userInviteGuideCopiedMsg: 'يوزر لاءِ سيٽ اپ پيغام ڪاپي ٿي ويو — هاڻي WhatsApp تي موڪليو!',
   userInviteGuideTemplate:
-    'FlockLedger ايپ کوليو، "Continue with Google" دٻايو ۽ هن Gmail سان لاگن ڪريو: %s — توھان جو سڄو رڪارڊ پاڻمرادو سنڪ ٿي ويندو.\nلنڪ: %s',
+    'Android فون ۾ FlockLedger ايپ (com.flockledger.app) کوليو، "Continue with Google" دٻايو ۽ هن Gmail سان لاگن ڪريو: %s — توھان رڪارڊ ڏسي ۽ نئين اينٽري شامل ڪري سگھندا ۽ سڄي ڊيٽا پاڻمرادو سنڪ ٿي ويندي.',
   pendingUploadsLabel: 'اپلوڊ جي انتظار ۾ اينٽريون',
   allDataSafeSyncedLabel: 'سڄي ڊيٽا ڪلائوڊ ۽ مقامي بيڪ اپ ۾ محفوظ آهي',
   lastSyncedLabel: 'آخري سنڪ',
   notSyncedYetLabel: 'اڃا ناهي',
   uploadPendingNowAction: '%d پينڊنگ ڊيٽا هاڻي اپلوڊ ڪريو',
-  dualAccountStepAdmin: 'ايڊمن: پنھنجي Gmail سان سائن ان ڪري فارم سيٽنگ ۾ يوزر جي Gmail وجھو.',
-  dualAccountStepUser: 'يوزر: ايڊمن جي شامل ڪيل Gmail سان Google سائن ان ڪريو — سڀ ڊيٽا پاڻمرادو سنڪ ٿيندي.',
+  dualAccountStepAdmin: 'ايڊمن (alamnizamani@gmail.com): پنھنجي Gmail سان Android ايپ ۾ سائن ان ڪريو.',
+  dualAccountStepUser: 'يوزر (عبدالله): abdullahnizamanitalhar@gmail.com سان سائن ان ڪريو — صرف ڏسي ۽ نئين اينٽري شامل ڪري سگھو ٿا.',
   keepSingleFarmTitle: 'ھڪ فارم رکو ۽ اضافي فارم ختم ڪريو',
   keepSingleFarmHint:
     'پهريان سڄي ڊيٽا جو JSON بيڪ اپ پاڻمرادو محفوظ ٿيندو، پوءِ باقي مونجهاري وارا فارم Firebase تان ختم ٿي ويندا.',
@@ -1695,13 +1695,13 @@ export const englishStrings: AppStrings = {
   userPinResetMsg: 'User PIN reset! The user can now enter a new PIN of their choice.',
   clientUserEmailMenu: 'Client User (Abdullah) Email',
   clientUserAbdullahEmailLabel: 'Client User (Abdullah) Google Email',
-  clientUserAbdullahEmailHint: 'e.g. abdullah@gmail.com',
+  clientUserAbdullahEmailHint: 'abdullahnizamanitalhar@gmail.com',
   extraAuthorizedEmailsLabel: 'Other Authorized User Emails (optional)',
   clientEmailSyncedNotice: 'Synced with client user email:',
   clientEmailSavedSyncMsg: 'Client user email saved & all farm records synced!',
   userSignInEmailToSyncPrompt: 'Sign in with your Google email to keep your data synced with Admin',
   userDashboardReadOnlyHint:
-    'View-only dashboard — you can view all entries and accounts, while only Admin can approve expenses or edit records.',
+    'View & Add only — you can view records and add new entries, while only Admin can edit, delete, or approve.',
   flockPhotosTitle: 'Sheep Photos',
   flockPhotosEmpty: 'Tap Camera to add sheep photos',
   photoSavedMsg: 'Sheep photo saved',
@@ -1738,7 +1738,7 @@ export const englishStrings: AppStrings = {
   emailAuthDisabledMsg:
     'Email/Password sign-in is disabled in Firebase Console (auth/operation-not-allowed). Enable Email/Password under Firebase Console > Authentication > Sign-in method, or use "Continue with Google" above.',
   invalidEmailCredentialMsg:
-    'Incorrect email or password, or no password is set for this user (check spelling, e.g. flockledger1@gmail.com).',
+    'Incorrect email or password, or no password is set for this user (check spelling, e.g. alamnizamani@gmail.com).',
   googleLoginEasyHint:
     'Both Admin and Caretaker sign in directly using the Google button above with their Gmail — all user entries sync straight to Admin.',
   emailLoginOptionalToggle: 'Email & Password Login (Optional)',
@@ -1748,13 +1748,13 @@ export const englishStrings: AppStrings = {
   emailAlreadyInUseMsg: 'This email is already registered — switch to Sign In with your password.',
   weakPasswordMsg: 'Password must be at least 6 characters long.',
   googleSignInAndroidSha1Hint:
-    'Add this APK SHA-1 fingerprint to Firebase Console (Project Settings > Android app: com.flockledger.app), OR sign in immediately using Email & Password below:',
+    'Add this Android App SHA-1 fingerprint to Firebase Console (Project Settings > Android app: com.flockledger.app), OR sign in immediately using Email & Password below:',
   androidSha1CopyLabel: 'Copy SHA-1',
   androidAppSignatureLabel: 'Android App ID & SHA-1 Certificate',
   googlePopupBlockedMsg: 'Popup was blocked — redirecting to Google Sign-In...',
   googleAuthNetworkErrorMsg: 'Network error reaching Firebase. Check your connection and try again.',
   googleAuthUnauthorizedDomainMsg:
-    'This web domain is not added in Firebase Authentication. Add the domain below in Firebase Console > Authentication > Settings > Authorized domains, or sign in below with Email & Password, or install the Android APK.',
+    'This domain is not added in Firebase Authentication. Use the Android app (Play Store AAB) directly, or add the domain in Firebase Console > Authorized domains, or sign in with Email & Password below:',
   copyDomainAction: 'Copy Domain',
   cloudSyncRetryAction: 'Retry Sync',
   testFirebaseConnectionAction: 'Check Firebase Connection',
@@ -1774,14 +1774,14 @@ export const englishStrings: AppStrings = {
   copyUserGuideAction: 'Copy User Setup Guide',
   userInviteGuideCopiedMsg: 'User setup message copied — paste and send it on WhatsApp!',
   userInviteGuideTemplate:
-    'Open FlockLedger, tap "Continue with Google" and sign in with: %s — your farm records will sync live automatically.\nApp link: %s',
+    'Open the FlockLedger Android app (com.flockledger.app), tap "Continue with Google", and sign in with: %s — you can view records and add new entries live with Admin.',
   pendingUploadsLabel: 'Pending Cloud Uploads',
   allDataSafeSyncedLabel: 'All records are safely backed up in Cloud & Local Snapshots',
   lastSyncedLabel: 'Last synced',
   notSyncedYetLabel: 'Not yet',
   uploadPendingNowAction: 'Upload %d Pending Item(s) Now',
-  dualAccountStepAdmin: 'Admin: Sign in with Admin Gmail and add the User Gmail in Farm Settings.',
-  dualAccountStepUser: 'User: Sign in with your invited Gmail — entries sync straight to Admin.',
+  dualAccountStepAdmin: 'Admin (alamnizamani@gmail.com): Sign in on the FlockLedger Android app.',
+  dualAccountStepUser: 'User (Abdullah): Sign in with abdullahnizamanitalhar@gmail.com — view & add entries only.',
   keepSingleFarmTitle: 'Keep One Farm & Remove Extra Farms',
   keepSingleFarmHint:
     'Saves a full JSON backup file first, then deletes confusing extra farms on Firebase so only one clean farm remains.',

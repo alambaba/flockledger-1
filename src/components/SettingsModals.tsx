@@ -28,6 +28,7 @@ import {
   AppSignatureInfo,
   getNativeAppSignatures,
 } from '../services/nativeGoogleAuth';
+import { DEFAULT_CARETAKER_EMAIL } from '../services/storage';
 
 const ModalShell: React.FC<{
   title: string;
@@ -73,7 +74,7 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
   const [farmName, setFarmName] = useState(activeFarm.name);
   const [initialFlock, setInitialFlock] = useState(String(activeFarm.initialFlockCount));
   const [clientUserEmail, setClientUserEmail] = useState(
-    activeFarm.caretakerEmails?.[0] ?? '',
+    activeFarm.caretakerEmails?.[0] || DEFAULT_CARETAKER_EMAIL,
   );
   const [extraEmailsText, setExtraEmailsText] = useState(
     (activeFarm.caretakerEmails ?? []).slice(1).join(', '),
@@ -85,10 +86,9 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
   const [cleaningExtraFarms, setCleaningExtraFarms] = useState(false);
 
   const handleCopyUserGuide = async () => {
-    const emailLabel = clientUserEmail.trim() || activeFarm.caretakerEmails?.[0] || '(User Gmail)';
-    const msg = s.userInviteGuideTemplate
-      .replace('%s', emailLabel)
-      .replace('%s', 'https://ais-pre-sb3v4dnotazgiscyqcrjj7-896564836987.asia-southeast1.run.app');
+    const emailLabel =
+      clientUserEmail.trim() || activeFarm.caretakerEmails?.[0] || DEFAULT_CARETAKER_EMAIL;
+    const msg = s.userInviteGuideTemplate.replace('%s', emailLabel);
     try {
       await navigator.clipboard.writeText(msg);
       showToast(s.userInviteGuideCopiedMsg);
@@ -146,7 +146,7 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
                   selectFarm(f.id);
                   setFarmName(f.name);
                   setInitialFlock(String(f.initialFlockCount));
-                  setClientUserEmail(f.caretakerEmails?.[0] ?? '');
+                  setClientUserEmail(f.caretakerEmails?.[0] || DEFAULT_CARETAKER_EMAIL);
                   setExtraEmailsText((f.caretakerEmails ?? []).slice(1).join(', '));
                 }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
@@ -1211,7 +1211,9 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
   const snapshotCount = getSnapshotCount();
   const [testingConnection, setTestingConnection] = useState(false);
   const [linkingUser, setLinkingUser] = useState(false);
-  const [quickUserEmail, setQuickUserEmail] = useState(activeFarm.caretakerEmails?.[0] ?? '');
+  const [quickUserEmail, setQuickUserEmail] = useState(
+    activeFarm.caretakerEmails?.[0] || DEFAULT_CARETAKER_EMAIL,
+  );
   const [connCheckResult, setConnCheckResult] = useState<{
     ok: boolean;
     message: string;
@@ -1219,7 +1221,7 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
   const [nativeSig, setNativeSig] = useState<AppSignatureInfo | null>(null);
 
   useEffect(() => {
-    setQuickUserEmail(activeFarm.caretakerEmails?.[0] ?? '');
+    setQuickUserEmail(activeFarm.caretakerEmails?.[0] || DEFAULT_CARETAKER_EMAIL);
   }, [activeFarm.caretakerEmails]);
 
   useEffect(() => {
@@ -1271,10 +1273,9 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
   };
 
   const handleCopyUserGuide = async () => {
-    const targetEmail = quickUserEmail.trim() || activeFarm.caretakerEmails?.[0] || '(User Gmail)';
-    const msg = s.userInviteGuideTemplate
-      .replace('%s', targetEmail)
-      .replace('%s', 'https://ais-pre-sb3v4dnotazgiscyqcrjj7-896564836987.asia-southeast1.run.app');
+    const targetEmail =
+      quickUserEmail.trim() || activeFarm.caretakerEmails?.[0] || DEFAULT_CARETAKER_EMAIL;
+    const msg = s.userInviteGuideTemplate.replace('%s', targetEmail);
     try {
       await navigator.clipboard.writeText(msg);
       showToast(s.userInviteGuideCopiedMsg);

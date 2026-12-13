@@ -31,6 +31,7 @@ export const AnimalRegisterScreen: React.FC<{
 }> = ({ onViewPhoto, embedded = false }) => {
   const {
     s,
+    isAdmin,
     animals,
     animalSummary,
     summary,
@@ -161,7 +162,7 @@ export const AnimalRegisterScreen: React.FC<{
       </div>
 
       {/* Optional Import prompt when Register is empty & Trade Ledger already has bought/opening sheep */}
-      {animals.length === 0 && (summary.openingFlockCount > 0 || summary.livestockBoughtCount > 0) && (
+      {isAdmin && animals.length === 0 && (summary.openingFlockCount > 0 || summary.livestockBoughtCount > 0) && (
         <div className="rounded-2xl border border-[var(--emerald)]/40 bg-[var(--emerald-container)]/50 p-3.5 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold text-[var(--on-emerald-container)]">
             {s.tradeSummaryCompareHint}: {summary.currentFlockCount} {s.sheepUnit}
@@ -379,7 +380,7 @@ export const AnimalRegisterScreen: React.FC<{
                         className="w-full h-full object-cover"
                       />
                     </button>
-                  ) : (
+                  ) : isAdmin ? (
                     <button
                       type="button"
                       onClick={() => setEditorState({ editingAnimal: animal })}
@@ -391,6 +392,10 @@ export const AnimalRegisterScreen: React.FC<{
                         {s.takePhotoCamera}
                       </span>
                     </button>
+                  ) : (
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border border-dashed border-[var(--outline)] bg-[var(--surface)] flex flex-col items-center justify-center gap-1 text-[var(--muted)] shrink-0 opacity-60">
+                      <Camera className="w-5 h-5" />
+                    </div>
                   )}
 
                   <div className="min-w-0 flex-1 space-y-1">
@@ -454,56 +459,58 @@ export const AnimalRegisterScreen: React.FC<{
                   </div>
                 </div>
 
-                {/* Action buttons */}
-                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--outline)]/60">
-                  {activeCount > 0 && animal.stage === 'LAMB' && (
+                {/* Action buttons (Admin only — Users can view and add new records only) */}
+                {isAdmin && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--outline)]/60">
+                    {activeCount > 0 && animal.stage === 'LAMB' && (
+                      <button
+                        type="button"
+                        onClick={() => void promoteAnimalToAdult(animal.id)}
+                        className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer"
+                      >
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        {s.promoteToAdultAction}
+                      </button>
+                    )}
+
+                    {activeCount > 0 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setOutcomeState({ animal, mode: 'SOLD' })}
+                          className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl bg-[#237A3F] text-white text-xs font-semibold cursor-pointer"
+                        >
+                          <Tag className="w-3.5 h-3.5" />
+                          {s.markSoldAction}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOutcomeState({ animal, mode: 'DEAD' })}
+                          className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl bg-[#C04235] text-white text-xs font-semibold cursor-pointer"
+                        >
+                          <Skull className="w-3.5 h-3.5" />
+                          {s.markDeadAction}
+                        </button>
+                      </>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() => void promoteAnimalToAdult(animal.id)}
-                      className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer"
+                      onClick={() => setEditorState({ editingAnimal: animal })}
+                      className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] ms-auto"
                     >
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                      {s.promoteToAdultAction}
+                      <Edit3 className="w-3.5 h-3.5" />
+                      {s.cameraButtonAction} / {s.updateEntry}
                     </button>
-                  )}
-
-                  {activeCount > 0 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setOutcomeState({ animal, mode: 'SOLD' })}
-                        className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl bg-[#237A3F] text-white text-xs font-semibold cursor-pointer"
-                      >
-                        <Tag className="w-3.5 h-3.5" />
-                        {s.markSoldAction}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setOutcomeState({ animal, mode: 'DEAD' })}
-                        className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl bg-[#C04235] text-white text-xs font-semibold cursor-pointer"
-                      >
-                        <Skull className="w-3.5 h-3.5" />
-                        {s.markDeadAction}
-                      </button>
-                    </>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setEditorState({ editingAnimal: animal })}
-                    className="inline-flex items-center gap-1 min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] ms-auto"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    {s.cameraButtonAction} / {s.updateEntry}
-                  </button>
-                </div>
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
       )}
 
-      {editorState && (
+      {editorState && (!editorState.editingAnimal || isAdmin) && (
         <AnimalEditorDialog
           editingAnimal={editorState.editingAnimal}
           initialPhotoBase64={editorState.initialPhotoBase64}
@@ -512,7 +519,7 @@ export const AnimalRegisterScreen: React.FC<{
         />
       )}
 
-      {outcomeState && (
+      {outcomeState && isAdmin && (
         <AnimalOutcomeDialog
           animal={outcomeState.animal}
           mode={outcomeState.mode}

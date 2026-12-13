@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android AAB (Play Store)
 
 on:
   push:
@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 jobs:
-  apk:
-    name: Build and release flockledger-1 APK
+  aab:
+    name: Build and release flockledger-1 AAB
     runs-on: ubuntu-latest
 
     steps:
@@ -49,64 +49,86 @@ jobs:
 
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
 
-      - name: Prepare signing key
+      - name: Prepare Play Store signing keystore
         id: signing
         env:
+          PLAYSTORE_KEYSTORE_BASE64: ${{ secrets.PLAYSTORE_KEYSTORE_BASE64 }}
+          PLAYSTORE_KEYSTORE_PASSWORD: ${{ secrets.PLAYSTORE_KEYSTORE_PASSWORD }}
+          PLAYSTORE_KEY_ALIAS: ${{ secrets.PLAYSTORE_KEY_ALIAS }}
+          PLAYSTORE_KEY_PASSWORD: ${{ secrets.PLAYSTORE_KEY_PASSWORD }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          mkdir -p ~/.android
+          KEYSTORE_PATH="$HOME/playstore-upload.jks"
+          STORE_PASS="android"
+          KEY_ALIAS="upload"
+          KEY_PASS="android"
 
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+          if [ -n "$PLAYSTORE_KEYSTORE_BASE64" ]; then
+            printf '%s' "$PLAYSTORE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            STORE_PASS="${PLAYSTORE_KEYSTORE_PASSWORD:-android}"
+            KEY_ALIAS="${PLAYSTORE_KEY_ALIAS:-upload}"
+            KEY_PASS="${PLAYSTORE_KEY_PASSWORD:-$STORE_PASS}"
+          elif [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            STORE_PASS="android"
+            KEY_ALIAS="androiddebugkey"
+            KEY_PASS="android"
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set. A temporary keystore was generated with a new SHA-1; add the SHA-1 below to Firebase Console (com.flockledger.app) or configure ANDROID_KEYSTORE_BASE64."
+            echo "::warning::No release keystore secret found (PLAYSTORE_KEYSTORE_BASE64 or ANDROID_KEYSTORE_BASE64). Generating a temporary upload keystore — add its SHA-1 to Firebase Console (com.flockledger.app) and save a permanent keystore before Play Store production."
             keytool -genkeypair \
-              -keystore ~/.android/debug.keystore \
-              -storepass android \
-              -keypass android \
-              -alias androiddebugkey \
+              -keystore "$KEYSTORE_PATH" \
+              -storepass "$STORE_PASS" \
+              -keypass "$KEY_PASS" \
+              -alias "$KEY_ALIAS" \
               -keyalg RSA \
               -keysize 2048 \
               -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+              -dname "CN=FlockLedger,O=FlockLedger,C=PK"
           fi
-          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
-          SHA1=$(keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | awk '/SHA1:/ {print $2; exit}')
-          echo "sha1=${SHA1}" >> "$GITHUB_OUTPUT"
 
-      - name: Build APK
+          keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass "$STORE_PASS" -keypass "$KEY_PASS" | grep -E "SHA1:|SHA256:" || true
+          SHA1=$(keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass "$STORE_PASS" -keypass "$KEY_PASS" | awk '/SHA1:/ {print $2; exit}')
+          echo "sha1=${SHA1}" >> "$GITHUB_OUTPUT"
+          {
+            echo "PLAYSTORE_KEYSTORE_PATH=${KEYSTORE_PATH}"
+            echo "PLAYSTORE_KEYSTORE_PASSWORD=${STORE_PASS}"
+            echo "PLAYSTORE_KEY_ALIAS=${KEY_ALIAS}"
+            echo "PLAYSTORE_KEY_PASSWORD=${KEY_PASS}"
+          } >> "$GITHUB_ENV"
+
+      - name: Build Android App Bundle (AAB)
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon bundleRelease
 
-      - name: Name the APK
+      - name: Name the AAB
         run: |
           mkdir -p release-output
 
-          cp android/app/build/outputs/apk/debug/app-debug.apk \
-            "release-output/flockledger-1-v${{ steps.version.outputs.name }}.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab \
+            "release-output/flockledger-1-v${{ steps.version.outputs.name }}.aab"
 
-      - name: Upload APK to the run
+      - name: Upload AAB to the run
         uses: actions/upload-artifact@v4
         with:
-          name: flockledger-1-APK
-          path: release-output/*.apk
+          name: flockledger-1-AAB
+          path: release-output/*.aab
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish release with direct download
+      - name: Publish Play Store AAB release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ steps.version.outputs.name }}"
-          NOTES="Download flockledger-1-v${{ steps.version.outputs.name }}.apk on your Android phone and open it to install or update. Package: com.flockledger.app | SHA-1: ${{ steps.signing.outputs.sha1 }}"
+          NOTES="Upload flockledger-1-v${{ steps.version.outputs.name }}.aab to Google Play Console (Internal Testing / Production). Package: com.flockledger.app | Upload SHA-1: ${{ steps.signing.outputs.sha1 }}"
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-output/*.apk --clobber
+            gh release upload "$TAG" release-output/*.aab --clobber
           else
-            gh release create "$TAG" release-output/*.apk \
+            gh release create "$TAG" release-output/*.aab \
               --target "${GITHUB_SHA}" \
-              --title "flockledger-1 ${TAG}" \
+              --title "flockledger-1 ${TAG} (AAB)" \
               --notes "$NOTES"
           fi

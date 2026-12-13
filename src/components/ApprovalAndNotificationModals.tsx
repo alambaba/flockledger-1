@@ -159,9 +159,6 @@ export const UserReplyDialog: React.FC<{
 }> = ({ entry, onClose }) => {
   const { s, replyToQuestionEntry } = useFlock();
   const [replyText, setReplyText] = useState(entry.userReply || '');
-  const [title, setTitle] = useState(entry.title);
-  const [amountText, setAmountText] = useState(String(entry.amount));
-  const [note, setNote] = useState(entry.note);
   const [busy, setBusy] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -169,12 +166,7 @@ export const UserReplyDialog: React.FC<{
     if (!replyText.trim()) return;
     setBusy(true);
     try {
-      const parsedAmount = Number(amountText);
-      const ok = await replyToQuestionEntry(entry.id, replyText, {
-        title: title.trim() || entry.title,
-        amount: !Number.isNaN(parsedAmount) && parsedAmount >= 0 ? parsedAmount : entry.amount,
-        note: note.trim(),
-      });
+      const ok = await replyToQuestionEntry(entry.id, replyText);
       if (ok) onClose();
     } finally {
       setBusy(false);
@@ -202,6 +194,14 @@ export const UserReplyDialog: React.FC<{
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1 text-xs">
+            <p className="font-bold text-sm">{entry.title}</p>
+            <p className="text-[var(--muted)] tabular-nums">
+              {s.currencyPrefix} {entry.amount.toLocaleString()}
+              {entry.note ? ` · ${entry.note}` : ''}
+            </p>
+          </div>
+
           <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-1">
             <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
               {s.adminQuestionLabel}
@@ -222,47 +222,6 @@ export const UserReplyDialog: React.FC<{
               onChange={(e) => setReplyText(e.target.value)}
               placeholder={s.replyPlaceholder}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-[var(--outline)]">
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold text-[var(--muted)]">
-                {s.fieldTitle}
-              </label>
-              <input
-                type="text"
-                maxLength={120}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold text-[var(--muted)]">
-                {s.fieldAmount}
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={amountText}
-                onChange={(e) => setAmountText(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs tabular-nums"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-[var(--muted)]">
-              {s.fieldNote}
-            </label>
-            <input
-              type="text"
-              maxLength={500}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
             />
           </div>
 

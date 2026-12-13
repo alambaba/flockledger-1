@@ -113,6 +113,7 @@ export const EntryEditorDialog: React.FC<{
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (editing && !isAdmin) return;
 
     const trimmedAmount = amountText.trim();
     const parsedAmount = Number(trimmedAmount);
