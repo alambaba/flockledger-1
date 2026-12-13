@@ -159,7 +159,10 @@ export const GoogleSignInScreen: React.FC = () => {
           <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300 space-y-2">
             <p className="leading-relaxed break-words">{authError}</p>
             {resolvedSha1 && (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5">
+              <div
+                dir="ltr"
+                className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5 text-left"
+              >
                 {nativeSig?.packageName && (
                   <p className="font-mono break-all font-semibold">
                     {nativeSig.packageName}
@@ -177,7 +180,10 @@ export const GoogleSignInScreen: React.FC = () => {
               </div>
             )}
             {unauthorizedDomainHint && (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5">
+              <div
+                dir="ltr"
+                className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5 text-left"
+              >
                 <p className="font-mono break-all select-all">{unauthorizedDomainHint}</p>
                 <button
                   type="button"
@@ -418,9 +424,13 @@ export const GoogleSignInScreen: React.FC = () => {
                 </button>
               )}
             </div>
-            <p className="font-mono break-all text-[var(--ink)]">{nativeSig.packageName}</p>
+            <p dir="ltr" className="font-mono break-all text-[var(--ink)] text-left">
+              {nativeSig.packageName}
+            </p>
             {nativeSig.sha1 && (
-              <p className="font-mono break-all select-all">{nativeSig.sha1}</p>
+              <p dir="ltr" className="font-mono break-all select-all text-left">
+                {nativeSig.sha1}
+              </p>
             )}
           </div>
         )}

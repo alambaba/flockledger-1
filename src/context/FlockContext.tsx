@@ -1726,9 +1726,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           sha1Value = sigs?.sha1 ?? '';
         }
         if (sha1Value) setAndroidSha1Hint(sha1Value);
-        const hintMsg = `${s.googleSignInAndroidSha1Hint}${sha1Value ? ` (${sha1Value})` : ''}`;
-        setAuthError(hintMsg);
-        showToast(hintMsg);
+        setAuthError(s.googleSignInAndroidSha1Hint);
         return;
       }
 
@@ -1738,7 +1736,6 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const host = typeof window !== 'undefined' ? window.location.hostname.trim() : '';
         if (host) setUnauthorizedDomainHint(host);
         setAuthError(s.googleAuthUnauthorizedDomainMsg);
-        showToast(s.googleAuthUnauthorizedDomainMsg);
         return;
       }
 
