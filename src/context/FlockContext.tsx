@@ -91,6 +91,7 @@ import {
   ApprovalStatus,
   AvailableAppUpdate,
   BackupExecutionResult,
+  BiometricVerificationMethod,
   CommentStatus,
   EntryCategory,
   Farm,
@@ -155,6 +156,10 @@ export interface EntryDraft {
   receiptBase64: string | null;
   entryDateMillis: number;
   paymentMethod: PaymentMethod;
+  biometricMethod?: BiometricVerificationMethod;
+  biometricVerifiedAtMillis?: number;
+  biometricProofNote?: string;
+  biometricPhotoBase64?: string | null;
 }
 
 interface FlockContextValue {
@@ -3084,6 +3089,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         adminNote: existing?.adminNote ?? '',
         userReply: existing?.userReply ?? '',
         paymentMethod: draft.paymentMethod,
+        biometricMethod: draft.biometricMethod ?? existing?.biometricMethod ?? 'NONE',
+        biometricVerifiedAtMillis:
+          draft.biometricVerifiedAtMillis ?? existing?.biometricVerifiedAtMillis ?? 0,
+        biometricProofNote: (draft.biometricProofNote ?? existing?.biometricProofNote ?? '').trim(),
+        biometricPhotoBase64:
+          draft.biometricPhotoBase64 !== undefined
+            ? draft.biometricPhotoBase64
+            : existing?.biometricPhotoBase64 ?? null,
         allowedEmails: mergedAllowedEmails,
       };
 

@@ -133,6 +133,13 @@ export interface FarmAccessLink {
   userEmail: string;
 }
 
+export type BiometricVerificationMethod =
+  | 'NONE'
+  | 'ANDROID_BIOMETRIC'
+  | 'WEBAUTHN_BIOMETRIC'
+  | 'CAMERA_FACE'
+  | 'THUMB_PHOTO';
+
 export interface LedgerEntry {
   id: string;
   farmId: string;
@@ -153,6 +160,10 @@ export interface LedgerEntry {
   adminNote: string;
   userReply: string;
   paymentMethod: PaymentMethod;
+  biometricMethod?: BiometricVerificationMethod;
+  biometricVerifiedAtMillis?: number;
+  biometricProofNote?: string;
+  biometricPhotoBase64?: string | null;
   allowedEmails: string[];
   cloudCreatedAtMillis?: number;
   cloudUpdatedAtMillis?: number;

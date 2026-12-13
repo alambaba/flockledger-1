@@ -1,5 +1,14 @@
 import React from 'react';
-import { Check, Edit3, HelpCircle, MessageSquareReply, Receipt, X } from 'lucide-react';
+import {
+  Camera,
+  Check,
+  Edit3,
+  HelpCircle,
+  MessageSquareReply,
+  Receipt,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import {
   AppStrings,
   getAnySubCategoryLabel,
@@ -14,9 +23,11 @@ import {
 } from '../types/farm';
 import {
   formatDateShort,
+  formatDateTime,
   formatPKR,
 } from '../utils/farmCalculations';
 import { AdminReviewMode } from './ApprovalAndNotificationModals';
+import { getBiometricMethodLabel } from './ShepherdBiometricPanel';
 
 interface LedgerEntryCardProps {
   entry: LedgerEntry;
@@ -150,6 +161,20 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
               <span>{entry.userReply}</span>
             </div>
           )}
+          {entry.biometricMethod && entry.biometricMethod !== 'NONE' && (
+            <div className="mt-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-200 px-3 py-1.5 text-xs flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="inline-flex items-center gap-1 font-bold">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                {s.biometricVerifiedBadge}
+              </span>
+              <span>· {entry.biometricProofNote || getBiometricMethodLabel(entry.biometricMethod, s)}</span>
+              {Boolean(entry.biometricVerifiedAtMillis) && (
+                <span className="opacity-80 tabular-nums">
+                  · {formatDateTime(entry.biometricVerifiedAtMillis!)}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -179,7 +204,18 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
             </span>
           )}
 
-          <div className="no-print flex items-center gap-1.5">
+          <div className="no-print flex flex-wrap items-center justify-end gap-1.5">
+            {entry.biometricPhotoBase64 && onViewReceipt && (
+              <button
+                type="button"
+                onClick={() => onViewReceipt(entry.biometricPhotoBase64!)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 text-[11px] font-semibold hover:bg-emerald-500/20 cursor-pointer"
+              >
+                <Camera className="w-3 h-3" />
+                {s.biometricViewPhotoBtn}
+              </button>
+            )}
+
             {entry.receiptBase64 && onViewReceipt && (
               <button
                 type="button"

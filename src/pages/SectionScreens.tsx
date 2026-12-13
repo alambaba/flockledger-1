@@ -417,14 +417,26 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{s.shepherdsHeading}</h2>
-        <button
-          type="button"
-          onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.SHEPHERD_SALARY })}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          {s.payShepherdQuick}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.SHEPHERD_ADVANCE })}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              {s.advanceOption}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.SHEPHERD_SALARY })}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            {s.payShepherdQuick}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">

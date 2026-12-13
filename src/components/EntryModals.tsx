@@ -21,6 +21,10 @@ import {
   parseLandExpenseSubCategory,
   toDateInputValue,
 } from '../utils/farmCalculations';
+import {
+  BiometricDraftState,
+  ShepherdBiometricPanel,
+} from './ShepherdBiometricPanel';
 
 export interface EntryModalSeed {
   editingEntry?: LedgerEntry | null;
@@ -74,6 +78,12 @@ export const EntryEditorDialog: React.FC<{
   const [receiptBase64, setReceiptBase64] = useState<string | null>(
     editing?.receiptBase64 ?? null,
   );
+  const [biometricState, setBiometricState] = useState<BiometricDraftState>({
+    biometricMethod: editing?.biometricMethod ?? 'NONE',
+    biometricVerifiedAtMillis: editing?.biometricVerifiedAtMillis ?? 0,
+    biometricProofNote: editing?.biometricProofNote ?? '',
+    biometricPhotoBase64: editing?.biometricPhotoBase64 ?? null,
+  });
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -89,6 +99,10 @@ export const EntryEditorDialog: React.FC<{
     category === EntryCategory.SHEPHERD_ADVANCE ||
     category === EntryCategory.SHEPHERD_ADVANCE_RECOVERY ||
     category === EntryCategory.SHEPHERD_SALARY;
+  const isShepherdPayment =
+    isShepherdCategory ||
+    (category === EntryCategory.EXPENSE &&
+      subCategory === ExpenseSubCategory.SHEPHERD_BONUS);
   const isLoanCategory =
     category === EntryCategory.LOAN_TAKEN ||
     category === EntryCategory.LOAN_REPAY ||
@@ -188,6 +202,12 @@ export const EntryEditorDialog: React.FC<{
       receiptBase64,
       entryDateMillis: fromDateInputValue(dateValue),
       paymentMethod: isDeathCategory ? PaymentMethod.CASH : paymentMethod,
+      biometricMethod: isShepherdPayment ? biometricState.biometricMethod : 'NONE',
+      biometricVerifiedAtMillis: isShepherdPayment
+        ? biometricState.biometricVerifiedAtMillis
+        : 0,
+      biometricProofNote: isShepherdPayment ? biometricState.biometricProofNote : '',
+      biometricPhotoBase64: isShepherdPayment ? biometricState.biometricPhotoBase64 : null,
     };
 
     setIsSaving(true);
@@ -456,12 +476,12 @@ export const EntryEditorDialog: React.FC<{
             </div>
           </div>
 
-          {(isShepherdCategory || isLoanCategory) && (
+          {(isShepherdPayment || isLoanCategory) && (
             <div className="space-y-2">
               <label className="block text-xs font-semibold text-[var(--muted)]">
                 {isLoanCategory ? s.fieldPartyName : s.fieldShepherdName}
               </label>
-              {isShepherdCategory && activeFarm.shepherds.length > 0 && (
+              {isShepherdPayment && activeFarm.shepherds.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {activeFarm.shepherds.map((sh) => (
                     <button
@@ -517,6 +537,21 @@ export const EntryEditorDialog: React.FC<{
               className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
             />
           </div>
+
+          {isShepherdPayment && (
+            <ShepherdBiometricPanel
+              s={s}
+              shepherdName={shepherdName}
+              amount={Number(amountText) || 0}
+              paymentLabel={
+                category === EntryCategory.EXPENSE
+                  ? getSubCategoryLabel(subCategory, s)
+                  : getCategoryLabel(category, s)
+              }
+              value={biometricState}
+              onChange={setBiometricState}
+            />
+          )}
 
           <div className="space-y-2 rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5">
             <p className="text-xs font-semibold text-[var(--muted)]">{s.attachBillPhoto}</p>

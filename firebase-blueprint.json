@@ -285,6 +285,26 @@
           "type": "string",
           "enum": ["CASH", "CREDIT"]
         },
+        "biometricMethod": {
+          "type": "string",
+          "description": "Optional biometric verification method for shepherd salary/advance payments",
+          "enum": ["NONE", "ANDROID_BIOMETRIC", "WEBAUTHN_BIOMETRIC", "CAMERA_FACE", "THUMB_PHOTO"],
+          "maxLength": 40
+        },
+        "biometricVerifiedAtMillis": {
+          "type": "integer",
+          "description": "Epoch milliseconds when shepherd biometric verification completed"
+        },
+        "biometricProofNote": {
+          "type": "string",
+          "description": "Summary of biometric verification (method, shepherd, amount)",
+          "maxLength": 200
+        },
+        "biometricPhotoBase64": {
+          "type": "string",
+          "description": "Optional compressed camera face/thumb verification photo base64 payload",
+          "maxLength": 180000
+        },
         "allowedEmails": {
           "type": "array",
           "description": "Bounded list of authorized user emails for farm list queries (max 10 items)"

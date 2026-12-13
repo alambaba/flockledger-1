@@ -60,6 +60,51 @@ export async function compressImageFileToBase64(
   return base64.slice(0, maxChars);
 }
 
+export function compressCanvasToBase64(
+  sourceCanvas: HTMLCanvasElement,
+  options?: { maxChars?: number; maxDimension?: number },
+): string {
+  const maxChars = options?.maxChars ?? 140_000;
+  const maxDim = options?.maxDimension ?? 720;
+
+  let width = sourceCanvas.width;
+  let height = sourceCanvas.height;
+  if (width > maxDim || height > maxDim) {
+    const scale = Math.min(maxDim / width, maxDim / height);
+    width = Math.max(1, Math.round(width * scale));
+    height = Math.max(1, Math.round(height * scale));
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas 2D context unavailable');
+  }
+  ctx.drawImage(sourceCanvas, 0, 0, width, height);
+
+  let quality = 0.78;
+  let result = canvas.toDataURL('image/jpeg', quality);
+  let base64 = stripDataPrefix(result);
+
+  while (base64.length > maxChars && quality > 0.25) {
+    quality -= 0.12;
+    result = canvas.toDataURL('image/jpeg', quality);
+    base64 = stripDataPrefix(result);
+  }
+
+  if (base64.length > maxChars) {
+    canvas.width = Math.max(1, Math.round(width * 0.65));
+    canvas.height = Math.max(1, Math.round(height * 0.65));
+    ctx.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
+    result = canvas.toDataURL('image/jpeg', 0.55);
+    base64 = stripDataPrefix(result);
+  }
+
+  return base64.slice(0, maxChars);
+}
+
 export function stripDataPrefix(dataUrlOrBase64: string): string {
   const idx = dataUrlOrBase64.indexOf(',');
   return idx >= 0 ? dataUrlOrBase64.slice(idx + 1) : dataUrlOrBase64;

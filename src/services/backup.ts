@@ -388,7 +388,11 @@ export function saveDailySnapshot(
   timestampMillis = Date.now(),
 ): boolean {
   const dateKey = getLocalDateKey(timestampMillis);
-  const compactEntries = entries.map((e) => (e.receiptBase64 ? { ...e, receiptBase64: null } : e));
+  const compactEntries = entries.map((e) =>
+    e.receiptBase64 || e.biometricPhotoBase64
+      ? { ...e, receiptBase64: null, biometricPhotoBase64: null }
+      : e,
+  );
   const compactAnimals = animals.map((a) => (a.photoBase64 ? { ...a, photoBase64: null } : a));
   const json = buildFullSafetyBackupJson(farms, compactEntries, compactAnimals, timestampMillis);
   try {
@@ -523,6 +527,8 @@ export function buildBackupJson(
       paymentMethod: entry.paymentMethod,
       loggedBy: entry.createdByName,
       hasReceipt: Boolean(entry.receiptBase64),
+      biometricVerified: Boolean(entry.biometricMethod && entry.biometricMethod !== 'NONE'),
+      biometricProofNote: entry.biometricProofNote ?? '',
       approvalStatus: entry.approvalStatus,
     })),
   };
@@ -831,6 +837,14 @@ export function buildFullSafetyBackupJson(
         userReply: e.userReply,
         allowedEmails: e.allowedEmails,
         paymentMethod: e.paymentMethod,
+        ...(e.biometricMethod && e.biometricMethod !== 'NONE'
+          ? {
+              biometricMethod: e.biometricMethod,
+              biometricVerifiedAtMillis: e.biometricVerifiedAtMillis ?? 0,
+              biometricProofNote: e.biometricProofNote ?? '',
+            }
+          : {}),
+        ...(e.biometricPhotoBase64 ? { biometricPhotoBase64: e.biometricPhotoBase64 } : {}),
       })),
       animals: animals.map((a) => ({
         id: a.id,
@@ -1011,6 +1025,20 @@ export function parseFullSafetyBackupJson(rawJson: string): {
         paymentMethod: parsePaymentMethod(
           typeof obj.paymentMethod === 'string' ? obj.paymentMethod : PaymentMethod.CASH,
         ),
+        biometricMethod:
+          obj.biometricMethod === 'ANDROID_BIOMETRIC' ||
+          obj.biometricMethod === 'WEBAUTHN_BIOMETRIC' ||
+          obj.biometricMethod === 'CAMERA_FACE' ||
+          obj.biometricMethod === 'THUMB_PHOTO'
+            ? obj.biometricMethod
+            : 'NONE',
+        biometricVerifiedAtMillis: Number(obj.biometricVerifiedAtMillis ?? 0),
+        biometricProofNote:
+          typeof obj.biometricProofNote === 'string' ? obj.biometricProofNote : '',
+        biometricPhotoBase64:
+          typeof obj.biometricPhotoBase64 === 'string' && obj.biometricPhotoBase64.trim()
+            ? obj.biometricPhotoBase64
+            : null,
       });
     }
   }

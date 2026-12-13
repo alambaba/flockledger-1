@@ -610,6 +610,25 @@ export interface AppStrings {
   outcomeCountLabel: string;
   confirmOutcomeAction: string;
   tradeSummaryCompareHint: string;
+  biometricSectionTitle: string;
+  biometricSectionSubtitle: string;
+  biometricThumbFaceBtn: string;
+  biometricCameraFaceBtn: string;
+  biometricThumbPhotoBtn: string;
+  biometricVerifiedBadge: string;
+  biometricMethodAndroidLabel: string;
+  biometricMethodWebAuthnLabel: string;
+  biometricMethodCameraFaceLabel: string;
+  biometricMethodThumbPhotoLabel: string;
+  biometricViewPhotoBtn: string;
+  biometricClearBtn: string;
+  biometricEnterShepherdFirst: string;
+  biometricCaptureBtn: string;
+  biometricFlipCameraBtn: string;
+  biometricNotAvailableFallback: string;
+  biometricCancelledMsg: string;
+  biometricCameraErrorMsg: string;
+  biometricUnverifiedHint: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -1248,6 +1267,27 @@ export const sindhiStrings: AppStrings = {
   outcomeCountLabel: 'ڪيترا جانور',
   confirmOutcomeAction: 'محفوظ ڪريو',
   tradeSummaryCompareHint: 'واپار کاتي مطابق موجود مال',
+  biometricSectionTitle: 'ڌراڙ پيمينٽ بايوميٽرڪ تصديق (ٿمب / فيس / ڪيميرا)',
+  biometricSectionSubtitle:
+    'پگھار يا ايڊوانس ڏيڻ وقت فون جي آڱوٺي (Thumb)، فيس ان لاڪ يا لائيو ڪيميرا فوٽو سان پڪي تصديق رڪارڊ ڪريو.',
+  biometricThumbFaceBtn: 'ٿمب / فيس بايوميٽرڪ',
+  biometricCameraFaceBtn: 'لائيو ڪيميرا فيس',
+  biometricThumbPhotoBtn: 'ٿمب / رسيد فوٽو',
+  biometricVerifiedBadge: 'بايوميٽرڪ تصديق ٿيل',
+  biometricMethodAndroidLabel: 'فون ٿمب / فيس بايوميٽرڪ',
+  biometricMethodWebAuthnLabel: 'ڊيوائس بايوميٽرڪ',
+  biometricMethodCameraFaceLabel: 'ڪيميرا فيس فوٽو تصديق',
+  biometricMethodThumbPhotoLabel: 'ٿمب / نقدي فوٽو تصديق',
+  biometricViewPhotoBtn: 'تصديق فوٽو ڏسو',
+  biometricClearBtn: 'تصديق هٽايو',
+  biometricEnterShepherdFirst: 'پھريان مٿي ڌراڙ جو نالو لکو يا چونڊيو.',
+  biometricCaptureBtn: 'فوٽو ڪڍي تصديق ڪريو',
+  biometricFlipCameraBtn: 'ڪيميرا مٽايو',
+  biometricNotAvailableFallback:
+    'هن فون تي ٿمب/فيس بايوميٽرڪ سيٽ ناهي — مھرباني ڪري "لائيو ڪيميرا فيس" يا "ٿمب / رسيد فوٽو" سان تصديق ڪريو.',
+  biometricCancelledMsg: 'بايوميٽرڪ تصديق رد ڪئي وئي.',
+  biometricCameraErrorMsg: 'لائيو ڪيميرا نه کلي سگھي — فون ڪيميرا کولي فوٽو ڪڍيو پيو وڃي.',
+  biometricUnverifiedHint: 'تصديق اختياري آهي، پر پگھار/ايڊوانس لاءِ ٿمب يا ڪيميرا تصديق بھتر آھي.',
 };
 
 export const englishStrings: AppStrings = {
@@ -1884,6 +1924,27 @@ export const englishStrings: AppStrings = {
   outcomeCountLabel: 'Number of animals',
   confirmOutcomeAction: 'Confirm Update',
   tradeSummaryCompareHint: 'Trade Ledger Flock Count',
+  biometricSectionTitle: 'Shepherd Payment Biometric Verification (Thumb / Face / Camera)',
+  biometricSectionSubtitle:
+    'Verify salary or advance handover with phone Thumb/Face biometric or live Camera Face / Thumb photo proof.',
+  biometricThumbFaceBtn: 'Thumb / Face Biometric',
+  biometricCameraFaceBtn: 'Live Camera Face',
+  biometricThumbPhotoBtn: 'Thumb / Cash Photo',
+  biometricVerifiedBadge: 'Biometric Verified',
+  biometricMethodAndroidLabel: 'Phone Thumb / Face Biometric',
+  biometricMethodWebAuthnLabel: 'Device Biometric',
+  biometricMethodCameraFaceLabel: 'Camera Face Verification',
+  biometricMethodThumbPhotoLabel: 'Thumb / Cash Photo Proof',
+  biometricViewPhotoBtn: 'Biometric Photo',
+  biometricClearBtn: 'Clear',
+  biometricEnterShepherdFirst: 'Enter or select the shepherd name above first.',
+  biometricCaptureBtn: 'Capture & Verify',
+  biometricFlipCameraBtn: 'Switch Camera',
+  biometricNotAvailableFallback:
+    'Thumb/Face biometric is not enrolled on this device — use Live Camera Face or Thumb/Cash Photo instead.',
+  biometricCancelledMsg: 'Biometric verification was cancelled.',
+  biometricCameraErrorMsg: 'Live preview unavailable — opening device camera instead.',
+  biometricUnverifiedHint: 'Optional, recommended when handing over salary or advance cash.',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

@@ -26,6 +26,7 @@ import {
   AnimalStage,
   AnimalStatus,
   ApprovalStatus,
+  BiometricVerificationMethod,
   CommentStatus,
   EntryCategory,
   Farm,
@@ -203,8 +204,8 @@ export function saveLocalStore(data: LocalStoreData): void {
     ...data,
     entries: data.entries.map((e) => {
       const keepReceipt = isOfflineOnly || pendingEntrySet.has(e.id);
-      if (keepReceipt || !e.receiptBase64) return e;
-      return { ...e, receiptBase64: null };
+      if (keepReceipt || (!e.receiptBase64 && !e.biometricPhotoBase64)) return e;
+      return { ...e, receiptBase64: null, biometricPhotoBase64: null };
     }),
     animals: (data.animals ?? []).map((a) => {
       const keepPhoto = isOfflineOnly || pendingAnimalSet.has(a.id);
@@ -221,7 +222,9 @@ export function saveLocalStore(data: LocalStoreData): void {
       const emergencyCompact: LocalStoreData = {
         ...compactData,
         entries: compactData.entries.map((e) =>
-          e.receiptBase64 ? { ...e, receiptBase64: null } : e,
+          e.receiptBase64 || e.biometricPhotoBase64
+            ? { ...e, receiptBase64: null, biometricPhotoBase64: null }
+            : e,
         ),
         animals: (compactData.animals ?? []).map((a) =>
           a.photoBase64 ? { ...a, photoBase64: null } : a,
@@ -335,6 +338,18 @@ function sanitizeFarm(farm: Farm): Farm {
   };
 }
 
+function parseBiometricMethod(raw?: unknown): BiometricVerificationMethod {
+  if (
+    raw === 'ANDROID_BIOMETRIC' ||
+    raw === 'WEBAUTHN_BIOMETRIC' ||
+    raw === 'CAMERA_FACE' ||
+    raw === 'THUMB_PHOTO'
+  ) {
+    return raw;
+  }
+  return 'NONE';
+}
+
 function sanitizeEntry(entry: LedgerEntry): LedgerEntry {
   return {
     ...entry,
@@ -358,6 +373,13 @@ function sanitizeEntry(entry: LedgerEntry): LedgerEntry {
     adminNote: (entry.adminNote ?? '').trim().slice(0, 400),
     userReply: (entry.userReply ?? '').trim().slice(0, 400),
     paymentMethod: parsePaymentMethod(entry.paymentMethod),
+    biometricMethod: parseBiometricMethod(entry.biometricMethod),
+    biometricVerifiedAtMillis: Math.max(0, Math.round(entry.biometricVerifiedAtMillis ?? 0)),
+    biometricProofNote: (entry.biometricProofNote ?? '').trim().slice(0, 200),
+    biometricPhotoBase64:
+      entry.biometricPhotoBase64 && entry.biometricPhotoBase64.length <= 180000
+        ? entry.biometricPhotoBase64
+        : null,
     allowedEmails: sanitizeEmails(entry.allowedEmails, 10),
   };
 }
@@ -924,6 +946,10 @@ export async function saveEntryRemote(
     adminNote: entry.adminNote,
     userReply: entry.userReply,
     paymentMethod: entry.paymentMethod,
+    biometricMethod: entry.biometricMethod ?? 'NONE',
+    biometricVerifiedAtMillis: entry.biometricVerifiedAtMillis ?? 0,
+    biometricProofNote: entry.biometricProofNote ?? '',
+    biometricPhotoBase64: entry.biometricPhotoBase64 ?? null,
     allowedEmails: entry.allowedEmails,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -960,6 +986,10 @@ export async function saveEntryRemote(
         adminNote: entry.adminNote,
         userReply: entry.userReply,
         paymentMethod: entry.paymentMethod,
+        biometricMethod: entry.biometricMethod ?? 'NONE',
+        biometricVerifiedAtMillis: entry.biometricVerifiedAtMillis ?? 0,
+        biometricProofNote: entry.biometricProofNote ?? '',
+        biometricPhotoBase64: entry.biometricPhotoBase64 ?? null,
         allowedEmails: entry.allowedEmails,
         ...(!('createdByUid' in prevData) ? { createdByUid: entry.createdByUid } : {}),
         ...(!('createdByName' in prevData) ? { createdByName: entry.createdByName } : {}),
@@ -1371,6 +1401,12 @@ function docToEntry(id: string, farmId: string, data: Record<string, unknown>): 
     paymentMethod: parsePaymentMethod(
       typeof data.paymentMethod === 'string' ? data.paymentMethod : PaymentMethod.CASH,
     ),
+    biometricMethod: parseBiometricMethod(data.biometricMethod),
+    biometricVerifiedAtMillis: Number(data.biometricVerifiedAtMillis ?? 0),
+    biometricProofNote:
+      typeof data.biometricProofNote === 'string' ? data.biometricProofNote : '',
+    biometricPhotoBase64:
+      typeof data.biometricPhotoBase64 === 'string' ? data.biometricPhotoBase64 : null,
     allowedEmails: allowedRaw.filter((e): e is string => typeof e === 'string'),
     ...(cloudCreatedAtMillis !== undefined ? { cloudCreatedAtMillis } : {}),
     ...(cloudUpdatedAtMillis !== undefined ? { cloudUpdatedAtMillis } : {}),

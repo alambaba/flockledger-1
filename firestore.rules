@@ -156,6 +156,7 @@ service cloud.firestore {
           'livestockCount', 'shepherdName', 'title', 'note', 'receiptBase64',
           'entryDateMillis', 'createdAtMillis', 'updatedAtMillis',
           'approvalStatus', 'adminNote', 'userReply', 'paymentMethod',
+          'biometricMethod', 'biometricVerifiedAtMillis', 'biometricProofNote', 'biometricPhotoBase64',
           'allowedEmails', 'createdAt', 'updatedAt'
         ])
         && data.farmId == farmId
@@ -183,6 +184,10 @@ service cloud.firestore {
         && isValidString(data.adminNote, 0, 400)
         && isValidString(data.userReply, 0, 400)
         && data.paymentMethod in ['CASH', 'CREDIT']
+        && (!('biometricMethod' in data) || data.biometricMethod in ['NONE', 'ANDROID_BIOMETRIC', 'WEBAUTHN_BIOMETRIC', 'CAMERA_FACE', 'THUMB_PHOTO'])
+        && (!('biometricVerifiedAtMillis' in data) || (data.biometricVerifiedAtMillis is int && data.biometricVerifiedAtMillis >= 0))
+        && (!('biometricProofNote' in data) || isValidString(data.biometricProofNote, 0, 200))
+        && isValidOptionalNullableString(data, 'biometricPhotoBase64', 180000)
         && isValidStringList(data.allowedEmails, 10);
     }
 
@@ -459,8 +464,9 @@ service cloud.firestore {
                   'category', 'subCategory', 'amount', 'livestockCount',
                   'shepherdName', 'title', 'note', 'receiptBase64',
                   'entryDateMillis', 'createdAtMillis', 'updatedAtMillis', 'approvalStatus',
-                  'adminNote', 'userReply', 'paymentMethod', 'allowedEmails',
-                  'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+                  'adminNote', 'userReply', 'paymentMethod',
+                  'biometricMethod', 'biometricVerifiedAtMillis', 'biometricProofNote', 'biometricPhotoBase64',
+                  'allowedEmails', 'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
                 ])
               )
               || (
