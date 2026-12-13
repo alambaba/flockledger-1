@@ -1,4 +1,4 @@
-name: Build Android AAB (Play Store)
+name: Build Android AAB & APK
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   aab:
-    name: Build and release flockledger-1 AAB
+    name: Build and release flockledger-1 AAB & APK
     runs-on: ubuntu-latest
 
     steps:
@@ -96,20 +96,24 @@ jobs:
             echo "PLAYSTORE_KEY_PASSWORD=${KEY_PASS}"
           } >> "$GITHUB_ENV"
 
-      - name: Build Android App Bundle (AAB)
+      - name: Build Android App Bundle (AAB) & APK
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon bundleRelease
+          ./gradlew --no-daemon bundleRelease assembleRelease
 
-      - name: Name the AAB
+      - name: Package & Verify AAB and APK
         run: |
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$AAB"
+          test -f "$APK"
           mkdir -p release-output
 
-          cp android/app/build/outputs/bundle/release/app-release.aab \
-            "release-output/flockledger-1-v${{ steps.version.outputs.name }}.aab"
+          cp "$AAB" "release-output/flockledger-1-v${{ steps.version.outputs.name }}.aab"
+          cp "$APK" "release-output/flockledger-1-v${{ steps.version.outputs.name }}.apk"
 
-      - name: Upload AAB to the run
+      - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
           name: flockledger-1-AAB
@@ -117,18 +121,28 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Play Store AAB release
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flockledger-1-APK
+          path: release-output/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Play Store AAB & Direct APK Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ steps.version.outputs.name }}"
-          NOTES="Upload flockledger-1-v${{ steps.version.outputs.name }}.aab to Google Play Console (Internal Testing / Production). Package: com.flockledger.app | Upload SHA-1: ${{ steps.signing.outputs.sha1 }}"
+          AAB_FILE="release-output/flockledger-1-v${{ steps.version.outputs.name }}.aab"
+          APK_FILE="release-output/flockledger-1-v${{ steps.version.outputs.name }}.apk"
+          NOTES="Download flockledger-1-v${{ steps.version.outputs.name }}.apk to install directly for testing, or upload flockledger-1-v${{ steps.version.outputs.name }}.aab to Google Play Console. Package: com.flockledger.app | Signing SHA-1: ${{ steps.signing.outputs.sha1 }}"
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-output/*.aab --clobber
+            gh release upload "$TAG" "$AAB_FILE" "$APK_FILE" --clobber
           else
-            gh release create "$TAG" release-output/*.aab \
+            gh release create "$TAG" "$AAB_FILE" "$APK_FILE" \
               --target "${GITHUB_SHA}" \
-              --title "flockledger-1 ${TAG} (AAB)" \
+              --title "flockledger-1 ${TAG} (AAB & APK)" \
               --notes "$NOTES"
           fi
