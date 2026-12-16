@@ -195,32 +195,32 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
 
   return (
     <div className="space-y-5 min-w-0 max-w-full">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">{s.reportsPageTitle}</h2>
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="text-xl sm:text-2xl font-bold">{s.reportsPageTitle}</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => exportCsv(filteredEntries, `flockledger-1_${exportTag}.xlsx`)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[46px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <Download className="w-4 h-4" />
-            {s.exportCsvShare}
+            <Download className="w-4 h-4 shrink-0" />
+            <span className="truncate">{s.exportCsvShare}</span>
           </button>
           <button
             type="button"
             onClick={() => exportFilteredJson(filteredEntries, exportTag)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[46px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <Download className="w-4 h-4" />
-            {s.exportJsonLabel}
+            <Download className="w-4 h-4 shrink-0" />
+            <span className="truncate">{s.exportJsonLabel}</span>
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold cursor-pointer hover:opacity-95"
+            className="col-span-2 sm:col-span-1 min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer hover:opacity-95"
           >
-            <Printer className="w-4 h-4" />
-            {s.printA4Action}
+            <Printer className="w-4 h-4 shrink-0" />
+            <span className="truncate">{s.printA4Action}</span>
           </button>
         </div>
       </div>
@@ -237,23 +237,25 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       </div>
 
       {/* Filter Controls */}
-      <div className="no-print rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="no-print rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {[
             { mode: ReportFilterMode.DAILY, label: s.filterDaily },
             { mode: ReportFilterMode.MONTHLY, label: s.filterMonthly },
             { mode: ReportFilterMode.YEARLY, label: s.filterYearly },
             { mode: ReportFilterMode.CATEGORY, label: s.filterCategories },
             { mode: ReportFilterMode.CUSTOM, label: s.filterCustom },
-          ].map((m) => (
+          ].map((m, idx) => (
             <button
               key={m.mode}
               type="button"
               onClick={() => setFilterMode(m.mode)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+              className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center leading-snug ${
+                idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+              } ${
                 filterMode === m.mode
                   ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                  : 'bg-[var(--surface)] border-[var(--outline)]'
+                  : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
               }`}
             >
               {m.label}
@@ -263,17 +265,17 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
 
         {filterMode === ReportFilterMode.DAILY && (
           <div className="space-y-2 pt-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-[auto_1fr_auto] items-center gap-2">
               <button
                 type="button"
                 onClick={() => stepDay(-1)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
               >
-                <ChevronLeft className="w-4 h-4" />
-                {s.previousDayAction}
+                <ChevronLeft className="w-4 h-4 shrink-0" />
+                <span>{s.previousDayAction}</span>
               </button>
-              <div className="flex items-center gap-2 min-w-0">
-                <label className="text-xs text-[var(--muted)] hidden sm:inline">
+              <div className="col-span-2 sm:col-span-1 order-first sm:order-none flex items-center justify-center gap-2 min-w-0">
+                <label className="text-sm text-[var(--muted)] hidden sm:inline shrink-0">
                   {s.selectedDateLabel}:
                 </label>
                 <input
@@ -282,59 +284,59 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                   onChange={(e) => {
                     if (e.target.value) setSelectedDateStr(e.target.value);
                   }}
-                  className="px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-bold tabular-nums"
+                  className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-bold tabular-nums text-center"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => stepDay(1)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
               >
-                {s.nextDayAction}
-                <ChevronRight className="w-4 h-4" />
+                <span>{s.nextDayAction}</span>
+                <ChevronRight className="w-4 h-4 shrink-0" />
               </button>
             </div>
           </div>
         )}
 
         {filterMode === ReportFilterMode.MONTHLY && (
-          <div className="flex items-center justify-between gap-2 pt-1">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1">
             <button
               type="button"
               onClick={() => stepMonth(-1)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
             >
-              <ChevronLeft className="w-4 h-4" />
-              {s.previousMonthAction}
+              <ChevronLeft className="w-4 h-4 shrink-0" />
+              <span className="truncate">{s.previousMonthAction}</span>
             </button>
-            <span className="text-sm font-bold tabular-nums">
+            <span className="text-sm sm:text-base font-bold tabular-nums px-2 text-center">
               {formatMonthYear(year, month)}
             </span>
             <button
               type="button"
               onClick={() => stepMonth(1)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
             >
-              {s.nextMonthAction}
-              <ChevronRight className="w-4 h-4" />
+              <span className="truncate">{s.nextMonthAction}</span>
+              <ChevronRight className="w-4 h-4 shrink-0" />
             </button>
           </div>
         )}
 
         {filterMode === ReportFilterMode.YEARLY && (
-          <div className="flex items-center justify-between gap-2 pt-1">
+          <div className="grid grid-cols-3 items-center gap-2 pt-1">
             <button
               type="button"
               onClick={() => setYear((y) => y - 1)}
-              className="px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-bold cursor-pointer hover:bg-[var(--card-hi)]"
             >
               -1
             </button>
-            <span className="text-sm font-bold tabular-nums">{year}</span>
+            <span className="text-base font-bold tabular-nums text-center">{year}</span>
             <button
               type="button"
               onClick={() => setYear((y) => y + 1)}
-              className="px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-bold cursor-pointer hover:bg-[var(--card-hi)]"
             >
               +1
             </button>
@@ -342,18 +344,18 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
         )}
 
         {filterMode === ReportFilterMode.CATEGORY && (
-          <div className="space-y-2 pt-1">
-            <div className="flex flex-wrap gap-1.5">
+          <div className="space-y-3 pt-1">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setSelectedCategory(null);
                   setSelectedSubCategory(null);
                 }}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
+                className={`col-span-2 sm:col-span-3 lg:col-span-4 min-h-[46px] px-3.5 py-2 rounded-xl text-sm font-bold border cursor-pointer flex items-center justify-center text-center ${
                   selectedCategory === null
                     ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                    : 'bg-[var(--surface)] border-[var(--outline)]'
+                    : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
                 }`}
               >
                 {s.catAll}
@@ -366,10 +368,10 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                     setSelectedCategory(cat);
                     setSelectedSubCategory(null);
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${
+                  className={`min-h-[46px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center leading-snug ${
                     selectedCategory === cat
                       ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                      : 'bg-[var(--surface)] border-[var(--outline)]'
+                      : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
                   }`}
                 >
                   {getCategoryLabel(cat, s)}
@@ -377,7 +379,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
               ))}
             </div>
             {selectedCategory === EntryCategory.EXPENSE && (
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[var(--outline)]/70">
                 {Object.values(ExpenseSubCategory).map((sub) => (
                   <button
                     key={sub}
@@ -385,10 +387,10 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                     onClick={() =>
                       setSelectedSubCategory((prev) => (prev === sub ? null : sub))
                     }
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
+                    className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center leading-snug ${
                       selectedSubCategory === sub
                         ? 'bg-[var(--amber)] text-white border-[var(--amber)]'
-                        : 'bg-[var(--surface)] border-[var(--outline)]'
+                        : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
                     }`}
                   >
                     {getSubCategoryLabel(sub, s)}
@@ -402,7 +404,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                   value={selectedSubCategory ?? ''}
                   onChange={(e) => setSelectedSubCategory(e.target.value || null)}
                   aria-label={s.fieldLandSubCategory}
-                  className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
                 >
                   <option value="">{s.catAll}</option>
                   {Object.values(LandExpenseSubCategory).map((sub) => (
@@ -419,32 +421,36 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
         {filterMode === ReportFilterMode.CUSTOM && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="space-y-1 min-w-0">
-              <label className="block text-xs text-[var(--muted)]">{s.startDateLabel}</label>
+              <label className="block text-sm font-medium text-[var(--muted)]">
+                {s.startDateLabel}
+              </label>
               <input
                 type="date"
                 value={startDateStr}
                 onChange={(e) => setStartDateStr(e.target.value)}
-                className="w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
+                className="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
               />
             </div>
             <div className="space-y-1 min-w-0">
-              <label className="block text-xs text-[var(--muted)]">{s.endDateLabel}</label>
+              <label className="block text-sm font-medium text-[var(--muted)]">
+                {s.endDateLabel}
+              </label>
               <input
                 type="date"
                 value={endDateStr}
                 onChange={(e) => setEndDateStr(e.target.value)}
-                className="w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs"
+                className="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
               />
             </div>
           </div>
         )}
 
-        <label className="inline-flex items-center gap-2 text-xs text-[var(--muted)] pt-1 cursor-pointer">
+        <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[var(--muted)] pt-1 cursor-pointer">
           <input
             type="checkbox"
             checked={includePending}
             onChange={(e) => setIncludePending(e.target.checked)}
-            className="rounded"
+            className="w-4 h-4 rounded"
           />
           <span>{s.includePendingPdfLabel}</span>
         </label>
@@ -456,7 +462,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           <button
             type="button"
             onClick={() => setShowDateBreakdown((v) => !v)}
-            className="w-full px-4 py-3 flex items-center justify-between gap-2 text-xs font-bold cursor-pointer hover:bg-[var(--surface)]"
+            className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 text-sm font-bold cursor-pointer hover:bg-[var(--surface)]"
           >
             <span className="inline-flex items-center gap-2">
               <Calendar className="w-4 h-4 text-[var(--emerald)] shrink-0" />
@@ -470,14 +476,14 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           </button>
 
           {showDateBreakdown && (
-            <div className="px-4 pb-3.5 pt-1 border-t border-[var(--outline)] space-y-2 max-h-64 overflow-y-auto">
+            <div className="px-4 pb-3.5 pt-2 border-t border-[var(--outline)] space-y-2.5 max-h-72 overflow-y-auto">
               {dateWiseGroups.map((group) => {
                 const isActiveDay =
                   filterMode === ReportFilterMode.DAILY && selectedDateStr === group.dateKey;
                 return (
                   <div
                     key={group.dateKey}
-                    className={`rounded-xl border p-2.5 flex flex-wrap items-center justify-between gap-2 transition ${
+                    className={`rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition ${
                       isActiveDay
                         ? 'border-[var(--emerald)] bg-[var(--emerald-container)]/40'
                         : 'border-[var(--outline)] bg-[var(--surface)]'
@@ -491,33 +497,33 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       }}
                       className="text-start min-w-0 flex-1 cursor-pointer"
                     >
-                      <p className="text-xs font-bold tabular-nums">
+                      <p className="text-sm font-bold tabular-nums">
                         {group.dateKey} ·{' '}
                         {s.filteredCountLabel.replace('%d', String(group.entries.length))}
                       </p>
-                      <p className="text-[11px] text-[var(--muted)] tabular-nums truncate">
+                      <p className="text-xs text-[var(--muted)] tabular-nums truncate">
                         +{formatPKR(group.inflows, s.currencyPrefix)} · -
                         {formatPKR(group.outflows, s.currencyPrefix)}
                       </p>
                     </button>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="grid grid-cols-2 gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() =>
                           exportCsv(group.entries, `flockledger-1_${group.dateKey}.xlsx`)
                         }
-                        className="px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card-hi)]"
+                        className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
                       >
-                        <Download className="w-3 h-3" />
-                        Excel
+                        <Download className="w-3.5 h-3.5 shrink-0" />
+                        <span>Excel</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => exportFilteredJson(group.entries, group.dateKey)}
-                        className="px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-[var(--card-hi)]"
+                        className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
                       >
-                        <Download className="w-3 h-3" />
-                        JSON
+                        <Download className="w-3.5 h-3.5 shrink-0" />
+                        <span>JSON</span>
                       </button>
                     </div>
                   </div>
@@ -619,7 +625,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
 
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer"
           >
             <MessageSquarePlus className="w-4 h-4" />
             {s.sendCommentAction}
@@ -674,9 +680,9 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenEntryModal({ editingEntry: linked })}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer"
+                          className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer"
                         >
-                          <Edit3 className="w-3.5 h-3.5" />
+                          <Edit3 className="w-4 h-4" />
                           {s.editFlaggedEntryAction}
                         </button>
                       )}
@@ -693,16 +699,16 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                               }))
                             }
                             placeholder={s.adminReplyHint}
-                            className="min-w-0 w-full sm:w-auto sm:flex-1 px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-xs"
+                            className="min-w-0 min-h-[40px] w-full sm:w-auto sm:flex-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm"
                           />
                           <button
                             type="button"
                             onClick={() =>
                               resolveComment(comment.id, replyDrafts[comment.id] ?? '')
                             }
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+                            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <CheckCircle2 className="w-4 h-4" />
                             {s.markResolvedAction}
                           </button>
                         </>
@@ -710,7 +716,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => deleteComment(comment.id)}
-                        className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
+                        className="min-w-[40px] min-h-[40px] p-2 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-500/10 flex items-center justify-center cursor-pointer"
                         aria-label={s.deleteEntry}
                       >
                         <Trash2 className="w-4 h-4" />

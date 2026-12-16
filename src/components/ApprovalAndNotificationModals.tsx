@@ -71,11 +71,11 @@ export const AdminReviewDialog: React.FC<{
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--outline)]">
-          <h3 className="text-base font-bold">{title}</h3>
+          <h3 className="text-base sm:text-lg font-bold">{title}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer"
+            className="w-10 h-10 rounded-xl hover:bg-[var(--card-hi)] flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -118,18 +118,18 @@ export const AdminReviewDialog: React.FC<{
             <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
           )}
 
-          <div className="flex items-center justify-end gap-2">
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer"
             >
               {s.cancel}
             </button>
             <button
               type="submit"
               disabled={busy}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60 ${
+              className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer disabled:opacity-60 ${
                 mode === 'APPROVE'
                   ? 'bg-[var(--emerald)] text-[var(--on-emerald)]'
                   : mode === 'REJECT'
@@ -137,14 +137,16 @@ export const AdminReviewDialog: React.FC<{
                     : 'bg-amber-600 text-white'
               }`}
             >
-              {mode === 'APPROVE' && <Check className="w-4 h-4" />}
-              {mode === 'REJECT' && <X className="w-4 h-4" />}
-              {mode === 'QUESTION' && <HelpCircle className="w-4 h-4" />}
-              {mode === 'APPROVE'
-                ? s.approveAction
-                : mode === 'REJECT'
-                  ? s.rejectAction
-                  : s.askQuestionAction}
+              {mode === 'APPROVE' && <Check className="w-4 h-4 shrink-0" />}
+              {mode === 'REJECT' && <X className="w-4 h-4 shrink-0" />}
+              {mode === 'QUESTION' && <HelpCircle className="w-4 h-4 shrink-0" />}
+              <span>
+                {mode === 'APPROVE'
+                  ? s.approveAction
+                  : mode === 'REJECT'
+                    ? s.rejectAction
+                    : s.askQuestionAction}
+              </span>
             </button>
           </div>
         </form>
@@ -183,11 +185,11 @@ export const UserReplyDialog: React.FC<{
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--outline)]">
-          <h3 className="text-base font-bold">{s.replyModalTitle}</h3>
+          <h3 className="text-base sm:text-lg font-bold">{s.replyModalTitle}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer"
+            className="w-10 h-10 rounded-xl hover:bg-[var(--card-hi)] flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -225,21 +227,21 @@ export const UserReplyDialog: React.FC<{
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-1">
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer"
             >
               {s.cancel}
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-60"
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer disabled:opacity-60"
             >
-              <Send className="w-3.5 h-3.5" />
-              {s.replyAndResubmitAction}
+              <Send className="w-4 h-4 shrink-0" />
+              <span>{s.replyAndResubmitAction}</span>
             </button>
           </div>
         </form>
@@ -326,16 +328,16 @@ export const NotificationsModal: React.FC<{
               <button
                 type="button"
                 onClick={markAllNotificationsRead}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs sm:text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
               >
-                <CheckCheck className="w-3.5 h-3.5" />
-                {s.markAllReadAction}
+                <CheckCheck className="w-4 h-4 shrink-0" />
+                <span>{s.markAllReadAction}</span>
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer"
+              className="w-10 h-10 rounded-xl hover:bg-[var(--card-hi)] flex items-center justify-center cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -403,7 +405,7 @@ export const NotificationsModal: React.FC<{
                   )}
 
                   {canReply && linkedEntry && (
-                    <div className="pt-1 ps-9">
+                    <div className="pt-1.5 sm:ps-9">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -412,10 +414,10 @@ export const NotificationsModal: React.FC<{
                           onClose();
                           onReplyQuestion(linkedEntry);
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer hover:opacity-95"
+                        className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold cursor-pointer hover:opacity-95"
                       >
-                        <MessageSquareReply className="w-3.5 h-3.5" />
-                        {s.replyAndResubmitAction}
+                        <MessageSquareReply className="w-4 h-4 shrink-0" />
+                        <span>{s.replyAndResubmitAction}</span>
                       </button>
                     </div>
                   )}

@@ -38,7 +38,7 @@ export const EntryEditorDialog: React.FC<{
   seed: EntryModalSeed;
   onClose: () => void;
 }> = ({ seed, onClose }) => {
-  const { s, isAdmin, activeFarm, saveEntry, deleteEntry } = useFlock();
+  const { s, isAdmin, activeFarm, shepherds, saveEntry, deleteEntry } = useFlock();
   const editing = seed.editingEntry ?? null;
 
   const allowedCategories = isAdmin
@@ -267,7 +267,7 @@ export const EntryEditorDialog: React.FC<{
             <label className="block text-xs font-semibold text-[var(--muted)]">
               {s.fieldCategory}
             </label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {allowedCategories.map((cat) => {
                 const active = category === cat;
                 return (
@@ -275,7 +275,7 @@ export const EntryEditorDialog: React.FC<{
                     key={cat}
                     type="button"
                     onClick={() => setCategory(cat)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                    className={`min-h-[46px] px-3 py-2 rounded-xl text-sm font-semibold border transition cursor-pointer flex items-center justify-center text-center leading-snug ${
                       active
                         ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
                         : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
@@ -293,7 +293,7 @@ export const EntryEditorDialog: React.FC<{
               <label className="block text-xs font-semibold text-[var(--muted)]">
                 {s.fieldSubCategory}
               </label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {Object.values(ExpenseSubCategory).map((sub) => {
                   const active = subCategory === sub;
                   return (
@@ -301,7 +301,7 @@ export const EntryEditorDialog: React.FC<{
                       key={sub}
                       type="button"
                       onClick={() => setSubCategory(sub)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                      className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border transition cursor-pointer flex items-center justify-center text-center leading-snug ${
                         active
                           ? 'bg-[var(--amber)] text-white border-[var(--amber)]'
                           : 'bg-[var(--surface)] text-[var(--ink)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
@@ -346,7 +346,7 @@ export const EntryEditorDialog: React.FC<{
           )}
 
           {isLivestockCategory && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className={`grid gap-2 ${isAdmin ? 'grid-cols-3' : 'grid-cols-2'}`}>
               {[
                 { cat: EntryCategory.LIVESTOCK_BUY, label: s.buyOption },
                 { cat: EntryCategory.LIVESTOCK_SELL, label: s.sellOption },
@@ -358,7 +358,7 @@ export const EntryEditorDialog: React.FC<{
                   key={opt.cat}
                   type="button"
                   onClick={() => setCategory(opt.cat)}
-                  className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                  className={`min-h-[44px] px-2 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center ${
                     category === opt.cat
                       ? 'bg-[var(--emerald-container)] text-[var(--on-emerald-container)] border-[var(--emerald)]'
                       : 'bg-[var(--surface)] border-[var(--outline)]'
@@ -371,7 +371,7 @@ export const EntryEditorDialog: React.FC<{
           )}
 
           {isShepherdCategory && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className={`grid gap-2 ${isAdmin ? 'grid-cols-3' : 'grid-cols-1'}`}>
               {[
                 ...(isAdmin
                   ? [
@@ -388,7 +388,7 @@ export const EntryEditorDialog: React.FC<{
                   key={opt.cat}
                   type="button"
                   onClick={() => setCategory(opt.cat)}
-                  className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                  className={`min-h-[44px] px-2 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center ${
                     category === opt.cat
                       ? 'bg-[var(--emerald-container)] text-[var(--on-emerald-container)] border-[var(--emerald)]'
                       : 'bg-[var(--surface)] border-[var(--outline)]'
@@ -414,7 +414,7 @@ export const EntryEditorDialog: React.FC<{
                     key={m.val}
                     type="button"
                     onClick={() => setPaymentMethod(m.val)}
-                    className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center ${
                       paymentMethod === m.val
                         ? 'bg-[var(--emerald-container)] text-[var(--on-emerald-container)] border-[var(--emerald)]'
                         : 'bg-[var(--surface)] border-[var(--outline)]'
@@ -481,17 +481,22 @@ export const EntryEditorDialog: React.FC<{
               <label className="block text-xs font-semibold text-[var(--muted)]">
                 {isLoanCategory ? s.fieldPartyName : s.fieldShepherdName}
               </label>
-              {isShepherdPayment && activeFarm.shepherds.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {activeFarm.shepherds.map((sh) => (
+              {isShepherdPayment && (shepherds.length > 0 || activeFarm.shepherds.length > 0) && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {Array.from(
+                    new Set([
+                      ...shepherds.map((sh) => sh.name.trim()).filter(Boolean),
+                      ...activeFarm.shepherds.map((sh) => sh.trim()).filter(Boolean),
+                    ]),
+                  ).map((sh) => (
                     <button
                       key={sh}
                       type="button"
                       onClick={() => setShepherdName(sh)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
+                      className={`min-h-[42px] px-3 py-1.5 rounded-xl text-sm font-semibold border cursor-pointer truncate text-center ${
                         shepherdName.trim() === sh
                           ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                          : 'bg-[var(--surface)] border-[var(--outline)]'
+                          : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
                       }`}
                     >
                       {sh}
@@ -570,31 +575,33 @@ export const EntryEditorDialog: React.FC<{
               className="hidden"
               onChange={handleImagePick}
             />
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+              className={`grid gap-2 ${receiptSrc ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}
+            >
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
               >
-                <ImagePlus className="w-4 h-4" />
-                {s.pickFromGallery}
+                <ImagePlus className="w-4 h-4 shrink-0" />
+                <span>{s.pickFromGallery}</span>
               </button>
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
               >
-                <Camera className="w-4 h-4" />
-                {s.takePhotoCamera}
+                <Camera className="w-4 h-4 shrink-0" />
+                <span>{s.takePhotoCamera}</span>
               </button>
               {receiptSrc && (
                 <button
                   type="button"
                   onClick={() => setReceiptBase64(null)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-semibold cursor-pointer"
+                  className="col-span-2 sm:col-span-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-red-500/30 text-red-600 dark:text-red-400 text-sm font-semibold cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  {s.removePhoto}
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <span>{s.removePhoto}</span>
                 </button>
               )}
             </div>
@@ -615,33 +622,33 @@ export const EntryEditorDialog: React.FC<{
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
             {editing && isAdmin ? (
               <button
                 type="button"
                 onClick={handleDelete}
                 disabled={isSaving}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-red-500/40 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-500/10 cursor-pointer disabled:opacity-60"
+                className="min-h-[46px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-red-500/40 text-red-600 dark:text-red-400 text-sm font-semibold hover:bg-red-500/10 cursor-pointer disabled:opacity-60"
               >
-                <Trash2 className="w-4 h-4" />
-                {confirmDelete ? `${s.confirm} ${s.deleteEntry}` : s.deleteEntry}
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <span>{confirmDelete ? `${s.confirm} ${s.deleteEntry}` : s.deleteEntry}</span>
               </button>
             ) : (
-              <span />
+              <span className="hidden sm:block" />
             )}
 
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:w-auto">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                className="min-h-[46px] px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer"
               >
                 {s.cancel}
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-5 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60"
+                className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer hover:opacity-95 disabled:opacity-60"
               >
                 {editing ? s.updateEntry : s.saveEntry}
               </button>

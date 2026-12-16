@@ -289,56 +289,68 @@ export const SheepCounterScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => setCounted((c) => Math.max(0, c - 1))}
-            className="px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-bold tabular-nums cursor-pointer hover:bg-[var(--card-hi)]"
-          >
-            -1
-          </button>
-          <button
-            type="button"
-            onClick={() => setCounted((c) => c + 1)}
-            className="px-6 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold tabular-nums cursor-pointer hover:opacity-95"
-          >
-            +1
-          </button>
-          <button
-            type="button"
-            onClick={() => setCounted((c) => c + 5)}
-            className="px-5 py-2.5 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-bold tabular-nums cursor-pointer"
-          >
-            +5
-          </button>
-          <button
-            type="button"
-            onClick={() => setCounted((c) => c + 10)}
-            className="px-5 py-2.5 rounded-xl bg-[var(--amber-container)] text-[var(--on-amber-container)] text-sm font-bold tabular-nums cursor-pointer"
-          >
-            +10
-          </button>
-          {summary.currentFlockCount > 0 && counted !== summary.currentFlockCount && (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-4 gap-2">
             <button
               type="button"
-              onClick={() => setCounted(summary.currentFlockCount)}
-              className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl border border-[var(--emerald)]/40 bg-[var(--emerald-container)]/50 text-[var(--on-emerald-container)] text-xs font-semibold tabular-nums cursor-pointer"
+              onClick={() => setCounted((c) => Math.max(0, c - 1))}
+              className="min-h-[48px] px-3 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-base font-bold tabular-nums cursor-pointer hover:bg-[var(--card-hi)]"
             >
-              <Check className="w-3.5 h-3.5" />
-              {s.counterMatchBookBtn} ({summary.currentFlockCount})
+              -1
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setCounted(0);
-              setMarkers([]);
-            }}
-            className="inline-flex items-center gap-1 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+            <button
+              type="button"
+              onClick={() => setCounted((c) => c + 1)}
+              className="min-h-[48px] px-3 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-base font-bold tabular-nums cursor-pointer hover:opacity-95"
+            >
+              +1
+            </button>
+            <button
+              type="button"
+              onClick={() => setCounted((c) => c + 5)}
+              className="min-h-[48px] px-3 py-2.5 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-base font-bold tabular-nums cursor-pointer"
+            >
+              +5
+            </button>
+            <button
+              type="button"
+              onClick={() => setCounted((c) => c + 10)}
+              className="min-h-[48px] px-3 py-2.5 rounded-xl bg-[var(--amber-container)] text-[var(--on-amber-container)] text-base font-bold tabular-nums cursor-pointer"
+            >
+              +10
+            </button>
+          </div>
+          <div
+            className={`grid gap-2 ${
+              summary.currentFlockCount > 0 && counted !== summary.currentFlockCount
+                ? 'grid-cols-2'
+                : 'grid-cols-1'
+            }`}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            {s.counterResetBtn}
-          </button>
+            {summary.currentFlockCount > 0 && counted !== summary.currentFlockCount && (
+              <button
+                type="button"
+                onClick={() => setCounted(summary.currentFlockCount)}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--emerald)]/40 bg-[var(--emerald-container)]/50 text-[var(--on-emerald-container)] text-sm font-semibold tabular-nums cursor-pointer"
+              >
+                <Check className="w-4 h-4 shrink-0" />
+                <span>
+                  {s.counterMatchBookBtn} ({summary.currentFlockCount})
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setCounted(0);
+                setMarkers([]);
+              }}
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+            >
+              <RotateCcw className="w-4 h-4 shrink-0" />
+              <span>{s.counterResetBtn}</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -381,7 +393,7 @@ export const SheepCounterScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAddSex('FEMALE')}
-                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                  className={`min-h-[42px] px-2.5 py-1.5 rounded-xl text-sm font-semibold border cursor-pointer ${
                     addSex === 'FEMALE'
                       ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
                       : 'bg-[var(--card)] border-[var(--outline)]'
@@ -392,7 +404,7 @@ export const SheepCounterScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAddSex('MALE')}
-                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                  className={`min-h-[42px] px-2.5 py-1.5 rounded-xl text-sm font-semibold border cursor-pointer ${
                     addSex === 'MALE'
                       ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
                       : 'bg-[var(--card)] border-[var(--outline)]'
@@ -411,7 +423,7 @@ export const SheepCounterScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAddStage('LAMB')}
-                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                  className={`min-h-[42px] px-2.5 py-1.5 rounded-xl text-sm font-semibold border cursor-pointer ${
                     addStage === 'LAMB'
                       ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
                       : 'bg-[var(--card)] border-[var(--outline)]'
@@ -422,7 +434,7 @@ export const SheepCounterScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAddStage('ADULT')}
-                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                  className={`min-h-[42px] px-2.5 py-1.5 rounded-xl text-sm font-semibold border cursor-pointer ${
                     addStage === 'ADULT'
                       ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
                       : 'bg-[var(--card)] border-[var(--outline)]'
@@ -441,14 +453,14 @@ export const SheepCounterScreen: React.FC = () => {
               onChange={(e) => setAddNote(e.target.value)}
               maxLength={120}
               placeholder={s.counterNoteHint}
-              className="min-w-0 flex-1 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs"
+              className="min-w-0 flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm"
             />
             <button
               type="submit"
               disabled={isSavingAdd}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold cursor-pointer disabled:opacity-50"
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer disabled:opacity-50"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 shrink-0" />
               <span>{s.counterAddBornAction}</span>
             </button>
           </div>
@@ -471,14 +483,14 @@ export const SheepCounterScreen: React.FC = () => {
                 max={100000}
                 value={openingInput}
                 onChange={(e) => setOpeningInput(e.target.value)}
-                className="w-28 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-bold tabular-nums"
+                className="w-28 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-bold tabular-nums"
               />
               <button
                 type="submit"
                 disabled={isSavingOpening}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-bold cursor-pointer disabled:opacity-50"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-4 h-4 shrink-0" />
                 <span>{s.counterSaveOpeningAction}</span>
               </button>
             </div>
@@ -530,11 +542,11 @@ export const SheepCounterScreen: React.FC = () => {
         )}
 
         {/* Quick Navigation to Animal Register & Trade Ledger for Full Edit / Sold / Death / Delete */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => setActiveRoute('animals')}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
           >
             <ClipboardList className="w-4 h-4 text-[var(--emerald)] shrink-0" />
             <span className="truncate">{s.counterManageAnimalsBtn}</span>
@@ -542,7 +554,7 @@ export const SheepCounterScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveRoute('trade')}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
           >
             <ArrowLeftRight className="w-4 h-4 text-[var(--emerald)] shrink-0" />
             <span className="truncate">{s.counterOpenTradeBtn}</span>
@@ -567,7 +579,7 @@ export const SheepCounterScreen: React.FC = () => {
                 persistVideoResults({});
                 setVideoError(null);
               }}
-              className="px-2.5 py-1 rounded-lg border border-[var(--outline)] bg-[var(--surface)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] shrink-0"
             >
               {s.counterVideoClearBtn}
             </button>
@@ -609,24 +621,24 @@ export const SheepCounterScreen: React.FC = () => {
               className="hidden"
               onChange={(e) => void handleVideoPick('MORNING_OUT', e)}
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={Boolean(analyzingSession)}
                 onClick={() => morningPickRef.current?.click()}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-50"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-50"
               >
-                <Film className="w-3.5 h-3.5" />
-                {s.counterVideoPickBtn}
+                <Film className="w-4 h-4 shrink-0" />
+                <span>{s.counterVideoPickBtn}</span>
               </button>
               <button
                 type="button"
                 disabled={Boolean(analyzingSession)}
                 onClick={() => morningCamRef.current?.click()}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer disabled:opacity-50"
               >
-                <Video className="w-3.5 h-3.5" />
-                {s.counterVideoRecordBtn}
+                <Video className="w-4 h-4 shrink-0" />
+                <span>{s.counterVideoRecordBtn}</span>
               </button>
             </div>
             {morningVideo && (
@@ -651,7 +663,7 @@ export const SheepCounterScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => applyVideoCount(morningVideo)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-[11px] font-bold cursor-pointer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs sm:text-sm font-bold cursor-pointer"
                   >
                     {s.counterVideoUseCountBtn}
                   </button>
@@ -681,24 +693,24 @@ export const SheepCounterScreen: React.FC = () => {
               className="hidden"
               onChange={(e) => void handleVideoPick('RETURN_IN', e)}
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={Boolean(analyzingSession)}
                 onClick={() => returnPickRef.current?.click()}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-50"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-50"
               >
-                <Film className="w-3.5 h-3.5" />
-                {s.counterVideoPickBtn}
+                <Film className="w-4 h-4 shrink-0" />
+                <span>{s.counterVideoPickBtn}</span>
               </button>
               <button
                 type="button"
                 disabled={Boolean(analyzingSession)}
                 onClick={() => returnCamRef.current?.click()}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer disabled:opacity-50"
               >
-                <Video className="w-3.5 h-3.5" />
-                {s.counterVideoRecordBtn}
+                <Video className="w-4 h-4 shrink-0" />
+                <span>{s.counterVideoRecordBtn}</span>
               </button>
             </div>
             {returnVideo && (
@@ -723,7 +735,7 @@ export const SheepCounterScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => applyVideoCount(returnVideo)}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-[11px] font-bold cursor-pointer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs sm:text-sm font-bold cursor-pointer"
                   >
                     {s.counterVideoUseCountBtn}
                   </button>
@@ -754,9 +766,11 @@ export const SheepCounterScreen: React.FC = () => {
 
       {/* Flock Photo Marker Tool */}
       <div className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-[var(--muted)]">{s.counterTapPhotoHint}</p>
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <p className="text-xs sm:text-sm font-semibold text-[var(--muted)]">
+            {s.counterTapPhotoHint}
+          </p>
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:items-center gap-2">
             <input
               ref={galleryRef}
               type="file"
@@ -775,18 +789,18 @@ export const SheepCounterScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => galleryRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
             >
-              <ImagePlus className="w-4 h-4" />
-              {s.pickFromGallery}
+              <ImagePlus className="w-4 h-4 shrink-0" />
+              <span>{s.pickFromGallery}</span>
             </button>
             <button
               type="button"
               onClick={() => cameraRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer"
             >
-              <Camera className="w-4 h-4" />
-              {s.counterCameraBtn}
+              <Camera className="w-4 h-4 shrink-0" />
+              <span>{s.counterCameraBtn}</span>
             </button>
           </div>
         </div>
@@ -812,24 +826,24 @@ export const SheepCounterScreen: React.FC = () => {
                 </span>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
               <button
                 type="button"
                 onClick={handleUndoMarker}
                 disabled={markers.length === 0}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer disabled:opacity-40"
+                className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer disabled:opacity-40"
               >
-                <Undo2 className="w-3.5 h-3.5" />
-                {s.counterUndoMarker}
+                <Undo2 className="w-4 h-4 shrink-0" />
+                <span>{s.counterUndoMarker}</span>
               </button>
               <button
                 type="button"
                 onClick={handleClearMarkers}
                 disabled={markers.length === 0}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer disabled:opacity-40"
+                className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer disabled:opacity-40"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                {s.counterClearMarkers}
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <span>{s.counterClearMarkers}</span>
               </button>
             </div>
           </div>
@@ -841,15 +855,15 @@ export const SheepCounterScreen: React.FC = () => {
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={s.counterNoteHint}
-            className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
+            className="min-w-0 flex-1 min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
           />
           <button
             type="button"
             onClick={handleSave}
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold cursor-pointer"
+            className="min-h-[46px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer"
           >
-            <Save className="w-4 h-4" />
-            {s.counterSaveToFileBtn}
+            <Save className="w-4 h-4 shrink-0" />
+            <span>{s.counterSaveToFileBtn}</span>
           </button>
         </div>
       </div>
@@ -881,10 +895,10 @@ export const SheepCounterScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => downloadSheepCountText(rec)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
               >
-                <Download className="w-3.5 h-3.5" />
-                {s.counterShareFileAction}
+                <Download className="w-4 h-4 shrink-0" />
+                <span>{s.counterShareFileAction}</span>
               </button>
             </div>
           ))

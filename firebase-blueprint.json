@@ -685,6 +685,69 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ShepherdProfile": {
+      "title": "ShepherdProfile",
+      "description": "Registered shepherd directory entry storing shepherd name, CNIC, and phone number for a farm",
+      "type": "object",
+      "properties": {
+        "farmId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Shepherd full name",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "cnic": {
+          "type": "string",
+          "description": "Optional CNIC / National ID number",
+          "maxLength": 30
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Optional phone / mobile number",
+          "maxLength": 30
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "allowedEmails": {
+          "type": "array",
+          "description": "Bounded list of authorized user emails (max 10 items)"
+        },
+        "createdAtMillis": {
+          "type": "integer"
+        },
+        "updatedAtMillis": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "farmId",
+        "name",
+        "cnic",
+        "phoneNumber",
+        "createdByUid",
+        "allowedEmails",
+        "createdAtMillis",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -719,6 +782,10 @@
     "/users/{userId}/farms/{farmId}/animals/{animalId}": {
       "schema": { "$ref": "#/entities/AnimalRecord" },
       "description": "Complete livestock register tracking births, purchases, genders, lambs, adult growth, sales, deaths, and animal photos"
+    },
+    "/users/{userId}/farms/{farmId}/shepherds/{shepherdId}": {
+      "schema": { "$ref": "#/entities/ShepherdProfile" },
+      "description": "Registered shepherd profiles storing name, CNIC, and phone number managed by farm admins"
     }
   }
 }

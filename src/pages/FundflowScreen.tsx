@@ -263,14 +263,14 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => flockCameraInputRef.current?.click()}
             disabled={isUploadingPhoto}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60"
           >
-            <Camera className="w-3.5 h-3.5" />
+            <Camera className="w-4 h-4 shrink-0" />
             <span>{s.takePhotoCamera}</span>
           </button>
 
@@ -280,7 +280,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
             disabled={isUploadingPhoto}
             title={s.pickFromGallery}
             aria-label={s.pickFromGallery}
-            className="w-8 h-8 rounded-xl border border-[var(--outline)] bg-[var(--surface)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer disabled:opacity-60"
+            className="w-10 h-10 rounded-xl border border-[var(--outline)] bg-[var(--surface)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer disabled:opacity-60"
           >
             <ImagePlus className="w-4 h-4 text-[var(--emerald)]" />
           </button>
@@ -293,7 +293,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                 disabled={isSyncing}
                 title={s.firebaseSyncMenu}
                 aria-label={s.firebaseSyncMenu}
-                className="w-8 h-8 rounded-xl border border-[var(--outline)] bg-[var(--surface)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer disabled:opacity-60"
+                className="w-10 h-10 rounded-xl border border-[var(--outline)] bg-[var(--surface)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw
                   className={`w-4 h-4 text-[var(--emerald)] ${isSyncing ? 'animate-spin' : ''}`}
@@ -305,7 +305,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                 onClick={signInWithGoogle}
                 title={s.signInCloudAction}
                 aria-label={s.signInCloudAction}
-                className="w-8 h-8 rounded-xl border border-[var(--outline)] bg-[var(--surface)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer"
+                className="w-10 h-10 rounded-xl border border-[var(--outline)] bg-[var(--surface)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer"
               >
                 <CloudUpload className="w-4 h-4 text-[var(--emerald)]" />
               </button>
@@ -318,9 +318,9 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
           type="button"
           onClick={() => flockCameraInputRef.current?.click()}
           disabled={isUploadingPhoto}
-          className="w-full rounded-2xl border border-dashed border-[var(--outline)] bg-[var(--surface)] py-5 px-4 flex items-center justify-center gap-2 text-xs font-semibold text-[var(--muted)] hover:border-[var(--emerald)] hover:text-[var(--emerald)] cursor-pointer disabled:opacity-60"
+          className="w-full min-h-[56px] rounded-2xl border border-dashed border-[var(--outline)] bg-[var(--surface)] py-5 px-4 flex items-center justify-center gap-2 text-sm font-semibold text-[var(--muted)] hover:border-[var(--emerald)] hover:text-[var(--emerald)] cursor-pointer disabled:opacity-60"
         >
-          <Camera className="w-4 h-4" />
+          <Camera className="w-4 h-4 shrink-0" />
           <span>{s.flockPhotosEmpty}</span>
         </button>
       ) : (
@@ -410,9 +410,9 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
             type="button"
             disabled={isSigningIn}
             onClick={firebaseUser ? refreshAuthUser : signInWithGoogle}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold shrink-0 cursor-pointer hover:opacity-95 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold shrink-0 cursor-pointer hover:opacity-95 disabled:opacity-60"
           >
-            <CloudUpload className="w-4 h-4" />
+            <CloudUpload className="w-4 h-4 shrink-0" />
             <span>
               {firebaseUser ? s.refreshVerificationAction : s.signInAndSyncNowAction}
             </span>
@@ -433,7 +433,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               type="button"
               onClick={async () => {
@@ -445,18 +445,18 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                   showToast(firebaseUser.email);
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-2xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
             >
-              <Copy className="w-3.5 h-3.5" />
+              <Copy className="w-4 h-4 shrink-0" />
               <span>{s.copyMyGmailAction}</span>
             </button>
             <button
               type="button"
               disabled={isSyncing}
               onClick={() => void syncNow()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold cursor-pointer hover:opacity-95 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer hover:opacity-95 disabled:opacity-60"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 shrink-0 ${isSyncing ? 'animate-spin' : ''}`} />
               <span>{s.checkAdminInviteAction}</span>
             </button>
           </div>
@@ -466,7 +466,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
       {/* Pending Cloud Uploads Banner */}
       {firebaseUser?.emailVerified && pendingUploadCount > 0 && (
         <div className="rounded-3xl border border-amber-500/45 bg-amber-500/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-amber-900 dark:text-amber-200">
-          <div className="flex items-center gap-2 text-xs font-bold">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold">
             <CloudUpload className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
             <span className="tabular-nums">
               {s.pendingUploadsLabel}: {pendingUploadCount}
@@ -476,9 +476,9 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
             type="button"
             disabled={isSyncing}
             onClick={() => void syncNow()}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-bold shrink-0 cursor-pointer hover:opacity-95 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold shrink-0 cursor-pointer hover:opacity-95 disabled:opacity-60"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 shrink-0 ${isSyncing ? 'animate-spin' : ''}`} />
             <span>{s.uploadPendingNowAction.replace('%d', String(pendingUploadCount))}</span>
           </button>
         </div>
@@ -545,18 +545,18 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
               <button
                 type="button"
                 onClick={() => heroBgInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-[11px] font-semibold text-white cursor-pointer transition"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold text-white cursor-pointer transition"
               >
-                <ImagePlus className="w-3.5 h-3.5" />
+                <ImagePlus className="w-4 h-4 shrink-0" />
                 <span>{s.changeDashboardBg}</span>
               </button>
               {customHeroBg && (
                 <button
                   type="button"
                   onClick={() => setDashboardHeroImage(null)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-black/25 hover:bg-black/40 border border-white/20 text-[11px] font-semibold text-white cursor-pointer transition"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-black/25 hover:bg-black/40 border border-white/20 text-xs font-semibold text-white cursor-pointer transition"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-4 h-4 shrink-0" />
                   <span>{s.resetDashboardBg}</span>
                 </button>
               )}
@@ -574,70 +574,70 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
         <button
           type="button"
           onClick={() => setActiveRoute('reports')}
-          className="col-span-2 sm:col-span-1 lg:col-span-2 rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] px-4 py-3 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer hover:opacity-95"
+          className="col-span-2 sm:col-span-1 lg:col-span-2 min-h-[48px] rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] px-4 py-3 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer hover:opacity-95"
         >
-          <Printer className="w-4 h-4" />
-          {s.openReportsBoldBtn}
+          <Printer className="w-4 h-4 shrink-0" />
+          <span>{s.openReportsBoldBtn}</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveRoute('budget')}
-          className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--card-hi)] cursor-pointer"
+          className="min-h-[48px] rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3 py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[var(--card-hi)] cursor-pointer text-center"
         >
-          <PieChart className="w-4 h-4 text-[var(--amber)]" />
-          {s.navBudget}
+          <PieChart className="w-4 h-4 text-[var(--amber)] shrink-0" />
+          <span>{s.navBudget}</span>
         </button>
         {isAdmin ? (
           <>
             <button
               type="button"
               onClick={onOpenBackupDialog}
-              className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--card-hi)] cursor-pointer"
+              className="min-h-[48px] rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3 py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[var(--card-hi)] cursor-pointer text-center"
             >
-              <CloudUpload className="w-4 h-4 text-[var(--emerald)]" />
-              {s.backupNow}
+              <CloudUpload className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+              <span>{s.backupNow}</span>
             </button>
             <button
               type="button"
               onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.OWNER_FUNDS })}
-              className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--card-hi)] cursor-pointer"
+              className="min-h-[48px] rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3 py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[var(--card-hi)] cursor-pointer text-center"
             >
-              <Wallet className="w-4 h-4 text-[#B57214]" />
-              {s.quickOwnerFunds}
+              <Wallet className="w-4 h-4 text-[#B57214] shrink-0" />
+              <span>{s.quickOwnerFunds}</span>
             </button>
           </>
         ) : (
           <button
             type="button"
             onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.EXPENSE })}
-            className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--card-hi)] cursor-pointer"
+            className="min-h-[48px] rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3 py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[var(--card-hi)] cursor-pointer text-center"
           >
-            <Plus className="w-4 h-4 text-[var(--emerald)]" />
-            {s.addEntryTitle}
+            <Plus className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+            <span>{s.addEntryTitle}</span>
           </button>
         )}
         <button
           type="button"
           onClick={() => setActiveRoute('counter')}
-          className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--card-hi)] cursor-pointer"
+          className="min-h-[48px] rounded-2xl border border-[var(--outline)] bg-[var(--card)] px-3 py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[var(--card-hi)] cursor-pointer text-center"
         >
-          <Calculator className="w-4 h-4 text-[var(--emerald)]" />
-          {s.navCounter}
+          <Calculator className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+          <span>{s.navCounter}</span>
         </button>
       </div>
 
       {/* Farm Switcher (when multiple farms exist) */}
       {farms.length > 1 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {farms.map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => selectFarm(f.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+              className={`min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-semibold border cursor-pointer text-center truncate ${
                 f.id === activeFarm.id
                   ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                  : 'bg-[var(--card)] border-[var(--outline)]'
+                  : 'bg-[var(--card)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
               }`}
             >
               {f.name}
@@ -848,21 +848,21 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               {unreadNotificationCount > 0 && (
                 <button
                   type="button"
                   onClick={markAllNotificationsRead}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--surface)] cursor-pointer"
                 >
-                  <CheckCheck className="w-3.5 h-3.5" />
+                  <CheckCheck className="w-4 h-4 shrink-0" />
                   <span>{s.markAllReadAction}</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={onOpenNotifications}
-                className="text-xs font-semibold text-[var(--emerald)] hover:underline cursor-pointer"
+                className="min-h-[38px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[var(--emerald)] hover:bg-[var(--emerald-container)]/40 cursor-pointer"
               >
                 {s.catAll} ({notifications.length})
               </button>
@@ -914,9 +914,9 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                         void markNotificationRead(n.id);
                         onReviewEntry(linkedEntry, 'APPROVE');
                       }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer shrink-0"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer shrink-0"
                     >
-                      <Check className="w-3.5 h-3.5" />
+                      <Check className="w-4 h-4 shrink-0" />
                       {s.approveAction}
                     </button>
                   )}
@@ -929,9 +929,9 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                         void markNotificationRead(n.id);
                         onReplyQuestion(linkedEntry);
                       }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer shrink-0"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold cursor-pointer shrink-0"
                     >
-                      <MessageSquareReply className="w-3.5 h-3.5" />
+                      <MessageSquareReply className="w-4 h-4 shrink-0" />
                       {s.replyAndResubmitAction}
                     </button>
                   )}
@@ -956,9 +956,9 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => onReplyQuestion(qe)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold cursor-pointer shrink-0"
                   >
-                    <MessageSquareReply className="w-3.5 h-3.5" />
+                    <MessageSquareReply className="w-4 h-4 shrink-0" />
                     {s.replyAndResubmitAction}
                   </button>
                 </div>
@@ -986,7 +986,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                 onClick={() => {
                   if (window.confirm(s.approveAllPendingConfirm)) void approveAllPending();
                 }}
-                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+                className="mt-2 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
               >
                 {s.approveAllPendingAction} ({summary.pendingApprovalCount})
               </button>
@@ -1059,7 +1059,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAdminEntries((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition ${
+                className={`inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl text-sm font-semibold border cursor-pointer transition ${
                   showAdminEntries
                     ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
                     : 'bg-[var(--card)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
@@ -1072,7 +1072,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
             <button
               type="button"
               onClick={() => setActiveRoute('ledger')}
-              className="text-xs font-semibold text-[var(--emerald)] hover:underline cursor-pointer"
+              className="min-h-[42px] px-3 rounded-xl text-sm font-semibold text-[var(--emerald)] hover:bg-[var(--emerald-container)]/40 cursor-pointer"
             >
               {s.navLedger} →
             </button>
@@ -1083,22 +1083,24 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
           <>
             {/* Period & Date Filters (All / Weekly / Monthly / Yearly / Custom Date) */}
             <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4 space-y-3">
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {[
                   { mode: 'ALL' as const, label: s.filterAllDates },
                   { mode: 'WEEKLY' as const, label: s.filterWeekly },
                   { mode: 'MONTHLY' as const, label: s.filterMonthly },
                   { mode: 'YEARLY' as const, label: s.filterYearly },
                   { mode: 'CUSTOM' as const, label: s.filterCustom },
-                ].map((opt) => (
+                ].map((opt, idx) => (
                   <button
                     key={opt.mode}
                     type="button"
                     onClick={() => setPeriodFilter(opt.mode)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                    className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer text-center flex items-center justify-center ${
+                      idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+                    } ${
                       periodFilter === opt.mode
                         ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                        : 'bg-[var(--surface)] border-[var(--outline)]'
+                        : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
                     }`}
                   >
                     {opt.label}
@@ -1107,67 +1109,67 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
               </div>
 
               {periodFilter === 'WEEKLY' && (
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => stepFilterWeek(-1)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
                   >
-                    <ChevronLeft className="w-4 h-4" />
-                    {s.previousWeekAction}
+                    <ChevronLeft className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{s.previousWeekAction}</span>
                   </button>
-                  <span className="text-xs sm:text-sm font-bold tabular-nums text-center">
+                  <span className="text-xs sm:text-sm font-bold tabular-nums text-center px-1">
                     {formatWeekRange(weekAnchorMillis)}
                   </span>
                   <button
                     type="button"
                     onClick={() => stepFilterWeek(1)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
                   >
-                    {s.nextWeekAction}
-                    <ChevronRight className="w-4 h-4" />
+                    <span className="truncate">{s.nextWeekAction}</span>
+                    <ChevronRight className="w-4 h-4 shrink-0" />
                   </button>
                 </div>
               )}
 
               {periodFilter === 'MONTHLY' && (
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => stepFilterMonth(-1)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
                   >
-                    <ChevronLeft className="w-4 h-4" />
-                    {s.previousMonthAction}
+                    <ChevronLeft className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{s.previousMonthAction}</span>
                   </button>
-                  <span className="text-xs sm:text-sm font-bold tabular-nums">
+                  <span className="text-xs sm:text-sm font-bold tabular-nums text-center px-1">
                     {formatMonthYear(filterYear, filterMonth)}
                   </span>
                   <button
                     type="button"
                     onClick={() => stepFilterMonth(1)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1 min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
                   >
-                    {s.nextMonthAction}
-                    <ChevronRight className="w-4 h-4" />
+                    <span className="truncate">{s.nextMonthAction}</span>
+                    <ChevronRight className="w-4 h-4 shrink-0" />
                   </button>
                 </div>
               )}
 
               {periodFilter === 'YEARLY' && (
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="grid grid-cols-3 items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => setFilterYear((y) => y - 1)}
-                    className="px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                    className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
                   >
                     -1
                   </button>
-                  <span className="text-xs sm:text-sm font-bold tabular-nums">{filterYear}</span>
+                  <span className="text-sm font-bold tabular-nums text-center">{filterYear}</span>
                   <button
                     type="button"
                     onClick={() => setFilterYear((y) => y + 1)}
-                    className="px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                    className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
                   >
                     +1
                   </button>
@@ -1182,7 +1184,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                       type="date"
                       value={customStartStr}
                       onChange={(e) => setCustomStartStr(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs tabular-nums"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm tabular-nums"
                     />
                   </label>
                   <label className="space-y-1 text-xs">
@@ -1191,29 +1193,31 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                       type="date"
                       value={customEndStr}
                       onChange={(e) => setCustomEndStr(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs tabular-nums"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm tabular-nums"
                     />
                   </label>
                 </div>
               )}
 
               {/* Status filter pills */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--outline)]/70">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-[var(--outline)]/70">
                 {[
                   { key: 'ALL' as const, label: s.catAll, count: periodFilteredEntries.length },
                   { key: ApprovalStatus.PENDING, label: s.pendingApprovalBadge, count: pendingCount },
                   { key: ApprovalStatus.QUESTION, label: s.questionBadge, count: questionCount },
                   { key: ApprovalStatus.APPROVED, label: s.approvedBadge, count: approvedCount },
                   { key: ApprovalStatus.REJECTED, label: s.rejectedBadge, count: rejectedCount },
-                ].map((tab) => (
+                ].map((tab, idx) => (
                   <button
                     key={tab.key}
                     type="button"
                     onClick={() => setStatusFilter(tab.key)}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border cursor-pointer tabular-nums ${
+                    className={`min-h-[42px] px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer tabular-nums flex items-center justify-center text-center ${
+                      idx === 0 ? 'col-span-2 sm:col-span-1' : ''
+                    } ${
                       statusFilter === tab.key
                         ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                        : 'bg-[var(--surface)] border-[var(--outline)]'
+                        : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
                     }`}
                   >
                     {tab.label} ({tab.count})
@@ -1227,24 +1231,28 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                 <p className="text-sm font-semibold">{s.emptyEntriesTitle}</p>
                 <p className="text-xs text-[var(--muted)]">{s.emptyEntriesBody}</p>
                 {entries.length === 0 && (
-                  <div className="flex flex-wrap justify-center gap-2 pt-1">
+                  <div
+                    className={`grid grid-cols-1 ${
+                      isAdmin ? 'sm:grid-cols-2 max-w-md' : 'max-w-xs'
+                    } mx-auto gap-2.5 pt-1`}
+                  >
                     <button
                       type="button"
                       onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.EXPENSE })}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer"
                     >
-                      <Plus className="w-4 h-4" />
-                      {s.addEntryTitle}
+                      <Plus className="w-4 h-4 shrink-0" />
+                      <span>{s.addEntryTitle}</span>
                     </button>
                     {isAdmin && (
                       <>
                         <button
                           type="button"
                           onClick={() => restoreInputRef.current?.click()}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
                         >
-                          <Upload className="w-4 h-4" />
-                          {s.restoreBackupFile}
+                          <Upload className="w-4 h-4 shrink-0" />
+                          <span>{s.restoreBackupFile}</span>
                         </button>
                         <input
                           ref={restoreInputRef}

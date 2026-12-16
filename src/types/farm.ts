@@ -133,6 +133,20 @@ export interface FarmAccessLink {
   userEmail: string;
 }
 
+export interface ShepherdProfile {
+  id: string;
+  farmId: string;
+  name: string;
+  cnic: string;
+  phoneNumber: string;
+  createdByUid: string;
+  allowedEmails: string[];
+  createdAtMillis: number;
+  updatedAtMillis: number;
+  cloudCreatedAtMillis?: number;
+  cloudUpdatedAtMillis?: number;
+}
+
 export type BiometricVerificationMethod =
   | 'NONE'
   | 'ANDROID_BIOMETRIC'

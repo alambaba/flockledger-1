@@ -7,6 +7,7 @@ import {
   FarmSummary,
   LedgerEntry,
   PaymentMethod,
+  ShepherdProfile,
   UserPreferences,
 } from '../types/farm';
 import {
@@ -386,6 +387,7 @@ export function saveDailySnapshot(
   entries: LedgerEntry[],
   animals: AnimalRecord[] = [],
   timestampMillis = Date.now(),
+  shepherds: ShepherdProfile[] = [],
 ): boolean {
   const dateKey = getLocalDateKey(timestampMillis);
   const compactEntries = entries.map((e) =>
@@ -394,7 +396,13 @@ export function saveDailySnapshot(
       : e,
   );
   const compactAnimals = animals.map((a) => (a.photoBase64 ? { ...a, photoBase64: null } : a));
-  const json = buildFullSafetyBackupJson(farms, compactEntries, compactAnimals, timestampMillis);
+  const json = buildFullSafetyBackupJson(
+    farms,
+    compactEntries,
+    compactAnimals,
+    timestampMillis,
+    shepherds,
+  );
   try {
     const raw = localStorage.getItem(DAILY_SNAPSHOTS_KEY);
     const list: { id: string; dateKey?: string; timestamp: number; json: string }[] = raw
@@ -788,16 +796,18 @@ export function buildFullSafetyBackupJson(
   entries: LedgerEntry[],
   animals: AnimalRecord[] = [],
   timestampMillis = Date.now(),
+  shepherds: ShepherdProfile[] = [],
 ): string {
   return JSON.stringify(
     {
       app: 'FlockLedger',
-      backupFormatVersion: 3,
+      backupFormatVersion: 4,
       backupTimestamp: timestampMillis,
       backupDate: formatTimestampIso(timestampMillis),
       farmCount: farms.length,
       entryCount: entries.length,
       animalCount: animals.length,
+      shepherdCount: shepherds.length,
       farms: farms.map((f) => ({
         id: f.id,
         ownerId: f.ownerId,
@@ -873,6 +883,17 @@ export function buildFullSafetyBackupJson(
         createdAtMillis: a.createdAtMillis,
         updatedAtMillis: a.updatedAtMillis,
       })),
+      shepherds: shepherds.map((sh) => ({
+        id: sh.id,
+        farmId: sh.farmId,
+        name: sh.name,
+        cnic: sh.cnic,
+        phoneNumber: sh.phoneNumber,
+        createdByUid: sh.createdByUid,
+        allowedEmails: sh.allowedEmails,
+        createdAtMillis: sh.createdAtMillis,
+        updatedAtMillis: sh.updatedAtMillis,
+      })),
     },
     null,
     2,
@@ -884,10 +905,11 @@ export function downloadFullSafetyBackup(
   entries: LedgerEntry[],
   animals: AnimalRecord[] = [],
   filenameOverride?: string,
+  shepherds: ShepherdProfile[] = [],
 ): void {
   const now = Date.now();
   const dateKey = getLocalDateKey(now);
-  const json = buildFullSafetyBackupJson(farms, entries, animals, now);
+  const json = buildFullSafetyBackupJson(farms, entries, animals, now, shepherds);
   triggerDownload(
     filenameOverride || `flockledger-1_Daily_Backup_${dateKey}.json`,
     json,
@@ -913,6 +935,7 @@ export function parseFullSafetyBackupJson(rawJson: string): {
   farms: Farm[];
   entries: LedgerEntry[];
   animals: AnimalRecord[];
+  shepherds: ShepherdProfile[];
 } {
   const root = JSON.parse(rawJson) as Record<string, unknown>;
   const now = Date.now();
@@ -1094,7 +1117,37 @@ export function parseFullSafetyBackupJson(rawJson: string): {
     }
   }
 
-  return { farms, entries, animals };
+  const shepherds: ShepherdProfile[] = [];
+  if (Array.isArray(root.shepherds)) {
+    for (const item of root.shepherds) {
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Record<string, unknown>;
+      const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 80) : '';
+      if (!name) continue;
+      const allowedEmails = Array.isArray(obj.allowedEmails)
+        ? obj.allowedEmails
+            .filter((e): e is string => typeof e === 'string' && e.trim().length > 0)
+            .map((e) => e.trim().toLowerCase())
+        : [];
+      shepherds.push({
+        id:
+          typeof obj.id === 'string' && obj.id.trim()
+            ? obj.id.trim()
+            : makeCleanId('shp_restored'),
+        farmId:
+          typeof obj.farmId === 'string' && obj.farmId.trim() ? obj.farmId.trim() : defaultFarmId,
+        name,
+        cnic: typeof obj.cnic === 'string' ? obj.cnic.trim().slice(0, 30) : '',
+        phoneNumber: typeof obj.phoneNumber === 'string' ? obj.phoneNumber.trim().slice(0, 30) : '',
+        createdByUid: typeof obj.createdByUid === 'string' ? obj.createdByUid.trim().slice(0, 128) : '',
+        allowedEmails,
+        createdAtMillis: Number(obj.createdAtMillis ?? snapshotTime),
+        updatedAtMillis: Number(obj.updatedAtMillis ?? snapshotTime),
+      });
+    }
+  }
+
+  return { farms, entries, animals, shepherds };
 }
 
 function normalizeUpdateUrl(repoOrUrl: string): string | null {

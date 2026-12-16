@@ -51,6 +51,7 @@ import {
   deleteFarmRemote,
   deleteFlockPhotoRemote,
   deleteNotificationRemote,
+  deleteShepherdRemote,
   getCaretakerAllowedCategories,
   loadFlockPhotos,
   loadLocalStore,
@@ -70,12 +71,14 @@ import {
   saveLocalStore,
   saveNotificationRemote,
   saveSheepCounts,
+  saveShepherdRemote,
   subscribeToFarmAnimals,
   subscribeToFarmComments,
   subscribeToFarmEntries,
   subscribeToFarmFlockPhotos,
   subscribeToFarmNotifications,
   subscribeToFarms,
+  subscribeToFarmShepherds,
   subscribeToInvitedFarmAccess,
   syncWithCloud,
 } from '../services/storage';
@@ -105,6 +108,7 @@ import {
   ReportComment,
   SheepCountRecord,
   SheepMarker,
+  ShepherdProfile,
   UserPreferences,
 } from '../types/farm';
 import {
@@ -160,6 +164,14 @@ export interface EntryDraft {
   biometricVerifiedAtMillis?: number;
   biometricProofNote?: string;
   biometricPhotoBase64?: string | null;
+}
+
+export interface ShepherdDraft {
+  shepherdId?: string;
+  previousName?: string;
+  name: string;
+  cnic?: string;
+  phoneNumber?: string;
 }
 
 interface FlockContextValue {
@@ -243,7 +255,18 @@ interface FlockContextValue {
   createFarm: (name: string, initialFlockCount: number) => Promise<void>;
   keepSingleFarmAndDeleteOthers: (keepFarmId: string) => Promise<number>;
   updateOpeningFlockCount: (nextCount: number) => Promise<void>;
+  shepherds: ShepherdProfile[];
   addShepherd: (name: string) => Promise<void>;
+  registerShepherd: (draft: {
+    name: string;
+    cnic?: string;
+    phoneNumber?: string;
+  }) => Promise<boolean>;
+  updateShepherd: (draft: ShepherdDraft) => Promise<boolean>;
+  deleteShepherd: (params: {
+    shepherdId?: string;
+    shepherdName: string;
+  }) => Promise<boolean>;
   // Ledger Entries & Approval / Question Workflow
   saveEntry: (draft: EntryDraft) => Promise<boolean>;
   deleteEntry: (entryId: string) => Promise<void>;
@@ -346,6 +369,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const dirtyEntryIdsRef = useRef<Set<string>>(new Set());
   const dirtyCommentIdsRef = useRef<Set<string>>(new Set());
   const dirtyAnimalIdsRef = useRef<Set<string>>(new Set());
+  const dirtyShepherdIdsRef = useRef<Set<string>>(new Set());
   const cleanedStaleAdminNotifIdsRef = useRef<Set<string>>(new Set());
   const prevEntryStatusMapRef = useRef<Map<string, ApprovalStatus>>(new Map());
   const initializedEntryStatusScopeRef = useRef<string>('');
@@ -442,15 +466,19 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       (store.pendingUploadCommentIds?.length ?? 0) +
       (store.pendingUploadAnimalIds?.length ?? 0) +
       (store.pendingUploadPhotoIds?.length ?? 0) +
+      (store.pendingUploadShepherdIds?.length ?? 0) +
       (store.deletedEntryIds?.length ?? 0) +
-      (store.deletedAnimalIds?.length ?? 0),
+      (store.deletedAnimalIds?.length ?? 0) +
+      (store.deletedShepherdIds?.length ?? 0),
     [
       store.pendingUploadEntryIds,
       store.pendingUploadCommentIds,
       store.pendingUploadAnimalIds,
       store.pendingUploadPhotoIds,
+      store.pendingUploadShepherdIds,
       store.deletedEntryIds,
       store.deletedAnimalIds,
+      store.deletedShepherdIds,
     ],
   );
 
@@ -1221,12 +1249,62 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       },
     );
 
+    const unsubShepherds = subscribeToFarmShepherds(
+      ownerUid,
+      fid,
+      firebaseUser.email,
+      isSelfOwner,
+      (remoteShepherds) => {
+        updateStore((prev) => {
+          const pendingIds = new Set(prev.pendingUploadShepherdIds ?? []);
+          const deletedIds = new Set(
+            (prev.deletedShepherdIds ?? [])
+              .filter((d) => d.farmId === fid)
+              .map((d) => d.id),
+          );
+          const visibleRemoteShepherds = remoteShepherds.filter((sh) => !deletedIds.has(sh.id));
+          const remoteById = new Map(visibleRemoteShepherds.map((sh) => [sh.id, sh]));
+          const preservedPending = (prev.shepherds ?? []).filter((sh) => {
+            if (sh.farmId !== fid || deletedIds.has(sh.id)) return false;
+            const isUnsynced = dirtyShepherdIdsRef.current.has(sh.id) || pendingIds.has(sh.id);
+            if (!isUnsynced) return false;
+            const remote = remoteById.get(sh.id);
+            return !remote || sh.updatedAtMillis > remote.updatedAtMillis;
+          });
+          const preservedIds = new Set(preservedPending.map((sh) => sh.id));
+          for (const sh of visibleRemoteShepherds) {
+            if (!preservedIds.has(sh.id)) {
+              dirtyShepherdIdsRef.current.delete(sh.id);
+            }
+          }
+          return {
+            ...prev,
+            shepherds: [
+              ...(prev.shepherds ?? []).filter((sh) => sh.farmId !== fid),
+              ...preservedPending,
+              ...visibleRemoteShepherds.filter((sh) => !preservedIds.has(sh.id)),
+            ].sort((a, b) => a.createdAtMillis - b.createdAtMillis),
+            pendingUploadShepherdIds: (prev.pendingUploadShepherdIds ?? []).filter(
+              (id) =>
+                !remoteById.has(id) ||
+                dirtyShepherdIdsRef.current.has(id) ||
+                preservedIds.has(id),
+            ),
+          };
+        });
+      },
+      (err) => {
+        notifySubError('Shepherds', err);
+      },
+    );
+
     return () => {
       unsubEntries();
       unsubComments();
       unsubNotifs();
       unsubPhotos();
       unsubAnimals();
+      unsubShepherds();
     };
   }, [authReady, extractReadableError, firebaseUser, syncedAuthUid, activeFarm.id, activeFarmOwnerId, isBootstrappedAdminEmail, s.cloudSyncErrorPrefix, showToast, updateStore]);
 
@@ -1461,6 +1539,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           (a, b) => b.eventDateMillis - a.eventDateMillis || b.createdAtMillis - a.createdAtMillis,
         ),
     [store.animals, activeFarm.id],
+  );
+
+  const farmShepherds = useMemo(
+    () =>
+      (store.shepherds ?? [])
+        .filter((sh) => sh.farmId === activeFarm.id)
+        .sort((a, b) => a.createdAtMillis - b.createdAtMillis),
+    [store.shepherds, activeFarm.id],
   );
 
   const summary = useMemo(
@@ -2617,6 +2703,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             .filter((a) => a.farmId === farmId)
             .map((a) => ({ ...a, allowedEmails: nextAllowed, updatedAtMillis: now }))
         : [];
+      const farmShepherdsToSync = normalizedEmails
+        ? (store.shepherds ?? [])
+            .filter((sh) => sh.farmId === farmId)
+            .map((sh) => ({ ...sh, allowedEmails: nextAllowed, updatedAtMillis: now }))
+        : [];
 
       const nextFarms = store.farms.map((f) => (f.id === farmId ? updatedFarm : f));
       const nextEntries = normalizedEmails
@@ -2653,6 +2744,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               a.farmId === farmId ? { ...a, allowedEmails: nextAllowed, updatedAtMillis: now } : a,
             )
           : prev.animals ?? [],
+        shepherds: normalizedEmails
+          ? (prev.shepherds ?? []).map((sh) =>
+              sh.farmId === farmId ? { ...sh, allowedEmails: nextAllowed, updatedAtMillis: now } : sh,
+            )
+          : prev.shepherds ?? [],
       }));
       captureSafetySnapshot(nextFarms, nextEntries, nextAnimals, farmId);
 
@@ -2699,6 +2795,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                   saveNotificationRemote(targetOwnerId, n, { updateAllowedEmails: true }),
                 ),
                 runInBatches(farmAnimalsToSync, (a) => saveAnimalRemote(targetOwnerId, a)),
+                runInBatches(farmShepherdsToSync, (sh) => saveShepherdRemote(targetOwnerId, sh)),
               ]);
               const farmPhotosToSync = flockPhotosState
                 .filter((p) => p.farmId === farmId)
@@ -2758,6 +2855,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       store.entries,
       store.farms,
       store.notifications,
+      store.shepherds,
       updateStore,
     ],
   );
@@ -2823,6 +2921,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         store.entries,
         store.animals ?? [],
         `flockledger-1_PreCleanup_AllFarms_${getLocalDateKey(Date.now())}.json`,
+        store.shepherds ?? [],
       );
 
       const isCloudOnline = Boolean(
@@ -2855,8 +2954,10 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         comments: prev.comments.filter((c) => !removedIds.has(c.farmId)),
         notifications: (prev.notifications ?? []).filter((n) => !removedIds.has(n.farmId)),
         animals: (prev.animals ?? []).filter((a) => !removedIds.has(a.farmId)),
+        shepherds: (prev.shepherds ?? []).filter((sh) => !removedIds.has(sh.farmId)),
         deletedEntryIds: (prev.deletedEntryIds ?? []).filter((d) => !removedIds.has(d.farmId)),
         deletedAnimalIds: (prev.deletedAnimalIds ?? []).filter((d) => !removedIds.has(d.farmId)),
+        deletedShepherdIds: (prev.deletedShepherdIds ?? []).filter((d) => !removedIds.has(d.farmId)),
       }));
       setFlockPhotosState((prev) => {
         const next = prev.filter((p) => !removedIds.has(p.farmId));
@@ -2877,43 +2978,441 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       store.animals,
       store.entries,
       store.farms,
+      store.shepherds,
       updatePrefs,
+      updateStore,
+    ],
+  );
+
+  const registerShepherd = useCallback(
+    async (draft: {
+      name: string;
+      cnic?: string;
+      phoneNumber?: string;
+    }): Promise<boolean> => {
+      if (!isAdmin) return false;
+      const cleanName = draft.name.trim().slice(0, 80);
+      const cleanCnic = (draft.cnic ?? '').trim().slice(0, 30);
+      const cleanPhone = (draft.phoneNumber ?? '').trim().slice(0, 30);
+      if (!cleanName) return false;
+
+      const nameLower = cleanName.toLowerCase();
+      const alreadyExists =
+        farmShepherds.some((sh) => sh.name.trim().toLowerCase() === nameLower) ||
+        activeFarm.shepherds.some((sName) => sName.trim().toLowerCase() === nameLower);
+      if (alreadyExists) {
+        showToast(s.shepherdAlreadyExistsMsg);
+        return false;
+      }
+
+      const now = Date.now();
+      const profile: ShepherdProfile = {
+        id: makeCleanId('shp'),
+        farmId: activeFarm.id,
+        name: cleanName,
+        cnic: cleanCnic,
+        phoneNumber: cleanPhone,
+        createdByUid: firebaseUser?.uid ?? '',
+        allowedEmails: (activeFarm.caretakerEmails ?? []).slice(0, 10),
+        createdAtMillis: now,
+        updatedAtMillis: now,
+      };
+      const updatedFarm: Farm = {
+        ...activeFarm,
+        shepherds: Array.from(new Set([...activeFarm.shepherds, cleanName])).slice(0, 30),
+        updatedAtMillis: now,
+      };
+      const isCloudOnline = Boolean(
+        firebaseUser &&
+          firebaseUser.emailVerified &&
+          auth.currentUser?.uid === firebaseUser.uid &&
+          auth.currentUser?.emailVerified &&
+          activeFarmOwnerId !== 'local_admin',
+      );
+      dirtyShepherdIdsRef.current.add(profile.id);
+      updateStore((prev) => ({
+        ...prev,
+        farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
+        shepherds: [...(prev.shepherds ?? []), profile],
+        deletedShepherdIds: (prev.deletedShepherdIds ?? []).filter((d) => d.id !== profile.id),
+        pendingUploadShepherdIds: isCloudOnline
+          ? prev.pendingUploadShepherdIds ?? []
+          : Array.from(new Set([...(prev.pendingUploadShepherdIds ?? []), profile.id])),
+      }));
+
+      if (isCloudOnline) {
+        try {
+          await Promise.all([
+            saveFarmRemote(activeFarmOwnerId, updatedFarm),
+            saveShepherdRemote(activeFarmOwnerId, profile, { isNew: true }),
+          ]);
+          dirtyShepherdIdsRef.current.delete(profile.id);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadShepherdIds: (prev.pendingUploadShepherdIds ?? []).filter(
+              (id) => id !== profile.id,
+            ),
+          }));
+        } catch (err) {
+          console.warn('Cloud register shepherd warning:', err);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadShepherdIds: Array.from(
+              new Set([...(prev.pendingUploadShepherdIds ?? []), profile.id]),
+            ),
+          }));
+          showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        }
+      }
+      showToast(s.shepherdRegisteredMsg);
+      return true;
+    },
+    [
+      activeFarm,
+      activeFarmOwnerId,
+      extractReadableError,
+      farmShepherds,
+      firebaseUser,
+      isAdmin,
+      s.cloudSyncErrorPrefix,
+      s.shepherdAlreadyExistsMsg,
+      s.shepherdRegisteredMsg,
+      showToast,
       updateStore,
     ],
   );
 
   const addShepherd = useCallback(
     async (name: string) => {
-      if (!isAdmin) return;
-      const clean = name.trim();
-      if (!clean) return;
-      if (activeFarm.shepherds.some((sName) => sName.toLowerCase() === clean.toLowerCase())) {
-        return;
+      await registerShepherd({ name });
+    },
+    [registerShepherd],
+  );
+
+  const updateShepherd = useCallback(
+    async (draft: ShepherdDraft): Promise<boolean> => {
+      if (!isAdmin) return false;
+      const cleanName = draft.name.trim().slice(0, 80);
+      const cleanCnic = (draft.cnic ?? '').trim().slice(0, 30);
+      const cleanPhone = (draft.phoneNumber ?? '').trim().slice(0, 30);
+      if (!cleanName) return false;
+
+      const realShepherdId =
+        draft.shepherdId && !draft.shepherdId.startsWith('legacy:')
+          ? draft.shepherdId
+          : undefined;
+      const existingProfile =
+        (realShepherdId
+          ? farmShepherds.find((sh) => sh.id === realShepherdId)
+          : undefined) ??
+        (draft.previousName
+          ? farmShepherds.find(
+              (sh) =>
+                sh.name.trim().toLowerCase() === draft.previousName!.trim().toLowerCase(),
+            )
+          : undefined);
+
+      const oldName = (draft.previousName ?? existingProfile?.name ?? '').trim();
+      const oldNameLower = oldName.toLowerCase();
+      const newNameLower = cleanName.toLowerCase();
+
+      const duplicateProfile = farmShepherds.some(
+        (sh) =>
+          sh.id !== existingProfile?.id && sh.name.trim().toLowerCase() === newNameLower,
+      );
+      const duplicateLegacy =
+        newNameLower !== oldNameLower &&
+        activeFarm.shepherds.some((sName) => sName.trim().toLowerCase() === newNameLower);
+      if (duplicateProfile || duplicateLegacy) {
+        showToast(s.shepherdAlreadyExistsMsg);
+        return false;
       }
-      const updatedFarm: Farm = {
-        ...activeFarm,
-        shepherds: [...activeFarm.shepherds, clean].slice(0, 30),
-        updatedAtMillis: Date.now(),
-      };
-      updateStore((prev) => ({
-        ...prev,
-        farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
-      }));
-      if (
-        firebaseUser &&
-        firebaseUser.emailVerified &&
-        auth.currentUser?.uid === firebaseUser.uid &&
-        auth.currentUser?.emailVerified &&
-        activeFarmOwnerId !== 'local_admin'
-      ) {
-        try {
-          await saveFarmRemote(activeFarmOwnerId, updatedFarm);
-        } catch (err) {
-          console.warn('Cloud add shepherd warning:', err);
+
+      const now = Date.now();
+      const nextProfile: ShepherdProfile = existingProfile
+        ? {
+            ...existingProfile,
+            name: cleanName,
+            cnic: cleanCnic,
+            phoneNumber: cleanPhone,
+            allowedEmails: (activeFarm.caretakerEmails ?? existingProfile.allowedEmails ?? []).slice(
+              0,
+              10,
+            ),
+            updatedAtMillis: now,
+          }
+        : {
+            id: makeCleanId('shp'),
+            farmId: activeFarm.id,
+            name: cleanName,
+            cnic: cleanCnic,
+            phoneNumber: cleanPhone,
+            createdByUid: firebaseUser?.uid ?? '',
+            allowedEmails: (activeFarm.caretakerEmails ?? []).slice(0, 10),
+            createdAtMillis: now,
+            updatedAtMillis: now,
+          };
+
+      const replacedShepherds: string[] = [];
+      let replacedAny = false;
+      for (const sName of activeFarm.shepherds) {
+        const trimmed = sName.trim();
+        if (!trimmed) continue;
+        if (oldNameLower && trimmed.toLowerCase() === oldNameLower) {
+          if (!replacedShepherds.some((x) => x.toLowerCase() === newNameLower)) {
+            replacedShepherds.push(cleanName);
+          }
+          replacedAny = true;
+        } else if (!replacedShepherds.some((x) => x.toLowerCase() === trimmed.toLowerCase())) {
+          replacedShepherds.push(trimmed);
         }
       }
+      if (!replacedAny && !replacedShepherds.some((x) => x.toLowerCase() === newNameLower)) {
+        replacedShepherds.push(cleanName);
+      }
+
+      const farmShepherdsChanged =
+        replacedShepherds.length !== activeFarm.shepherds.length ||
+        replacedShepherds.some((val, idx) => val !== activeFarm.shepherds[idx]);
+      const updatedFarm: Farm = farmShepherdsChanged
+        ? {
+            ...activeFarm,
+            shepherds: replacedShepherds.slice(0, 30),
+            updatedAtMillis: now,
+          }
+        : activeFarm;
+
+      const renameLedgerEntries = Boolean(oldName && oldName !== cleanName);
+      const renamedEntries = renameLedgerEntries
+        ? store.entries
+            .filter(
+              (e) =>
+                e.farmId === activeFarm.id &&
+                e.shepherdName.trim().toLowerCase() === oldNameLower &&
+                e.shepherdName !== cleanName,
+            )
+            .map((e) => ({
+              ...e,
+              shepherdName: cleanName,
+              updatedAtMillis: now,
+            }))
+        : [];
+      const renamedEntryById = new Map(renamedEntries.map((e) => [e.id, e]));
+
+      const isCloudOnline = Boolean(
+        firebaseUser &&
+          firebaseUser.emailVerified &&
+          auth.currentUser?.uid === firebaseUser.uid &&
+          auth.currentUser?.emailVerified &&
+          activeFarmOwnerId !== 'local_admin',
+      );
+      dirtyShepherdIdsRef.current.add(nextProfile.id);
+      for (const re of renamedEntries) {
+        dirtyEntryIdsRef.current.add(re.id);
+      }
+
+      updateStore((prev) => {
+        const existingProfiles = prev.shepherds ?? [];
+        const hasProfile = existingProfiles.some((sh) => sh.id === nextProfile.id);
+        return {
+          ...prev,
+          farms: farmShepherdsChanged
+            ? prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f))
+            : prev.farms,
+          shepherds: hasProfile
+            ? existingProfiles.map((sh) => (sh.id === nextProfile.id ? nextProfile : sh))
+            : [...existingProfiles, nextProfile],
+          entries:
+            renamedEntryById.size > 0
+              ? prev.entries.map((e) => renamedEntryById.get(e.id) ?? e)
+              : prev.entries,
+          pendingUploadShepherdIds: isCloudOnline
+            ? prev.pendingUploadShepherdIds ?? []
+            : Array.from(new Set([...(prev.pendingUploadShepherdIds ?? []), nextProfile.id])),
+          pendingUploadEntryIds:
+            renamedEntries.length > 0 && !isCloudOnline
+              ? Array.from(
+                  new Set([
+                    ...(prev.pendingUploadEntryIds ?? []),
+                    ...renamedEntries.map((e) => e.id),
+                  ]),
+                )
+              : prev.pendingUploadEntryIds ?? [],
+        };
+      });
+
+      if (isCloudOnline) {
+        try {
+          if (farmShepherdsChanged) {
+            await saveFarmRemote(activeFarmOwnerId, updatedFarm);
+          }
+          await saveShepherdRemote(activeFarmOwnerId, nextProfile, {
+            isNew: !existingProfile,
+          });
+          dirtyShepherdIdsRef.current.delete(nextProfile.id);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadShepherdIds: (prev.pendingUploadShepherdIds ?? []).filter(
+              (id) => id !== nextProfile.id,
+            ),
+          }));
+        } catch (err) {
+          console.warn('Cloud update shepherd warning:', err);
+          updateStore((prev) => ({
+            ...prev,
+            pendingUploadShepherdIds: Array.from(
+              new Set([...(prev.pendingUploadShepherdIds ?? []), nextProfile.id]),
+            ),
+          }));
+          showToast(`${s.cloudSyncErrorPrefix} ${extractReadableError(err)}`);
+        }
+
+        if (renamedEntries.length > 0) {
+          const syncedIds: string[] = [];
+          const failedIds: string[] = [];
+          for (const re of renamedEntries) {
+            try {
+              await saveEntryRemote(activeFarmOwnerId, re);
+              dirtyEntryIdsRef.current.delete(re.id);
+              syncedIds.push(re.id);
+            } catch (entryErr) {
+              console.warn('Cloud rename entry shepherd warning:', entryErr);
+              failedIds.push(re.id);
+            }
+          }
+          if (syncedIds.length > 0 || failedIds.length > 0) {
+            const syncedSet = new Set(syncedIds);
+            updateStore((prev) => ({
+              ...prev,
+              pendingUploadEntryIds: Array.from(
+                new Set([
+                  ...(prev.pendingUploadEntryIds ?? []).filter((id) => !syncedSet.has(id)),
+                  ...failedIds,
+                ]),
+              ),
+            }));
+          }
+        }
+      }
+
+      showToast(s.shepherdUpdatedMsg);
+      return true;
     },
-    [activeFarm, activeFarmOwnerId, firebaseUser, isAdmin, updateStore],
+    [
+      activeFarm,
+      activeFarmOwnerId,
+      extractReadableError,
+      farmShepherds,
+      firebaseUser,
+      isAdmin,
+      s.cloudSyncErrorPrefix,
+      s.shepherdAlreadyExistsMsg,
+      s.shepherdUpdatedMsg,
+      showToast,
+      store.entries,
+      updateStore,
+    ],
+  );
+
+  const deleteShepherd = useCallback(
+    async (params: { shepherdId?: string; shepherdName: string }): Promise<boolean> => {
+      if (!isAdmin) return false;
+      const targetName = params.shepherdName.trim();
+      const targetNameLower = targetName.toLowerCase();
+      const realId =
+        params.shepherdId && !params.shepherdId.startsWith('legacy:')
+          ? params.shepherdId
+          : undefined;
+
+      const matchingProfiles = farmShepherds.filter(
+        (sh) =>
+          (realId && sh.id === realId) ||
+          (targetNameLower && sh.name.trim().toLowerCase() === targetNameLower),
+      );
+      const removedNamesLower = new Set<string>([
+        ...(targetNameLower ? [targetNameLower] : []),
+        ...matchingProfiles.map((sh) => sh.name.trim().toLowerCase()),
+      ]);
+      const removedProfileIds = new Set(matchingProfiles.map((sh) => sh.id));
+      for (const id of removedProfileIds) {
+        dirtyShepherdIdsRef.current.delete(id);
+      }
+
+      const nextFarmShepherds = activeFarm.shepherds.filter(
+        (sName) => !removedNamesLower.has(sName.trim().toLowerCase()),
+      );
+      const farmShepherdsChanged = nextFarmShepherds.length !== activeFarm.shepherds.length;
+      const updatedFarm: Farm = farmShepherdsChanged
+        ? {
+            ...activeFarm,
+            shepherds: nextFarmShepherds,
+            updatedAtMillis: Date.now(),
+          }
+        : activeFarm;
+
+      const isCloudOnline = Boolean(
+        firebaseUser &&
+          firebaseUser.emailVerified &&
+          auth.currentUser?.uid === firebaseUser.uid &&
+          auth.currentUser?.emailVerified &&
+          activeFarmOwnerId !== 'local_admin',
+      );
+      const failedDeleteIds: string[] = [];
+
+      if (isCloudOnline) {
+        if (farmShepherdsChanged) {
+          try {
+            await saveFarmRemote(activeFarmOwnerId, updatedFarm);
+          } catch (err) {
+            console.warn('Cloud delete shepherd farm update warning:', err);
+          }
+        }
+        for (const id of removedProfileIds) {
+          try {
+            await deleteShepherdRemote(activeFarmOwnerId, activeFarm.id, id);
+          } catch (err) {
+            console.warn('Cloud delete shepherd warning:', err);
+            failedDeleteIds.push(id);
+          }
+        }
+      } else {
+        failedDeleteIds.push(...removedProfileIds);
+      }
+
+      updateStore((prev) => {
+        const existingDeleted = (prev.deletedShepherdIds ?? []).filter(
+          (d) => !removedProfileIds.has(d.id),
+        );
+        const queuedDeleted = failedDeleteIds.map((id) => ({
+          id,
+          farmId: activeFarm.id,
+        }));
+        return {
+          ...prev,
+          farms: farmShepherdsChanged
+            ? prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f))
+            : prev.farms,
+          shepherds: (prev.shepherds ?? []).filter((sh) => !removedProfileIds.has(sh.id)),
+          pendingUploadShepherdIds: (prev.pendingUploadShepherdIds ?? []).filter(
+            (id) => !removedProfileIds.has(id),
+          ),
+          deletedShepherdIds: [...existingDeleted, ...queuedDeleted],
+        };
+      });
+
+      showToast(s.shepherdDeletedMsg);
+      return true;
+    },
+    [
+      activeFarm,
+      activeFarmOwnerId,
+      farmShepherds,
+      firebaseUser,
+      isAdmin,
+      s.shepherdDeletedMsg,
+      showToast,
+      updateStore,
+    ],
   );
 
   const effectiveSheetUrl = useMemo(
@@ -3942,18 +4441,32 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const exportSafetyJson = useCallback(() => {
-    saveDailySnapshot(store.farms, farmEntries, farmAnimals);
+    saveDailySnapshot(
+      store.farms,
+      farmEntries,
+      farmAnimals,
+      Date.now(),
+      farmShepherds,
+    );
     setSavedSnapshots(listSavedSnapshots());
-    downloadFullSafetyBackup(store.farms, store.entries, store.animals ?? []);
+    downloadFullSafetyBackup(
+      store.farms,
+      store.entries,
+      store.animals ?? [],
+      undefined,
+      store.shepherds ?? [],
+    );
     showToast(s.autoSafetyBackupSavedMsg);
   }, [
     farmAnimals,
     farmEntries,
+    farmShepherds,
     s.autoSafetyBackupSavedMsg,
     showToast,
     store.animals,
     store.entries,
     store.farms,
+    store.shepherds,
   ]);
 
   const exportCutoffData = useCallback(
@@ -4006,6 +4519,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         store.entries,
         store.animals ?? [],
         `flockledger-1_PreCleanup_${getLocalDateKey(Date.now())}.json`,
+        store.shepherds ?? [],
       );
 
       const removeEntryIds = new Set(targetEntries.map((e) => e.id));
@@ -4064,6 +4578,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         store.farms,
         nextEntries.filter((e) => e.farmId === activeFarm.id),
         nextAnimals.filter((a) => a.farmId === activeFarm.id),
+        Date.now(),
+        store.shepherds ?? [],
       );
       setSavedSnapshots(listSavedSnapshots());
 
@@ -4089,6 +4605,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       store.animals,
       store.entries,
       store.farms,
+      store.shepherds,
       updateStore,
     ],
   );
@@ -4101,12 +4618,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           farms: restoredFarms,
           entries: restoredEntries,
           animals: restoredAnimals,
+          shepherds: restoredShepherds,
         } = parseFullSafetyBackupJson(rawJson);
         if (restoredFarms.length === 0 && restoredEntries.length === 0 && restoredAnimals.length === 0) {
           throw new Error('Empty backup payload');
         }
         const parsedRawRoot = JSON.parse(rawJson) as Record<string, unknown>;
         const hasAnimalsField = Array.isArray(parsedRawRoot?.animals);
+        const hasShepherdsField = Array.isArray(parsedRawRoot?.shepherds);
 
         const targetOwnerId =
           activeFarmOwnerId !== 'local_admin'
@@ -4205,18 +4724,53 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           }
         }
 
+        const existingShepherds = store.shepherds ?? [];
+        let nextShepherds: ShepherdProfile[] = existingShepherds;
+        let staleShepherdRefs: { id: string; farmId: string }[] = [];
+        const shouldReplaceShepherds =
+          restoredShepherds.length > 0 || (mode === 'replace' && hasShepherdsField);
+        if (shouldReplaceShepherds) {
+          if (mode === 'replace') {
+            const restoredShepherdIdSet = new Set(restoredShepherds.map((sh) => sh.id));
+            staleShepherdRefs = existingShepherds
+              .filter((sh) => restoredFarmIds.has(sh.farmId) && !restoredShepherdIdSet.has(sh.id))
+              .map((sh) => ({ id: sh.id, farmId: sh.farmId }));
+            const unrelatedShepherds = existingShepherds.filter(
+              (sh) => !restoredFarmIds.has(sh.farmId),
+            );
+            nextShepherds = [...unrelatedShepherds, ...restoredShepherds].sort(
+              (a, b) => a.createdAtMillis - b.createdAtMillis,
+            );
+          } else {
+            const shepherdMap = new Map(existingShepherds.map((sh) => [sh.id, sh]));
+            for (const rs of restoredShepherds) {
+              const existing = shepherdMap.get(rs.id);
+              if (!existing || rs.updatedAtMillis >= existing.updatedAtMillis) {
+                shepherdMap.set(rs.id, rs);
+              }
+            }
+            nextShepherds = Array.from(shepherdMap.values()).sort(
+              (a, b) => a.createdAtMillis - b.createdAtMillis,
+            );
+          }
+        }
+
         dirtyEntryIdsRef.current.clear();
         dirtyAnimalIdsRef.current.clear();
+        dirtyShepherdIdsRef.current.clear();
 
         updateStore((prev) => ({
           ...prev,
           farms: nextFarms,
           entries: nextEntries,
           animals: nextAnimals,
+          shepherds: nextShepherds,
           pendingUploadEntryIds: [],
           pendingUploadAnimalIds: [],
+          pendingUploadShepherdIds: [],
           deletedEntryIds: [],
           deletedAnimalIds: [],
+          deletedShepherdIds: [],
         }));
 
         if (restoredFarms[0]) {
@@ -4241,11 +4795,17 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     restoredAnimals.filter((a) => a.farmId === farmIdToPurge).map((a) => a.id),
                   )
                 : undefined;
+              const keepShepherdIds = shouldReplaceShepherds
+                ? new Set(
+                    restoredShepherds.filter((sh) => sh.farmId === farmIdToPurge).map((sh) => sh.id),
+                  )
+                : undefined;
               const serverPurgedIds = await purgeStaleFarmDocsRemote(
                 targetOwnerId,
                 farmIdToPurge,
                 keepEntryIds,
                 keepAnimalIds,
+                keepShepherdIds,
               );
               for (const purgedId of serverPurgedIds) {
                 allPurgedEntryIds.add(purgedId);
@@ -4266,6 +4826,14 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               await deleteAnimalRemote(targetOwnerId, stale.farmId, stale.id);
             } catch (err) {
               console.warn('Cloud clean replace animal delete warning:', err);
+            }
+          }
+          for (const stale of staleShepherdRefs) {
+            if (mode === 'replace') continue;
+            try {
+              await deleteShepherdRemote(targetOwnerId, stale.farmId, stale.id);
+            } catch (err) {
+              console.warn('Cloud clean replace shepherd delete warning:', err);
             }
           }
           if (allPurgedEntryIds.size > 0) {
@@ -4311,6 +4879,21 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               console.warn('Cloud restore animal warning:', err);
             }
           }
+          for (const sh of restoredShepherds) {
+            const targetFarm = nextFarms.find((f) => f.id === sh.farmId);
+            const mergedAllowed = Array.from(
+              new Set([...(sh.allowedEmails ?? []), ...(targetFarm?.caretakerEmails ?? [])]),
+            ).slice(0, 10);
+            try {
+              await saveShepherdRemote(targetOwnerId, {
+                ...sh,
+                createdByUid: sh.createdByUid || firebaseUser.uid,
+                allowedEmails: mergedAllowed,
+              });
+            } catch (err) {
+              console.warn('Cloud restore shepherd warning:', err);
+            }
+          }
         }
 
         const primaryRestoredFarmId = restoredFarms[0]?.id ?? activeFarm.id;
@@ -4318,6 +4901,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           nextFarms,
           nextEntries.filter((e) => e.farmId === primaryRestoredFarmId),
           nextAnimals.filter((a) => a.farmId === primaryRestoredFarmId),
+          Date.now(),
+          nextShepherds.filter((sh) => sh.farmId === primaryRestoredFarmId),
         );
         setSavedSnapshots(listSavedSnapshots());
 
@@ -4345,6 +4930,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       store.animals,
       store.entries,
       store.farms,
+      store.shepherds,
       updatePrefs,
       updateStore,
     ],
@@ -5088,7 +5674,11 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     createFarm,
     keepSingleFarmAndDeleteOthers,
     updateOpeningFlockCount,
+    shepherds: farmShepherds,
     addShepherd,
+    registerShepherd,
+    updateShepherd,
+    deleteShepherd,
     saveEntry,
     deleteEntry,
     approveEntry,

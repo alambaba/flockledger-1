@@ -629,6 +629,31 @@ export interface AppStrings {
   biometricCancelledMsg: string;
   biometricCameraErrorMsg: string;
   biometricUnverifiedHint: string;
+  // Shepherd Profile Management (Register, Edit Name/CNIC/Phone, Delete)
+  manageShepherdsMenu: string;
+  manageShepherdsTitle: string;
+  manageShepherdsSubtitle: string;
+  registerShepherdAction: string;
+  registerShepherdTitle: string;
+  editShepherdTitle: string;
+  editShepherdAction: string;
+  deleteShepherdTitle: string;
+  deleteShepherdAction: string;
+  deleteShepherdConfirmMsg: string;
+  deleteShepherdLedgerKeepNote: string;
+  shepherdCnicLabel: string;
+  shepherdCnicHint: string;
+  shepherdPhoneLabel: string;
+  shepherdPhoneHint: string;
+  shepherdCountLabel: string;
+  shepherdDirectorySearchHint: string;
+  shepherdNoDetailsHint: string;
+  shepherdAlreadyExistsMsg: string;
+  shepherdRegisteredMsg: string;
+  shepherdUpdatedMsg: string;
+  shepherdDeletedMsg: string;
+  shepherdFormerLedgerHeading: string;
+  shepherdReRegisterAction: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -1288,6 +1313,30 @@ export const sindhiStrings: AppStrings = {
   biometricCancelledMsg: 'بايوميٽرڪ تصديق رد ڪئي وئي.',
   biometricCameraErrorMsg: 'لائيو ڪيميرا نه کلي سگھي — فون ڪيميرا کولي فوٽو ڪڍيو پيو وڃي.',
   biometricUnverifiedHint: 'تصديق اختياري آهي، پر پگھار/ايڊوانس لاءِ ٿمب يا ڪيميرا تصديق بھتر آھي.',
+  manageShepherdsMenu: 'ڌراڙ انتظام (نالو / CNIC / فون)',
+  manageShepherdsTitle: 'ڌراڙن جو رڪارڊ ۽ انتظام',
+  manageShepherdsSubtitle: 'ايڊمن ھتان نئون ڌراڙ رجسٽر ڪري، نالو، شناختي ڪارڊ (CNIC) ۽ فون نمبر تبديل يا ڊليٽ ڪري سگھي ٿو.',
+  registerShepherdAction: 'نئون ڌراڙ رجسٽر ڪريو',
+  registerShepherdTitle: 'نئون ڌراڙ رجسٽر ڪريو',
+  editShepherdTitle: 'ڌراڙ جي تفصيل تبديل ڪريو',
+  editShepherdAction: 'تبديل ڪريو',
+  deleteShepherdTitle: 'ڌراڙ ڊليٽ ڪريو',
+  deleteShepherdAction: 'ڊليٽ ڪريو',
+  deleteShepherdConfirmMsg: 'ڇا توھان پڪ سان ڌراڙ "%s" کي رجسٽر مان ڊليٽ ڪرڻ چاھيو ٿا؟',
+  deleteShepherdLedgerKeepNote: 'ھن ڌراڙ جون پراڻيون %d پگھار / ايڊوانس اينٽريون کاتي جي حساب ۾ سلامت رھنديون.',
+  shepherdCnicLabel: 'شناختي ڪارڊ نمبر (CNIC)',
+  shepherdCnicHint: 'مثال: 41304-1234567-1',
+  shepherdPhoneLabel: 'فون نمبر',
+  shepherdPhoneHint: 'مثال: 0300-1234567',
+  shepherdCountLabel: '%d رجسٽرڊ ڌراڙ',
+  shepherdDirectorySearchHint: 'ڌراڙ جو نالو، CNIC يا فون نمبر ڳوليو...',
+  shepherdNoDetailsHint: 'CNIC يا فون نمبر اڃا شامل ناهي',
+  shepherdAlreadyExistsMsg: 'ھي ڌراڙ جو نالو اڳ ئي موجود آھي',
+  shepherdRegisteredMsg: 'نئون ڌراڙ ڪاميابي سان رجسٽر ٿي ويو',
+  shepherdUpdatedMsg: 'ڌراڙ جو رڪارڊ اپڊيٽ ٿي ويو',
+  shepherdDeletedMsg: 'ڌراڙ رجسٽر مان ڊليٽ ڪيو ويو',
+  shepherdFormerLedgerHeading: 'اڳوڻا / ھٽايل ڌراڙ (فقط پراڻي کاتي جو حساب)',
+  shepherdReRegisterAction: 'ٻيھر رجسٽر ڪريو',
 };
 
 export const englishStrings: AppStrings = {
@@ -1945,6 +1994,30 @@ export const englishStrings: AppStrings = {
   biometricCancelledMsg: 'Biometric verification was cancelled.',
   biometricCameraErrorMsg: 'Live preview unavailable — opening device camera instead.',
   biometricUnverifiedHint: 'Optional, recommended when handing over salary or advance cash.',
+  manageShepherdsMenu: 'Manage Shepherds (CNIC / Phone)',
+  manageShepherdsTitle: 'Shepherd Directory & Management',
+  manageShepherdsSubtitle: 'Admin can register new shepherds, edit name, CNIC & phone number, or delete shepherds.',
+  registerShepherdAction: 'Register New Shepherd',
+  registerShepherdTitle: 'Register New Shepherd',
+  editShepherdTitle: 'Edit Shepherd Details',
+  editShepherdAction: 'Edit',
+  deleteShepherdTitle: 'Delete Shepherd',
+  deleteShepherdAction: 'Delete',
+  deleteShepherdConfirmMsg: 'Are you sure you want to delete shepherd "%s" from the active roster?',
+  deleteShepherdLedgerKeepNote: 'Note: %d existing salary/advance ledger entries for this shepherd will stay intact in farm accounts.',
+  shepherdCnicLabel: 'CNIC Number',
+  shepherdCnicHint: 'e.g. 41304-1234567-1',
+  shepherdPhoneLabel: 'Phone Number',
+  shepherdPhoneHint: 'e.g. 0300-1234567',
+  shepherdCountLabel: '%d registered shepherds',
+  shepherdDirectorySearchHint: 'Search shepherd by name, CNIC, or phone...',
+  shepherdNoDetailsHint: 'CNIC & phone not added yet',
+  shepherdAlreadyExistsMsg: 'A shepherd with this name already exists',
+  shepherdRegisteredMsg: 'New shepherd registered successfully',
+  shepherdUpdatedMsg: 'Shepherd details updated',
+  shepherdDeletedMsg: 'Shepherd deleted from active roster',
+  shepherdFormerLedgerHeading: 'Former / Unlisted Shepherds (Ledger History)',
+  shepherdReRegisterAction: 'Re-register',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

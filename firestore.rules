@@ -321,6 +321,27 @@ service cloud.firestore {
         && data.updatedAtMillis >= 0;
     }
 
+    function isValidShepherdProfile(farmId, data) {
+      return data.keys().hasAll([
+          'farmId', 'name', 'cnic', 'phoneNumber', 'createdByUid',
+          'allowedEmails', 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'farmId', 'name', 'cnic', 'phoneNumber', 'createdByUid',
+          'allowedEmails', 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.farmId == farmId
+        && isValidString(data.name, 1, 80)
+        && isValidString(data.cnic, 0, 30)
+        && isValidString(data.phoneNumber, 0, 30)
+        && isValidString(data.createdByUid, 0, 128)
+        && isValidStringList(data.allowedEmails, 10)
+        && data.createdAtMillis is int
+        && data.createdAtMillis >= 0
+        && data.updatedAtMillis is int
+        && data.updatedAtMillis >= 0;
+    }
+
     match /farmAccess/{accessId} {
       allow get: if isSignedIn() && isValidId(accessId) && (
         isBootstrappedAdmin()
@@ -632,6 +653,37 @@ service cloud.firestore {
           allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
             && isValidId(farmId)
             && isValidId(animalId);
+        }
+
+        match /shepherds/{shepherdId} {
+          allow get: if isValidId(farmId) && isValidId(shepherdId) && (
+            isOwner(userId)
+            || isBootstrappedAdmin()
+            || isFarmCaretaker(userId, farmId)
+          );
+          allow list: if isOwner(userId)
+            || isBootstrappedAdmin()
+            || isFarmCaretaker(userId, farmId);
+          allow create: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
+            && isValidId(farmId)
+            && isValidId(shepherdId)
+            && isValidShepherdProfile(farmId, incoming())
+            && isValidCreateTimestamps(incoming());
+          allow update: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
+            && isValidId(farmId)
+            && isValidId(shepherdId)
+            && isValidShepherdProfile(farmId, incoming())
+            && isValidUpdateTimestamps(incoming(), existing())
+            && incoming().farmId == existing().farmId
+            && (!('createdByUid' in existing()) || incoming().createdByUid == existing().createdByUid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'cnic', 'phoneNumber', 'allowedEmails',
+              'createdByUid', 'createdAtMillis', 'updatedAtMillis',
+              'createdAt', 'updatedAt'
+            ]);
+          allow delete: if (isVerifiedOwner(userId) || isBootstrappedAdmin())
+            && isValidId(farmId)
+            && isValidId(shepherdId);
         }
       }
     }

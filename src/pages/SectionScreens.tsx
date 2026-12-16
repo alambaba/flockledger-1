@@ -2,15 +2,25 @@ import React, { useMemo, useState } from 'react';
 import {
   Calculator,
   ClipboardList,
+  CreditCard,
+  Pencil,
+  Phone,
   Plus,
   Search,
   SlidersHorizontal,
+  Trash2,
   UserPlus,
 } from 'lucide-react';
 import { AdminReviewMode } from '../components/ApprovalAndNotificationModals';
 import { EntryModalSeed } from '../components/EntryModals';
 import { LedgerEntryCard } from '../components/LedgerEntryCard';
 import { BudgetAlertBanner, MonthlyBudgetCard } from '../components/MonthlyBudgetCard';
+import {
+  buildMergedShepherdRows,
+  MergedShepherdRow,
+  ShepherdDeleteConfirmModal,
+  ShepherdEditorModal,
+} from '../components/ShepherdModals';
 import { useFlock } from '../context/FlockContext';
 import {
   getAnySubCategoryLabel,
@@ -87,35 +97,35 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
         <button
           type="button"
           onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.EXPENSE })}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
-          {s.addEntryTitle}
+          <Plus className="w-4 h-4 shrink-0" />
+          <span>{s.addEntryTitle}</span>
         </button>
       </div>
 
       <div className="relative">
-        <Search className="w-4 h-4 absolute top-3 start-3.5 text-[var(--muted)]" />
+        <Search className="w-4 h-4 absolute top-3.5 start-3.5 text-[var(--muted)]" />
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={s.searchPlaceholder}
-          className="w-full ps-10 pe-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+          className="w-full min-h-[44px] ps-10 pe-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
         />
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
         <button
           type="button"
           onClick={() => {
             setSelectedCategory('ALL');
             setSelectedSubCategory('ALL');
           }}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+          className={`col-span-2 sm:col-span-3 lg:col-span-4 min-h-[46px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center ${
             selectedCategory === 'ALL'
               ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-              : 'bg-[var(--card)] border-[var(--outline)]'
+              : 'bg-[var(--card)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
           }`}
         >
           {s.catAll}
@@ -128,10 +138,10 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
               setSelectedCategory(cat);
               setSelectedSubCategory('ALL');
             }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+            className={`min-h-[46px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center leading-snug ${
               selectedCategory === cat
                 ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                : 'bg-[var(--card)] border-[var(--outline)]'
+                : 'bg-[var(--card)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
             }`}
           >
             {getCategoryLabel(cat, s)}
@@ -140,14 +150,14 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
       </div>
 
       {selectedCategory === EntryCategory.EXPENSE && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button
             type="button"
             onClick={() => setSelectedSubCategory('ALL')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
+            className={`col-span-2 sm:col-span-4 min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center ${
               selectedSubCategory === 'ALL'
                 ? 'bg-[var(--amber)] text-white border-[var(--amber)]'
-                : 'bg-[var(--surface)] border-[var(--outline)]'
+                : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
             }`}
           >
             {s.catAll}
@@ -157,10 +167,10 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
               key={sub}
               type="button"
               onClick={() => setSelectedSubCategory(sub)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
+              className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center leading-snug ${
                 selectedSubCategory === sub
                   ? 'bg-[var(--amber)] text-white border-[var(--amber)]'
-                  : 'bg-[var(--surface)] border-[var(--outline)]'
+                  : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
               }`}
             >
               {getSubCategoryLabel(sub, s)}
@@ -170,12 +180,12 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
       )}
 
       {selectedCategory === EntryCategory.LAND_EXPENSE && (
-        <div className="max-w-xs">
+        <div className="max-w-sm">
           <select
             value={selectedSubCategory}
             onChange={(e) => setSelectedSubCategory(e.target.value)}
             aria-label={s.fieldLandSubCategory}
-            className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
           >
             <option value="ALL">{s.catAll}</option>
             {Object.values(LandExpenseSubCategory).map((sub) => (
@@ -250,10 +260,10 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
         <button
           type="button"
           onClick={() => setActiveRoute('counter')}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
         >
-          <Calculator className="w-4 h-4 text-[var(--emerald)]" />
-          {s.navCounter}
+          <Calculator className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+          <span>{s.navCounter}</span>
         </button>
       </div>
 
@@ -262,7 +272,7 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('LEDGER')}
-          className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+          className={`min-h-[46px] px-3 py-2 rounded-xl text-sm font-bold transition cursor-pointer flex items-center justify-center text-center ${
             activeTab === 'LEDGER'
               ? 'bg-[var(--emerald)] text-[var(--on-emerald)] shadow-xs'
               : 'text-[var(--ink)] hover:bg-[var(--card)]'
@@ -273,13 +283,13 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('REGISTER')}
-          className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+          className={`min-h-[46px] px-3 py-2 rounded-xl text-sm font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 text-center ${
             activeTab === 'REGISTER'
               ? 'bg-[var(--emerald)] text-[var(--on-emerald)] shadow-xs'
               : 'text-[var(--ink)] hover:bg-[var(--card)]'
           }`}
         >
-          <ClipboardList className="w-3.5 h-3.5" />
+          <ClipboardList className="w-4 h-4 shrink-0" />
           <span>
             {s.animalRegisterTab} ({animalSummary.totalActiveCount})
           </span>
@@ -329,18 +339,20 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div
+            className={`grid grid-cols-2 gap-2.5 ${isAdmin ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}
+          >
             <button
               type="button"
               onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_BUY })}
-              className="px-4 py-2.5 rounded-xl bg-[#0E7466] text-white text-xs font-semibold cursor-pointer"
+              className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#0E7466] text-white text-sm font-semibold cursor-pointer flex items-center justify-center text-center"
             >
               + {s.catLivestockBuy}
             </button>
             <button
               type="button"
               onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_SELL })}
-              className="px-4 py-2.5 rounded-xl bg-[#237A3F] text-white text-xs font-semibold cursor-pointer"
+              className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#237A3F] text-white text-sm font-semibold cursor-pointer flex items-center justify-center text-center"
             >
               + {s.catLivestockSell}
             </button>
@@ -348,7 +360,7 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_DEATH })}
-                className="px-4 py-2.5 rounded-xl bg-[#C04235] text-white text-xs font-semibold cursor-pointer"
+                className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#C04235] text-white text-sm font-semibold cursor-pointer flex items-center justify-center text-center"
               >
                 + {s.recordDeathAction}
               </button>
@@ -356,10 +368,12 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('REGISTER')}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer"
+              className={`${
+                isAdmin ? '' : 'col-span-2 sm:col-span-1'
+              } min-h-[46px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-semibold cursor-pointer text-center`}
             >
-              <ClipboardList className="w-3.5 h-3.5" />
-              {s.animalRegisterTab}
+              <ClipboardList className="w-4 h-4 shrink-0" />
+              <span>{s.animalRegisterTab}</span>
             </button>
           </div>
 
@@ -391,9 +405,30 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
   onReviewEntry,
   onReplyQuestion,
 }) => {
-  const { s, isAdmin, entries, summary, addShepherd, approveEntry, rejectEntry } =
-    useFlock();
-  const [newShepherd, setNewShepherd] = useState('');
+  const {
+    s,
+    isAdmin,
+    activeFarm,
+    shepherds,
+    entries,
+    summary,
+    registerShepherd,
+    approveEntry,
+    rejectEntry,
+  } = useFlock();
+  const [newShepherdName, setNewShepherdName] = useState('');
+  const [newShepherdCnic, setNewShepherdCnic] = useState('');
+  const [newShepherdPhone, setNewShepherdPhone] = useState('');
+  const [editorState, setEditorState] = useState<{
+    mode: 'create' | 'edit';
+    initial?: {
+      shepherdId?: string;
+      name: string;
+      cnic?: string;
+      phoneNumber?: string;
+    };
+  } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MergedShepherdRow | null>(null);
 
   const shepherdEntries = useMemo(
     () =>
@@ -406,35 +441,79 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
     [entries],
   );
 
-  const handleAddShepherd = async (e: React.FormEvent) => {
+  const activeRosterRows = useMemo(
+    () => buildMergedShepherdRows(shepherds, activeFarm.shepherds),
+    [shepherds, activeFarm.shepherds],
+  );
+
+  const breakdownByNameLower = useMemo(() => {
+    const map = new Map<string, (typeof summary.shepherdBreakdown)[number]>();
+    for (const item of summary.shepherdBreakdown) {
+      map.set(item.shepherdName.trim().toLowerCase(), item);
+    }
+    return map;
+  }, [summary.shepherdBreakdown]);
+
+  const historicalUnlistedBreakdowns = useMemo(() => {
+    const activeNames = new Set(activeRosterRows.map((r) => r.name.trim().toLowerCase()));
+    return summary.shepherdBreakdown.filter(
+      (b) => !activeNames.has(b.shepherdName.trim().toLowerCase()),
+    );
+  }, [activeRosterRows, summary.shepherdBreakdown]);
+
+  const handleQuickRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newShepherd.trim()) return;
-    await addShepherd(newShepherd);
-    setNewShepherd('');
+    if (!newShepherdName.trim()) return;
+    const ok = await registerShepherd({
+      name: newShepherdName,
+      cnic: newShepherdCnic,
+      phoneNumber: newShepherdPhone,
+    });
+    if (ok) {
+      setNewShepherdName('');
+      setNewShepherdCnic('');
+      setNewShepherdPhone('');
+    }
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <h2 className="text-xl font-bold">{s.shepherdsHeading}</h2>
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          className={`w-full sm:w-auto grid gap-2 ${
+            isAdmin ? 'grid-cols-2 sm:flex sm:flex-wrap sm:items-center' : 'grid-cols-1 sm:flex'
+          }`}
+        >
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setEditorState({ mode: 'create' })}
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--emerald)] bg-[var(--card)] text-[var(--emerald)] text-sm font-bold cursor-pointer hover:bg-[var(--emerald-container)]/35"
+            >
+              <UserPlus className="w-4 h-4 shrink-0" />
+              <span>{s.registerShepherdAction}</span>
+            </button>
+          )}
           {isAdmin && (
             <button
               type="button"
               onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.SHEPHERD_ADVANCE })}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-semibold cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              {s.advanceOption}
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>{s.advanceOption}</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.SHEPHERD_SALARY })}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+            className={`${
+              isAdmin ? 'col-span-2 sm:col-span-1' : ''
+            } inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer`}
           >
-            <Plus className="w-4 h-4" />
-            {s.payShepherdQuick}
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>{s.payShepherdQuick}</span>
           </button>
         </div>
       </div>
@@ -467,79 +546,201 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
       </div>
 
       {isAdmin && (
-        <form onSubmit={handleAddShepherd} className="flex flex-col sm:flex-row gap-2">
+        <form
+          onSubmit={handleQuickRegister}
+          className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 grid grid-cols-1 sm:grid-cols-4 gap-2"
+        >
           <input
             type="text"
-            maxLength={60}
-            value={newShepherd}
-            onChange={(e) => setNewShepherd(e.target.value)}
+            maxLength={80}
+            value={newShepherdName}
+            onChange={(e) => setNewShepherdName(e.target.value)}
             placeholder={s.shepherdNameHint}
-            className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm"
+            className="min-w-0 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
+          />
+          <input
+            type="text"
+            dir="ltr"
+            maxLength={30}
+            value={newShepherdCnic}
+            onChange={(e) => setNewShepherdCnic(e.target.value)}
+            placeholder={s.shepherdCnicHint}
+            className="min-w-0 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-mono"
+          />
+          <input
+            type="tel"
+            dir="ltr"
+            maxLength={30}
+            value={newShepherdPhone}
+            onChange={(e) => setNewShepherdPhone(e.target.value)}
+            placeholder={s.shepherdPhoneHint}
+            className="min-w-0 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-mono"
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer shrink-0"
           >
-            <UserPlus className="w-4 h-4" />
-            {s.addShepherd}
+            <UserPlus className="w-4 h-4 shrink-0" />
+            <span>{s.registerShepherdAction}</span>
           </button>
         </form>
       )}
 
-      {summary.shepherdBreakdown.length === 0 ? (
+      {activeRosterRows.length === 0 ? (
         <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-5 text-sm text-[var(--muted)] text-center">
           {s.noShepherdsYet}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {summary.shepherdBreakdown.map((sh) => (
-            <div
-              key={sh.shepherdName}
-              className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-2.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-bold text-base">{sh.shepherdName}</h3>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onOpenEntryModal({
-                      initialCategory: EntryCategory.SHEPHERD_SALARY,
-                      initialShepherdName: sh.shepherdName,
-                    })
-                  }
-                  className="px-3 py-1 rounded-lg bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer"
-                >
-                  {s.payShepherdQuick}
-                </button>
+          {activeRosterRows.map((row) => {
+            const stats = breakdownByNameLower.get(row.name.trim().toLowerCase());
+            return (
+              <div
+                key={row.id}
+                className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-2.5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h3 className="font-bold text-base truncate">{row.name}</h3>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
+                      {row.cnic ? (
+                        <span className="inline-flex items-center gap-1 font-mono" dir="ltr">
+                          <CreditCard className="w-3.5 h-3.5 text-[var(--emerald)]" />
+                          <span>{row.cnic}</span>
+                        </span>
+                      ) : null}
+                      {row.phoneNumber ? (
+                        <a
+                          href={`tel:${row.phoneNumber.replace(/\s+/g, '')}`}
+                          className="inline-flex items-center gap-1 font-mono text-[var(--emerald)] hover:underline"
+                          dir="ltr"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>{row.phoneNumber}</span>
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenEntryModal({
+                          initialCategory: EntryCategory.SHEPHERD_SALARY,
+                          initialShepherdName: row.name,
+                        })
+                      }
+                      className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-semibold cursor-pointer"
+                    >
+                      {s.payShepherdQuick}
+                    </button>
+                    {isAdmin && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditorState({
+                              mode: 'edit',
+                              initial: {
+                                shepherdId: row.id,
+                                name: row.name,
+                                cnic: row.cnic,
+                                phoneNumber: row.phoneNumber,
+                              },
+                            })
+                          }
+                          title={s.editShepherdTitle}
+                          aria-label={s.editShepherdTitle}
+                          className="w-10 h-10 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[var(--ink)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer"
+                        >
+                          <Pencil className="w-4 h-4 text-[var(--emerald)]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(row)}
+                          title={s.deleteShepherdTitle}
+                          aria-label={s.deleteShepherdTitle}
+                          className="w-10 h-10 rounded-xl border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center hover:bg-red-500/20 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
+                  <div>
+                    <span className="text-[var(--muted)]">{s.totalSalaryPaid}: </span>
+                    <span className="font-semibold">
+                      {formatPKR(stats?.totalSalary ?? 0, s.currencyPrefix)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[var(--muted)]">{s.salaryPayableLabel}: </span>
+                    <span className="font-semibold">
+                      {formatPKR(stats?.salaryPayable ?? 0, s.currencyPrefix)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[var(--muted)]">{s.totalAdvanceGiven}: </span>
+                    <span className="font-semibold">
+                      {formatPKR(stats?.totalAdvance ?? 0, s.currencyPrefix)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[var(--muted)]">{s.outstandingAdvanceLabel}: </span>
+                    <span className="font-semibold">
+                      {formatPKR(stats?.outstandingAdvance ?? 0, s.currencyPrefix)}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
-                <div>
-                  <span className="text-[var(--muted)]">{s.totalSalaryPaid}: </span>
-                  <span className="font-semibold">
-                    {formatPKR(sh.totalSalary, s.currencyPrefix)}
-                  </span>
+            );
+          })}
+        </div>
+      )}
+
+      {historicalUnlistedBreakdowns.length > 0 && (
+        <div className="space-y-2 pt-1">
+          <h3 className="text-xs font-bold text-[var(--muted)]">
+            {s.shepherdFormerLedgerHeading}
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {historicalUnlistedBreakdowns.map((sh) => (
+              <div
+                key={`hist_${sh.shepherdName}`}
+                className="rounded-2xl border border-dashed border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2 opacity-90"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-sm">{sh.shepherdName}</span>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => void registerShepherd({ name: sh.shepherdName })}
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                    >
+                      <UserPlus className="w-3.5 h-3.5 text-[var(--emerald)] shrink-0" />
+                      <span>{s.shepherdReRegisterAction}</span>
+                    </button>
+                  )}
                 </div>
-                <div>
-                  <span className="text-[var(--muted)]">{s.salaryPayableLabel}: </span>
-                  <span className="font-semibold">
-                    {formatPKR(sh.salaryPayable, s.currencyPrefix)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[var(--muted)]">{s.totalAdvanceGiven}: </span>
-                  <span className="font-semibold">
-                    {formatPKR(sh.totalAdvance, s.currencyPrefix)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[var(--muted)]">{s.outstandingAdvanceLabel}: </span>
-                  <span className="font-semibold">
-                    {formatPKR(sh.outstandingAdvance, s.currencyPrefix)}
-                  </span>
+                <div className="grid grid-cols-2 gap-1.5 text-xs tabular-nums">
+                  <div>
+                    <span className="text-[var(--muted)]">{s.totalSalaryPaid}: </span>
+                    <span className="font-semibold">
+                      {formatPKR(sh.totalSalary, s.currencyPrefix)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[var(--muted)]">{s.totalAdvanceGiven}: </span>
+                    <span className="font-semibold">
+                      {formatPKR(sh.totalAdvance, s.currencyPrefix)}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
@@ -559,6 +760,25 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
           />
         ))}
       </div>
+
+      {editorState && (
+        <ShepherdEditorModal
+          mode={editorState.mode}
+          initial={editorState.initial}
+          onClose={() => setEditorState(null)}
+        />
+      )}
+      {deleteTarget && (
+        <ShepherdDeleteConfirmModal
+          target={{
+            shepherdId: deleteTarget.id,
+            shepherdName: deleteTarget.name,
+            cnic: deleteTarget.cnic,
+            phoneNumber: deleteTarget.phoneNumber,
+          }}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 };
@@ -594,9 +814,9 @@ export const MedicalScreen: React.FC<SectionCommonProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <h2 className="text-xl font-bold">{s.medicineAndVet}</h2>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:items-center gap-2">
           <button
             type="button"
             onClick={() =>
@@ -605,18 +825,18 @@ export const MedicalScreen: React.FC<SectionCommonProps> = ({
                 initialSubCategory: ExpenseSubCategory.TREATMENT,
               })
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <Plus className="w-4 h-4" />
-            {s.subTreatment}
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>{s.subTreatment}</span>
           </button>
           <button
             type="button"
             onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.MEDICINE_VET })}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1B6B8A] text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[#1B6B8A] text-white text-sm font-semibold cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            {s.quickMedicine}
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>{s.quickMedicine}</span>
           </button>
         </div>
       </div>
@@ -688,10 +908,10 @@ export const BudgetScreen: React.FC<
           <button
             type="button"
             onClick={onOpenBudgetDialog}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer"
           >
-            <SlidersHorizontal className="w-4 h-4" />
-            {s.setBudgetCapsAction}
+            <SlidersHorizontal className="w-4 h-4 shrink-0" />
+            <span>{s.setBudgetCapsAction}</span>
           </button>
         )}
       </div>
@@ -700,7 +920,7 @@ export const BudgetScreen: React.FC<
 
       <BudgetAlertBanner status={monthlyBudgetStatus} s={s} />
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={() =>
@@ -709,14 +929,14 @@ export const BudgetScreen: React.FC<
               initialSubCategory: ExpenseSubCategory.FEED,
             })
           }
-          className="px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+          className="min-h-[46px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)] flex items-center justify-center text-center"
         >
           + {s.subFeed}
         </button>
         <button
           type="button"
           onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.MEDICINE_VET })}
-          className="px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+          className="min-h-[46px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)] flex items-center justify-center text-center"
         >
           + {s.catMedicineVet}
         </button>
@@ -805,32 +1025,32 @@ export const LoansScreen: React.FC<SectionCommonProps> = ({
       </div>
 
       {isAdmin && (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button
             type="button"
             onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LOAN_TAKEN })}
-            className="px-3.5 py-2 rounded-xl bg-[#B45309] text-white text-xs font-semibold cursor-pointer"
+            className="min-h-[46px] px-3.5 py-2 rounded-xl bg-[#B45309] text-white text-sm font-semibold cursor-pointer flex items-center justify-center text-center"
           >
             + {s.quickLoanTaken}
           </button>
           <button
             type="button"
             onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LOAN_REPAY })}
-            className="px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer"
+            className="min-h-[46px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)] flex items-center justify-center text-center"
           >
             {s.quickLoanRepay}
           </button>
           <button
             type="button"
             onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LOAN_GIVEN })}
-            className="px-3.5 py-2 rounded-xl bg-[#0F766E] text-white text-xs font-semibold cursor-pointer"
+            className="min-h-[46px] px-3.5 py-2 rounded-xl bg-[#0F766E] text-white text-sm font-semibold cursor-pointer flex items-center justify-center text-center"
           >
             + {s.quickLoanGiven}
           </button>
           <button
             type="button"
             onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LOAN_RECOVER })}
-            className="px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold cursor-pointer"
+            className="min-h-[46px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)] flex items-center justify-center text-center"
           >
             {s.quickLoanRecover}
           </button>
@@ -862,7 +1082,7 @@ export const LoansScreen: React.FC<SectionCommonProps> = ({
                         initialShepherdName: party.partyName,
                       })
                     }
-                    className="px-2.5 py-1 rounded-lg bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer"
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-semibold cursor-pointer"
                   >
                     {party.payableRemaining > 0 ? s.quickLoanRepay : s.quickLoanRecover}
                   </button>

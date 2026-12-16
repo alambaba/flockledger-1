@@ -4,14 +4,18 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  CreditCard,
   Database,
   Download,
   History,
+  Pencil,
+  Phone,
   RefreshCw,
   ShieldCheck,
   Trash2,
   Upload,
   UserCheck,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
@@ -29,6 +33,12 @@ import {
   getNativeAppSignatures,
 } from '../services/nativeGoogleAuth';
 import { DEFAULT_CARETAKER_EMAIL } from '../services/storage';
+import {
+  buildMergedShepherdRows,
+  MergedShepherdRow,
+  ShepherdDeleteConfirmModal,
+  ShepherdEditorModal,
+} from './ShepherdModals';
 
 const ModalShell: React.FC<{
   title: string;
@@ -44,11 +54,11 @@ const ModalShell: React.FC<{
       onClick={(e) => e.stopPropagation()}
     >
       <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 border-b border-[var(--outline)] bg-[var(--card)]">
-        <h2 className="text-base font-bold">{title}</h2>
+        <h2 className="text-base sm:text-lg font-bold">{title}</h2>
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-xl hover:bg-[var(--card-hi)] cursor-pointer"
+          className="w-10 h-10 rounded-xl hover:bg-[var(--card-hi)] flex items-center justify-center cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -63,6 +73,7 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
     s,
     farms,
     activeFarm,
+    shepherds,
     allEntries,
     selectFarm,
     updateFarm,
@@ -84,6 +95,22 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
   const [resettingPin, setResettingPin] = useState(false);
   const [confirmCleanupOthers, setConfirmCleanupOthers] = useState(false);
   const [cleaningExtraFarms, setCleaningExtraFarms] = useState(false);
+  const [shepherdEditor, setShepherdEditor] = useState<{
+    mode: 'create' | 'edit';
+    initial?: {
+      shepherdId?: string;
+      name: string;
+      cnic?: string;
+      phoneNumber?: string;
+    };
+  } | null>(null);
+  const [shepherdDeleteTarget, setShepherdDeleteTarget] =
+    useState<MergedShepherdRow | null>(null);
+
+  const shepherdRows = useMemo(
+    () => buildMergedShepherdRows(shepherds, activeFarm.shepherds),
+    [shepherds, activeFarm.shepherds],
+  );
 
   const handleCopyUserGuide = async () => {
     const emailLabel =
@@ -137,7 +164,7 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
           <label className="block text-xs font-semibold text-[var(--muted)]">
             {s.farmTeamMenu}
           </label>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-2 gap-2">
             {farms.map((f) => (
               <button
                 key={f.id}
@@ -149,7 +176,7 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
                   setClientUserEmail(f.caretakerEmails?.[0] || DEFAULT_CARETAKER_EMAIL);
                   setExtraEmailsText((f.caretakerEmails ?? []).slice(1).join(', '));
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border text-center cursor-pointer ${
                   f.id === activeFarm.id
                     ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
                     : 'bg-[var(--surface)] border-[var(--outline)]'
@@ -234,9 +261,9 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
           <button
             type="button"
             onClick={() => void handleCopyUserGuide()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+            className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs sm:text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <Copy className="w-3.5 h-3.5 text-[var(--emerald)]" />
+            <Copy className="w-4 h-4 text-[var(--emerald)] shrink-0" />
             <span>{s.copyUserGuideAction}</span>
           </button>
         </div>
@@ -252,14 +279,14 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
               setResettingPin(false);
             }
           }}
-          className="w-full py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs font-semibold cursor-pointer hover:bg-amber-500/20 disabled:opacity-60"
+          className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-sm font-semibold cursor-pointer hover:bg-amber-500/20 disabled:opacity-60"
         >
           {s.resetUserPinAction}
         </button>
 
         <button
           type="submit"
-          className="w-full py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+          className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer"
         >
           {s.saveEntry}
         </button>
@@ -288,11 +315,94 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
           </div>
           <button
             type="submit"
-            className="w-full py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--card-hi)] cursor-pointer"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold hover:bg-[var(--card-hi)] cursor-pointer"
           >
             Create Farm
           </button>
         </form>
+      </div>
+
+      <div className="border-t border-[var(--outline)] pt-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div>
+            <p className="text-sm font-bold text-[var(--ink)]">{s.manageShepherdsTitle}</p>
+            <p className="text-xs text-[var(--muted)]">
+              {s.shepherdCountLabel.replace('%d', String(shepherdRows.length))}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShepherdEditor({ mode: 'create' })}
+            className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>{s.registerShepherdAction}</span>
+          </button>
+        </div>
+
+        {shepherdRows.length === 0 ? (
+          <p className="text-xs text-[var(--muted)]">{s.noShepherdsYet}</p>
+        ) : (
+          <div className="space-y-2 max-h-60 overflow-y-auto pe-1">
+            {shepherdRows.map((row) => (
+              <div
+                key={row.id}
+                className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] px-3 py-2 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold truncate">{row.name}</p>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[var(--muted)]">
+                    {row.cnic ? (
+                      <span className="inline-flex items-center gap-1 font-mono" dir="ltr">
+                        <CreditCard className="w-3 h-3 text-[var(--emerald)]" />
+                        <span>{row.cnic}</span>
+                      </span>
+                    ) : null}
+                    {row.phoneNumber ? (
+                      <span className="inline-flex items-center gap-1 font-mono" dir="ltr">
+                        <Phone className="w-3 h-3 text-[var(--emerald)]" />
+                        <span>{row.phoneNumber}</span>
+                      </span>
+                    ) : null}
+                    {!row.cnic && !row.phoneNumber && (
+                      <span className="opacity-75">{s.shepherdNoDetailsHint}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShepherdEditor({
+                        mode: 'edit',
+                        initial: {
+                          shepherdId: row.id,
+                          name: row.name,
+                          cnic: row.cnic,
+                          phoneNumber: row.phoneNumber,
+                        },
+                      })
+                    }
+                    title={s.editShepherdTitle}
+                    aria-label={s.editShepherdTitle}
+                    className="w-10 h-10 rounded-xl border border-[var(--outline)] bg-[var(--card)] hover:bg-[var(--card-hi)] flex items-center justify-center cursor-pointer"
+                  >
+                    <Pencil className="w-4 h-4 text-[var(--emerald)]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShepherdDeleteTarget(row)}
+                    title={s.deleteShepherdTitle}
+                    aria-label={s.deleteShepherdTitle}
+                    className="w-10 h-10 rounded-xl border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 flex items-center justify-center cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {farms.length > 1 && (
@@ -347,19 +457,19 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
             <button
               type="button"
               onClick={() => setConfirmCleanupOthers(true)}
-              className="w-full py-2.5 px-3 rounded-xl border border-amber-500/45 bg-amber-500/12 text-amber-900 dark:text-amber-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-amber-500/20"
+              className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-amber-500/45 bg-amber-500/12 text-amber-900 dark:text-amber-200 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer hover:bg-amber-500/20"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-4 h-4" />
               <span>{s.keepOnlyThisFarmAction}</span>
             </button>
           ) : (
-            <div className="rounded-xl border border-red-500/45 bg-red-500/10 p-3 space-y-2">
-              <p className="text-[11px] text-[var(--ink)] leading-relaxed">
+            <div className="rounded-xl border border-red-500/45 bg-red-500/10 p-3 space-y-2.5">
+              <p className="text-xs text-[var(--ink)] leading-relaxed">
                 {s.keepSingleFarmConfirmMsg
                   .replace('%d', String(farms.length - 1))
                   .replace('%s', activeFarm.name)}
               </p>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   disabled={cleaningExtraFarms}
@@ -372,14 +482,14 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
                       setCleaningExtraFarms(false);
                     }
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                  className="min-h-[44px] px-3 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
                 >
                   {s.keepOnlyThisFarmAction}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmCleanupOthers(false)}
-                  className="px-3 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer"
+                  className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer"
                 >
                   {s.cancel}
                 </button>
@@ -387,6 +497,24 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
             </div>
           )}
         </div>
+      )}
+      {shepherdEditor && (
+        <ShepherdEditorModal
+          mode={shepherdEditor.mode}
+          initial={shepherdEditor.initial}
+          onClose={() => setShepherdEditor(null)}
+        />
+      )}
+      {shepherdDeleteTarget && (
+        <ShepherdDeleteConfirmModal
+          target={{
+            shepherdId: shepherdDeleteTarget.id,
+            shepherdName: shepherdDeleteTarget.name,
+            cnic: shepherdDeleteTarget.cnic,
+            phoneNumber: shepherdDeleteTarget.phoneNumber,
+          }}
+          onClose={() => setShepherdDeleteTarget(null)}
+        />
       )}
     </ModalShell>
   );
@@ -550,7 +678,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
 
       {/* Daily Backup & Restore Actions */}
       <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-3">
-        <p className="text-xs font-bold">{s.dailyBackupSectionTitle}</p>
+        <p className="text-sm font-bold">{s.dailyBackupSectionTitle}</p>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -563,33 +691,33 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
                 setBusy(false);
               }
             }}
-            className="py-2.5 px-3 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-60"
+            className="min-h-[46px] py-2.5 px-3 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer disabled:opacity-60"
           >
             {s.backupNow}
           </button>
           <button
             type="button"
             onClick={exportSafetyJson}
-            className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[46px] py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <Download className="w-3.5 h-3.5" />
-            {s.exportBackupFile}
+            <Download className="w-4 h-4 shrink-0" />
+            <span>{s.exportBackupFile}</span>
           </button>
           <button
             type="button"
             onClick={() => exportCsv()}
-            className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[46px] py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <Download className="w-3.5 h-3.5" />
-            {s.exportCsvShare}
+            <Download className="w-4 h-4 shrink-0" />
+            <span>{s.exportCsvShare}</span>
           </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[46px] py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <Upload className="w-3.5 h-3.5" />
-            {s.restoreBackupFile}
+            <Upload className="w-4 h-4 shrink-0" />
+            <span>{s.restoreBackupFile}</span>
           </button>
           <input
             ref={fileInputRef}
@@ -601,11 +729,11 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
         </div>
 
         {/* Restore Mode Selector */}
-        <div className="space-y-1.5 pt-1">
+        <div className="space-y-2 pt-1">
           <button
             type="button"
             onClick={() => setRestoreMode('replace')}
-            className={`w-full text-start px-3 py-2 rounded-xl border text-[11px] font-semibold cursor-pointer transition ${
+            className={`w-full min-h-[44px] text-start px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition ${
               restoreMode === 'replace'
                 ? 'border-[var(--emerald)] bg-[var(--emerald-container)]/55 text-[var(--ink)]'
                 : 'border-[var(--outline)] bg-[var(--card)] text-[var(--muted)]'
@@ -616,7 +744,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
           <button
             type="button"
             onClick={() => setRestoreMode('merge')}
-            className={`w-full text-start px-3 py-2 rounded-xl border text-[11px] font-semibold cursor-pointer transition ${
+            className={`w-full min-h-[44px] text-start px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition ${
               restoreMode === 'merge'
                 ? 'border-[var(--emerald)] bg-[var(--emerald-container)]/55 text-[var(--ink)]'
                 : 'border-[var(--outline)] bg-[var(--card)] text-[var(--muted)]'
@@ -628,26 +756,26 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
 
         {/* Inline Restore Confirmation */}
         {pendingRestore && (
-          <div className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-3 space-y-2">
-            <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200">
+          <div className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-3 space-y-2.5">
+            <p className="text-xs font-bold text-amber-800 dark:text-amber-200">
               {pendingRestore.label}
             </p>
-            <p className="text-[11px] text-[var(--ink)] leading-relaxed">
+            <p className="text-xs text-[var(--ink)] leading-relaxed">
               {s.restoreReplaceConfirmMsg}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={busy}
                 onClick={handleConfirmPendingRestore}
-                className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                className="min-h-[42px] px-3 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
               >
                 {s.snapshotRestoreAction}
               </button>
               <button
                 type="button"
                 onClick={() => setPendingRestore(null)}
-                className="px-3 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer"
+                className="min-h-[42px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer"
               >
                 {s.cancel}
               </button>
@@ -679,7 +807,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
                     {new Date(snap.timestamp).toLocaleString()} · {snap.farmName}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="grid grid-cols-2 gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() =>
@@ -689,7 +817,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
                         'application/json;charset=utf-8;',
                       )
                     }
-                    className="px-2.5 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--surface)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs sm:text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
                   >
                     {s.snapshotDownloadAction}
                   </button>
@@ -702,7 +830,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
                         snap.json,
                       )
                     }
-                    className="px-2.5 py-1.5 rounded-lg bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-60"
                   >
                     {s.snapshotRestoreAction}
                   </button>
@@ -756,28 +884,28 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
           <button
             type="button"
             onClick={() => exportCutoffData(cutoffMillis, selectedDateKey)}
-            className="py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[44px] py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <Download className="w-3.5 h-3.5" />
-            {s.cutoffExportDec6Action}
+            <Download className="w-4 h-4 shrink-0" />
+            <span>{s.cutoffExportDec6Action}</span>
           </button>
           <button
             type="button"
             onClick={() =>
               exportCsv(cutoffStats.dateEntriesList, `flockledger-1_${selectedDateKey}.xlsx`)
             }
-            className="py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[44px] py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <Download className="w-3.5 h-3.5" />
-            {selectedDateKey} (Excel)
+            <Download className="w-4 h-4 shrink-0" />
+            <span>{selectedDateKey} (Excel)</span>
           </button>
           <button
             type="button"
             onClick={() => exportCutoffData(cutoffMillis)}
-            className="py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[44px] py-2 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
           >
-            <Download className="w-3.5 h-3.5" />
-            {s.cutoffExportBeforeAction}
+            <Download className="w-4 h-4 shrink-0" />
+            <span>{s.cutoffExportBeforeAction}</span>
           </button>
         </div>
 
@@ -792,31 +920,31 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
               }
               setConfirmCleanCutoff(true);
             }}
-            className="w-full py-2 px-3 rounded-xl border border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300 text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-red-500/15 disabled:opacity-60"
+            className="w-full min-h-[44px] py-2.5 px-3 rounded-xl border border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer hover:bg-red-500/15 disabled:opacity-60"
           >
-            <Trash2 className="w-3.5 h-3.5" />
-            {s.cutoffCleanAfterAction}
+            <Trash2 className="w-4 h-4 shrink-0" />
+            <span>{s.cutoffCleanAfterAction}</span>
           </button>
         ) : (
-          <div className="rounded-xl border border-red-500/45 bg-red-500/10 p-3 space-y-2">
-            <p className="text-[11px] text-[var(--ink)] leading-relaxed">
+          <div className="rounded-xl border border-red-500/45 bg-red-500/10 p-3 space-y-2.5">
+            <p className="text-xs text-[var(--ink)] leading-relaxed">
               {s.cutoffCleanConfirmMsg
                 .replace('%d', String(cutoffStats.afterEntries))
                 .replace('%d', String(cutoffStats.afterAnimals))}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={busy}
                 onClick={handleCleanupCutoff}
-                className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                className="min-h-[44px] px-3 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
               >
                 {s.cutoffCleanAfterAction}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmCleanCutoff(false)}
-                className="px-3 py-1.5 rounded-lg border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer"
+                className="min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer"
               >
                 {s.cancel}
               </button>
@@ -899,21 +1027,21 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
               />
             </div>
 
-            <div className="flex items-center gap-2 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               <button
                 type="submit"
                 disabled={busy}
-                className="flex-1 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer disabled:opacity-60"
+                className="min-h-[44px] py-2.5 px-3 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer disabled:opacity-60"
               >
                 {s.saveBackupConfig}
               </button>
               <button
                 type="button"
                 onClick={runUpdateCheck}
-                className="py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] py-2.5 px-3 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[var(--card-hi)]"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                {s.checkUpdateNow}
+                <RefreshCw className="w-4 h-4 shrink-0" />
+                <span>{s.checkUpdateNow}</span>
               </button>
             </div>
           </form>
@@ -983,7 +1111,7 @@ export const MonthlyBudgetDialog: React.FC<{ onClose: () => void }> = ({ onClose
                 key={pct}
                 type="button"
                 onClick={() => setThreshold(pct)}
-                className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer tabular-nums ${
+                className={`min-h-[44px] py-2 rounded-xl text-sm font-semibold border cursor-pointer tabular-nums ${
                   threshold === pct
                     ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
                     : 'bg-[var(--surface)] border-[var(--outline)]'
@@ -994,17 +1122,17 @@ export const MonthlyBudgetDialog: React.FC<{ onClose: () => void }> = ({ onClose
             ))}
           </div>
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer"
           >
             {s.cancel}
           </button>
           <button
             type="submit"
-            className="px-5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+            className="min-h-[44px] px-5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer"
           >
             {s.saveEntry}
           </button>
@@ -1048,7 +1176,7 @@ export const ChangePinsDialog: React.FC<{ onClose: () => void }> = ({ onClose })
           type="button"
           disabled={resetting}
           onClick={handleResetUserPin}
-          className="w-full py-2.5 px-3 rounded-xl bg-amber-600 text-white text-xs font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60"
+          className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-amber-600 text-white text-sm font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60"
         >
           {s.resetUserPinAction}
         </button>
@@ -1092,17 +1220,17 @@ export const ChangePinsDialog: React.FC<{ onClose: () => void }> = ({ onClose })
         {error && (
           <p className="text-xs text-red-600 dark:text-red-400 font-medium">{error}</p>
         )}
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="grid grid-cols-2 gap-2.5 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer"
           >
             {s.cancel}
           </button>
           <button
             type="submit"
-            className="px-5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+            className="min-h-[44px] px-5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer"
           >
             {s.saveEntry}
           </button>
@@ -1168,17 +1296,17 @@ export const ChangeOwnPinDialog: React.FC<{ onClose: () => void }> = ({ onClose 
         {error && (
           <p className="text-xs text-red-600 dark:text-red-400 font-medium">{error}</p>
         )}
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="grid grid-cols-2 gap-2.5 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer"
           >
             {s.cancel}
           </button>
           <button
             type="submit"
-            className="px-5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+            className="min-h-[44px] px-5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer"
           >
             {s.saveEntry}
           </button>
@@ -1333,7 +1461,7 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
             </span>
           </div>
           {pendingUploadCount > 0 ? (
-            <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+            <div className="pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <span className="font-semibold text-amber-800 dark:text-amber-200 tabular-nums">
                 {s.pendingUploadsLabel}: {pendingUploadCount}
               </span>
@@ -1342,9 +1470,9 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
                   type="button"
                   disabled={isSyncing}
                   onClick={() => void syncNow()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                  className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
                   <span>{s.uploadPendingNowAction.replace('%d', String(pendingUploadCount))}</span>
                 </button>
               )}
@@ -1369,22 +1497,22 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => void handleCopyMyGmail()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-xs sm:text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
               >
-                <Copy className="w-3.5 h-3.5" />
+                <Copy className="w-4 h-4 shrink-0" />
                 <span>{s.copyMyGmailAction}</span>
               </button>
               <button
                 type="button"
                 disabled={isSyncing}
                 onClick={() => void syncNow()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs sm:text-sm font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 shrink-0 ${isSyncing ? 'animate-spin' : ''}`} />
                 <span>{s.checkAdminInviteAction}</span>
               </button>
             </div>
@@ -1408,21 +1536,21 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
               placeholder={s.clientUserAbdullahEmailHint}
               className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-mono"
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="submit"
                 disabled={linkingUser || !quickUserEmail.trim().includes('@')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${linkingUser ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 shrink-0 ${linkingUser ? 'animate-spin' : ''}`} />
                 <span>{s.connectUserAndSyncAction}</span>
               </button>
               <button
                 type="button"
                 onClick={() => void handleCopyUserGuide()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[11px] font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs sm:text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
               >
-                <Copy className="w-3.5 h-3.5 text-[var(--emerald)]" />
+                <Copy className="w-4 h-4 text-[var(--emerald)] shrink-0" />
                 <span>{s.copyUserGuideAction}</span>
               </button>
             </div>
@@ -1497,14 +1625,14 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
           </p>
         </div>
         <p className="text-[var(--muted)] leading-relaxed">{s.storagePrivateNote}</p>
-        <div className="flex flex-wrap justify-end gap-2 pt-2">
+        <div className="grid grid-cols-2 gap-2 pt-2">
           <button
             type="button"
             disabled={testingConnection}
             onClick={() => void handleCheckConnection()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-60"
+            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs sm:text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-60"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${testingConnection ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 shrink-0 ${testingConnection ? 'animate-spin' : ''}`} />
             <span>{s.testFirebaseConnectionAction}</span>
           </button>
           {firebaseUser && (
@@ -1512,23 +1640,25 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
               type="button"
               disabled={isSyncing}
               onClick={() => void syncNow()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--emerald)]/40 bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs font-semibold cursor-pointer disabled:opacity-60"
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--emerald)]/40 bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-60"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 shrink-0 ${isSyncing ? 'animate-spin' : ''}`} />
               <span>{s.cloudSyncRetryAction}</span>
             </button>
           )}
           <button
             type="button"
             onClick={exportSafetyJson}
-            className="px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer"
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs sm:text-sm font-semibold cursor-pointer"
           >
             {s.exportBackupFile}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+            className={`min-h-[44px] px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs sm:text-sm font-semibold cursor-pointer ${
+              firebaseUser ? '' : 'col-span-2'
+            }`}
           >
             {s.closeAction}
           </button>
