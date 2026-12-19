@@ -426,6 +426,8 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
       name: string;
       cnic?: string;
       phoneNumber?: string;
+      fatherName?: string;
+      fixedSalary?: number;
     };
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MergedShepherdRow | null>(null);
@@ -602,6 +604,11 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1 space-y-1">
                     <h3 className="font-bold text-base truncate">{row.name}</h3>
+                    {row.fatherName ? (
+                      <p className="text-xs text-[var(--muted)] truncate">
+                        {s.shepherdFatherNameLabel}: {row.fatherName}
+                      </p>
+                    ) : null}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
                       {row.cnic ? (
                         <span className="inline-flex items-center gap-1 font-mono" dir="ltr">
@@ -646,6 +653,8 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
                                 name: row.name,
                                 cnic: row.cnic,
                                 phoneNumber: row.phoneNumber,
+                                fatherName: row.fatherName,
+                                fixedSalary: row.fixedSalary,
                               },
                             })
                           }
@@ -668,6 +677,45 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
                     )}
                   </div>
                 </div>
+                {(() => {
+                  const fixedSalary = row.fixedSalary ?? 0;
+                  const taken = stats?.outstandingAdvance ?? 0;
+                  const balance = fixedSalary - taken;
+                  return (
+                    <div className="grid grid-cols-3 gap-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-2.5 text-center">
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-[var(--muted)] truncate">
+                          {s.shepherdFixedSalaryLabel}
+                        </p>
+                        <p className="text-sm font-bold tabular-nums break-words">
+                          {formatPKR(fixedSalary, s.currencyPrefix)}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-[var(--muted)] truncate">
+                          {s.shepherdTakenLabel}
+                        </p>
+                        <p className="text-sm font-bold tabular-nums break-words">
+                          {formatPKR(taken, s.currencyPrefix)}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-[var(--muted)] truncate">
+                          {s.shepherdBalanceLabel}
+                        </p>
+                        <p
+                          className={`text-sm font-bold tabular-nums break-words ${
+                            balance < 0
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-[var(--emerald)]'
+                          }`}
+                        >
+                          {formatPKR(balance, s.currencyPrefix)}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })()}
                 <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
                   <div>
                     <span className="text-[var(--muted)]">{s.totalSalaryPaid}: </span>

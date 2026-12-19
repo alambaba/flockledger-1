@@ -645,6 +645,12 @@ export interface AppStrings {
   shepherdCnicHint: string;
   shepherdPhoneLabel: string;
   shepherdPhoneHint: string;
+  shepherdFatherNameLabel: string;
+  shepherdFatherNameHint: string;
+  shepherdFixedSalaryLabel: string;
+  shepherdFixedSalaryHint: string;
+  shepherdTakenLabel: string;
+  shepherdBalanceLabel: string;
   shepherdCountLabel: string;
   shepherdDirectorySearchHint: string;
   shepherdNoDetailsHint: string;
@@ -1328,6 +1334,12 @@ export const sindhiStrings: AppStrings = {
   shepherdCnicHint: 'مثال: 41304-1234567-1',
   shepherdPhoneLabel: 'فون نمبر',
   shepherdPhoneHint: 'مثال: 0300-1234567',
+  shepherdFatherNameLabel: 'پي جو نالو',
+  shepherdFatherNameHint: 'ڌراڙ جي پي جو نالو',
+  shepherdFixedSalaryLabel: 'مقرر پگھار',
+  shepherdFixedSalaryHint: 'مثال: 30000',
+  shepherdTakenLabel: 'کڻت',
+  shepherdBalanceLabel: 'بقيہ',
   shepherdCountLabel: '%d رجسٽرڊ ڌراڙ',
   shepherdDirectorySearchHint: 'ڌراڙ جو نالو، CNIC يا فون نمبر ڳوليو...',
   shepherdNoDetailsHint: 'CNIC يا فون نمبر اڃا شامل ناهي',
@@ -2009,6 +2021,12 @@ export const englishStrings: AppStrings = {
   shepherdCnicHint: 'e.g. 41304-1234567-1',
   shepherdPhoneLabel: 'Phone Number',
   shepherdPhoneHint: 'e.g. 0300-1234567',
+  shepherdFatherNameLabel: "Father's Name",
+  shepherdFatherNameHint: "Shepherd's father name",
+  shepherdFixedSalaryLabel: 'Fixed Salary',
+  shepherdFixedSalaryHint: 'e.g. 30000',
+  shepherdTakenLabel: 'Advance Taken',
+  shepherdBalanceLabel: 'Balance',
   shepherdCountLabel: '%d registered shepherds',
   shepherdDirectorySearchHint: 'Search shepherd by name, CNIC, or phone...',
   shepherdNoDetailsHint: 'CNIC & phone not added yet',

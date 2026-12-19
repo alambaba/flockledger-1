@@ -172,6 +172,8 @@ export interface ShepherdDraft {
   name: string;
   cnic?: string;
   phoneNumber?: string;
+  fatherName?: string;
+  fixedSalary?: number;
 }
 
 interface FlockContextValue {
@@ -261,6 +263,8 @@ interface FlockContextValue {
     name: string;
     cnic?: string;
     phoneNumber?: string;
+    fatherName?: string;
+    fixedSalary?: number;
   }) => Promise<boolean>;
   updateShepherd: (draft: ShepherdDraft) => Promise<boolean>;
   deleteShepherd: (params: {
@@ -2989,11 +2993,15 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       name: string;
       cnic?: string;
       phoneNumber?: string;
+      fatherName?: string;
+      fixedSalary?: number;
     }): Promise<boolean> => {
       if (!isAdmin) return false;
       const cleanName = draft.name.trim().slice(0, 80);
       const cleanCnic = (draft.cnic ?? '').trim().slice(0, 30);
       const cleanPhone = (draft.phoneNumber ?? '').trim().slice(0, 30);
+      const cleanFather = (draft.fatherName ?? '').trim().slice(0, 80);
+      const cleanFixedSalary = Math.min(100000000, Math.max(0, Number(draft.fixedSalary) || 0));
       if (!cleanName) return false;
 
       const nameLower = cleanName.toLowerCase();
@@ -3012,6 +3020,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         name: cleanName,
         cnic: cleanCnic,
         phoneNumber: cleanPhone,
+        fatherName: cleanFather,
+        fixedSalary: cleanFixedSalary,
         createdByUid: firebaseUser?.uid ?? '',
         allowedEmails: (activeFarm.caretakerEmails ?? []).slice(0, 10),
         createdAtMillis: now,
@@ -3095,6 +3105,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const cleanName = draft.name.trim().slice(0, 80);
       const cleanCnic = (draft.cnic ?? '').trim().slice(0, 30);
       const cleanPhone = (draft.phoneNumber ?? '').trim().slice(0, 30);
+      const cleanFather = (draft.fatherName ?? '').trim().slice(0, 80);
+      const cleanFixedSalary = Math.min(100000000, Math.max(0, Number(draft.fixedSalary) || 0));
       if (!cleanName) return false;
 
       const realShepherdId =
@@ -3135,6 +3147,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             name: cleanName,
             cnic: cleanCnic,
             phoneNumber: cleanPhone,
+            fatherName: cleanFather,
+            fixedSalary: cleanFixedSalary,
             allowedEmails: (activeFarm.caretakerEmails ?? existingProfile.allowedEmails ?? []).slice(
               0,
               10,
@@ -3147,6 +3161,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             name: cleanName,
             cnic: cleanCnic,
             phoneNumber: cleanPhone,
+            fatherName: cleanFather,
+            fixedSalary: cleanFixedSalary,
             createdByUid: firebaseUser?.uid ?? '',
             allowedEmails: (activeFarm.caretakerEmails ?? []).slice(0, 10),
             createdAtMillis: now,

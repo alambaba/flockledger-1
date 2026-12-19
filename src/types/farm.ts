@@ -139,6 +139,8 @@ export interface ShepherdProfile {
   name: string;
   cnic: string;
   phoneNumber: string;
+  fatherName?: string;
+  fixedSalary?: number;
   createdByUid: string;
   allowedEmails: string[];
   createdAtMillis: number;

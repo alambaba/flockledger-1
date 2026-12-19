@@ -327,13 +327,15 @@ service cloud.firestore {
           'allowedEmails', 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'farmId', 'name', 'cnic', 'phoneNumber', 'createdByUid',
+          'farmId', 'name', 'cnic', 'phoneNumber', 'fatherName', 'fixedSalary', 'createdByUid',
           'allowedEmails', 'createdAtMillis', 'updatedAtMillis', 'createdAt', 'updatedAt'
         ])
         && data.farmId == farmId
         && isValidString(data.name, 1, 80)
         && isValidString(data.cnic, 0, 30)
         && isValidString(data.phoneNumber, 0, 30)
+        && (!('fatherName' in data) || isValidString(data.fatherName, 0, 80))
+        && (!('fixedSalary' in data) || ((data.fixedSalary is int || data.fixedSalary is float) && data.fixedSalary >= 0 && data.fixedSalary <= 100000000))
         && isValidString(data.createdByUid, 0, 128)
         && isValidStringList(data.allowedEmails, 10)
         && data.createdAtMillis is int
