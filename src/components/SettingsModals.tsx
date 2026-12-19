@@ -102,6 +102,8 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
       name: string;
       cnic?: string;
       phoneNumber?: string;
+      fatherName?: string;
+      fixedSalary?: number;
     };
   } | null>(null);
   const [shepherdDeleteTarget, setShepherdDeleteTarget] =
@@ -380,6 +382,8 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
                           name: row.name,
                           cnic: row.cnic,
                           phoneNumber: row.phoneNumber,
+                          fatherName: row.fatherName,
+                          fixedSalary: row.fixedSalary,
                         },
                       })
                     }

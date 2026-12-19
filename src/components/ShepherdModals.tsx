@@ -17,6 +17,8 @@ export interface MergedShepherdRow {
   name: string;
   cnic: string;
   phoneNumber: string;
+  fatherName: string;
+  fixedSalary: number;
   hasProfileDoc: boolean;
 }
 
@@ -38,6 +40,8 @@ export function buildMergedShepherdRows(
       name: cleanName,
       cnic: (sh.cnic ?? '').trim(),
       phoneNumber: (sh.phoneNumber ?? '').trim(),
+      fatherName: (sh.fatherName ?? '').trim(),
+      fixedSalary: Number(sh.fixedSalary) || 0,
       hasProfileDoc: true,
     });
   }
@@ -53,6 +57,8 @@ export function buildMergedShepherdRows(
       name: cleanName,
       cnic: '',
       phoneNumber: '',
+      fatherName: '',
+      fixedSalary: 0,
       hasProfileDoc: false,
     });
   }
@@ -67,6 +73,8 @@ export const ShepherdEditorModal: React.FC<{
     name: string;
     cnic?: string;
     phoneNumber?: string;
+    fatherName?: string;
+    fixedSalary?: number;
   };
   onClose: () => void;
 }> = ({ mode, initial, onClose }) => {
@@ -74,6 +82,10 @@ export const ShepherdEditorModal: React.FC<{
   const [name, setName] = useState(initial?.name ?? '');
   const [cnic, setCnic] = useState(initial?.cnic ?? '');
   const [phoneNumber, setPhoneNumber] = useState(initial?.phoneNumber ?? '');
+  const [fatherName, setFatherName] = useState(initial?.fatherName ?? '');
+  const [fixedSalary, setFixedSalary] = useState(
+    initial?.fixedSalary ? String(initial.fixedSalary) : '',
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -93,6 +105,8 @@ export const ShepherdEditorModal: React.FC<{
               name: cleanName,
               cnic: cnic.trim(),
               phoneNumber: phoneNumber.trim(),
+              fatherName: fatherName.trim(),
+              fixedSalary: Number(fixedSalary) || 0,
             })
           : await updateShepherd({
               shepherdId: initial?.shepherdId,
@@ -100,6 +114,8 @@ export const ShepherdEditorModal: React.FC<{
               name: cleanName,
               cnic: cnic.trim(),
               phoneNumber: phoneNumber.trim(),
+              fatherName: fatherName.trim(),
+              fixedSalary: Number(fixedSalary) || 0,
             });
       if (ok) {
         onClose();
@@ -151,6 +167,37 @@ export const ShepherdEditorModal: React.FC<{
               placeholder={s.shepherdNameHint}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
               autoFocus
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold text-[var(--muted)]">
+              {s.shepherdFatherNameLabel}
+            </label>
+            <input
+              type="text"
+              maxLength={80}
+              value={fatherName}
+              onChange={(e) => setFatherName(e.target.value)}
+              placeholder={s.shepherdFatherNameHint}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold text-[var(--muted)]">
+              {s.shepherdFixedSalaryLabel}
+            </label>
+            <input
+              type="number"
+              inputMode="decimal"
+              dir="ltr"
+              min={0}
+              max={100000000}
+              value={fixedSalary}
+              onChange={(e) => setFixedSalary(e.target.value)}
+              placeholder={s.shepherdFixedSalaryHint}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
             />
           </div>
 
@@ -319,6 +366,8 @@ export const AdminShepherdManagerModal: React.FC<{ onClose: () => void }> = ({ o
       name: string;
       cnic?: string;
       phoneNumber?: string;
+      fatherName?: string;
+      fixedSalary?: number;
     };
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MergedShepherdRow | null>(null);
@@ -443,6 +492,8 @@ export const AdminShepherdManagerModal: React.FC<{ onClose: () => void }> = ({ o
                               name: row.name,
                               cnic: row.cnic,
                               phoneNumber: row.phoneNumber,
+                              fatherName: row.fatherName,
+                              fixedSalary: row.fixedSalary,
                             },
                           })
                         }
