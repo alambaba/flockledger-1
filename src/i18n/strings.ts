@@ -47,6 +47,7 @@ export interface AppStrings {
   navSalaries: string;
   navMedical: string;
   navLoans: string;
+  navSuppliers: string;
   navReports: string;
   pendingApprovalBadge: string;
   approvedBadge: string;
@@ -87,6 +88,7 @@ export interface AppStrings {
   catLoanGiven: string;
   catLoanRepay: string;
   catLoanRecover: string;
+  catSupplierPayment: string;
   catAll: string;
   fieldPaymentMethod: string;
   methodCash: string;
@@ -156,6 +158,7 @@ export interface AppStrings {
   quickLoanRepay: string;
   quickLoanRecover: string;
   fieldPartyName: string;
+  fieldSupplierName: string;
   noLoansYet: string;
   fieldCategory: string;
   fieldTitle: string;
@@ -706,6 +709,7 @@ export const sindhiStrings: AppStrings = {
   navSalaries: 'ڌراڙ کاتو',
   navMedical: 'علاج',
   navLoans: 'لون (قرض)',
+  navSuppliers: 'سپلائر کاتو',
   navReports: 'رپورٽس',
   pendingApprovalBadge: 'منظوري جي انتظار ۾',
   approvedBadge: 'منظور ٿيل',
@@ -746,6 +750,7 @@ export const sindhiStrings: AppStrings = {
   catLoanGiven: 'قرض ڏنو',
   catLoanRepay: 'قرض واپسي ادا',
   catLoanRecover: 'قرض وصولي',
+  catSupplierPayment: 'سپلائر ادائيگي',
   catAll: 'سڀ',
   fieldPaymentMethod: 'ادائيگي جو طريقو',
   methodCash: 'نقد (Cash)',
@@ -816,6 +821,7 @@ export const sindhiStrings: AppStrings = {
   quickLoanRepay: 'قرض واپس ڪيو',
   quickLoanRecover: 'قرض وصول ڪيو',
   fieldPartyName: 'ماڻھو يا پارٽي جو نالو',
+  fieldSupplierName: 'سپلائر جو نالو',
   noLoansYet: 'اڃا تائين ڪو به لون يا قرض رڪارڊ ناهي.',
   fieldCategory: 'قسم',
   fieldTitle: 'تفصيل (مثال: چارو، گاهه، دوا)',
@@ -1395,6 +1401,7 @@ export const englishStrings: AppStrings = {
   navSalaries: 'Shepherds',
   navMedical: 'Medical',
   navLoans: 'Loans',
+  navSuppliers: 'Suppliers',
   navReports: 'Reports',
   pendingApprovalBadge: 'Pending Approval',
   approvedBadge: 'Approved',
@@ -1435,6 +1442,7 @@ export const englishStrings: AppStrings = {
   catLoanGiven: 'Loan Given',
   catLoanRepay: 'Loan Repaid',
   catLoanRecover: 'Loan Recovered',
+  catSupplierPayment: 'Supplier Payment',
   catAll: 'All',
   fieldPaymentMethod: 'Payment Method',
   methodCash: 'Cash',
@@ -1505,6 +1513,7 @@ export const englishStrings: AppStrings = {
   quickLoanRepay: 'Repay Loan',
   quickLoanRecover: 'Recover Loan',
   fieldPartyName: 'Person / Party Name',
+  fieldSupplierName: 'Supplier Name',
   noLoansYet: 'No loans recorded yet.',
   fieldCategory: 'Category',
   fieldTitle: 'Item / Description',
@@ -2076,6 +2085,8 @@ export function getCategoryLabel(cat: EntryCategory, s: AppStrings): string {
       return s.catLoanRepay;
     case EntryCategory.LOAN_RECOVER:
       return s.catLoanRecover;
+    case EntryCategory.SUPPLIER_PAYMENT:
+      return s.catSupplierPayment;
   }
 }
 
@@ -2175,5 +2186,7 @@ export function getCategoryColor(cat: EntryCategory): string {
       return '#0F766E';
     case EntryCategory.LOAN_RECOVER:
       return '#237A3F';
+    case EntryCategory.SUPPLIER_PAYMENT:
+      return '#C04235';
   }
 }

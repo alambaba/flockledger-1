@@ -67,6 +67,7 @@ import {
   LoansScreen,
   MedicalScreen,
   SalariesScreen,
+  SuppliersScreen,
   TradeScreen,
 } from './pages/SectionScreens';
 import { SheepCounterScreen } from './pages/SheepCounterScreen';
@@ -178,6 +179,7 @@ const AppContent: React.FC = () => {
     { route: 'medical', label: s.navMedical, icon: <Stethoscope className="w-4 h-4" /> },
     { route: 'budget', label: s.navBudget, icon: <PieChart className="w-4 h-4" /> },
     { route: 'loans', label: s.navLoans, icon: <Landmark className="w-4 h-4" /> },
+    { route: 'suppliers', label: s.navSuppliers, icon: <Users className="w-4 h-4" /> },
     { route: 'reports', label: s.navReports, icon: <FileText className="w-4 h-4" /> },
     { route: 'counter', label: s.navCounter, icon: <Calculator className="w-4 h-4" /> },
   ];
@@ -274,6 +276,8 @@ const AppContent: React.FC = () => {
             onReplyQuestion={handleReplyQuestion}
           />
         );
+      case 'suppliers':
+        return <SuppliersScreen onOpenEntryModal={setEntryModalSeed} onViewReceipt={setViewingReceipt} />;
       case 'reports':
         return (
           <ReportsScreen

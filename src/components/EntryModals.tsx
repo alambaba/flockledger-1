@@ -107,8 +107,13 @@ export const EntryEditorDialog: React.FC<{
     category === EntryCategory.LOAN_TAKEN ||
     category === EntryCategory.LOAN_REPAY ||
     category === EntryCategory.LOAN_GIVEN ||
-    category === EntryCategory.LOAN_RECOVER;
+    category === EntryCategory.LOAN_RECOVER ||
+    category === EntryCategory.SUPPLIER_PAYMENT;
   const isDeathCategory = category === EntryCategory.LIVESTOCK_DEATH;
+  const isSupplierCreditEntry =
+    paymentMethod === PaymentMethod.CREDIT &&
+    ([EntryCategory.EXPENSE, EntryCategory.LAND_EXPENSE, EntryCategory.MEDICINE_VET, EntryCategory.LIVESTOCK_BUY] as EntryCategory[]).includes(category);
+  const isSupplierParty = isSupplierCreditEntry || category === EntryCategory.SUPPLIER_PAYMENT;
 
   const handleImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -167,7 +172,7 @@ export const EntryEditorDialog: React.FC<{
       setError(s.errorMissingShepherd);
       return;
     }
-    if (isLoanCategory && !shepherdName.trim()) {
+    if ((isLoanCategory || isSupplierCreditEntry) && !shepherdName.trim()) {
       setError(s.errorMissingParty);
       return;
     }
@@ -201,7 +206,10 @@ export const EntryEditorDialog: React.FC<{
       note: note.trim(),
       receiptBase64,
       entryDateMillis: fromDateInputValue(dateValue),
-      paymentMethod: isDeathCategory ? PaymentMethod.CASH : paymentMethod,
+      paymentMethod:
+        isDeathCategory || category === EntryCategory.SUPPLIER_PAYMENT
+          ? PaymentMethod.CASH
+          : paymentMethod,
       biometricMethod: isShepherdPayment ? biometricState.biometricMethod : 'NONE',
       biometricVerifiedAtMillis: isShepherdPayment
         ? biometricState.biometricVerifiedAtMillis
@@ -400,7 +408,7 @@ export const EntryEditorDialog: React.FC<{
             </div>
           )}
 
-          {!isDeathCategory && (
+          {!isDeathCategory && category !== EntryCategory.SUPPLIER_PAYMENT && (
             <div className="space-y-1.5">
               <label className="block text-xs font-semibold text-[var(--muted)]">
                 {s.fieldPaymentMethod}
@@ -476,10 +484,10 @@ export const EntryEditorDialog: React.FC<{
             </div>
           </div>
 
-          {(isShepherdPayment || isLoanCategory) && (
+          {(isShepherdPayment || isLoanCategory || isSupplierCreditEntry) && (
             <div className="space-y-2">
               <label className="block text-xs font-semibold text-[var(--muted)]">
-                {isLoanCategory ? s.fieldPartyName : s.fieldShepherdName}
+                {isSupplierParty ? s.fieldSupplierName : isLoanCategory ? s.fieldPartyName : s.fieldShepherdName}
               </label>
               {isShepherdPayment && (shepherds.length > 0 || activeFarm.shepherds.length > 0) && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -509,7 +517,7 @@ export const EntryEditorDialog: React.FC<{
                 maxLength={80}
                 value={shepherdName}
                 onChange={(e) => setShepherdName(e.target.value)}
-                placeholder={isLoanCategory ? s.fieldPartyName : s.fieldShepherdName}
+                placeholder={isSupplierParty ? s.fieldSupplierName : isLoanCategory ? s.fieldPartyName : s.fieldShepherdName}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
               />
             </div>

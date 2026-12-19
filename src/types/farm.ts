@@ -15,6 +15,7 @@ export enum EntryCategory {
   LOAN_GIVEN = 'LOAN_GIVEN',
   LOAN_REPAY = 'LOAN_REPAY',
   LOAN_RECOVER = 'LOAN_RECOVER',
+  SUPPLIER_PAYMENT = 'SUPPLIER_PAYMENT',
 }
 
 export enum ExpenseSubCategory {
@@ -99,6 +100,7 @@ export type AppRoute =
   | 'salaries'
   | 'medical'
   | 'loans'
+  | 'suppliers'
   | 'reports'
   | 'counter';
 

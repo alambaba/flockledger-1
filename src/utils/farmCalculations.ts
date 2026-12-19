@@ -93,6 +93,8 @@ export function computeFarmSummary(
   let salaries = 0;
   let salariesPaidCash = 0;
   let salariesPayableCredit = 0;
+  let supplierPaymentsCash = 0;
+  let supplierPaymentsCredit = 0;
 
   let loansTaken = 0;
   let loansTakenCash = 0;
@@ -256,6 +258,10 @@ export function computeFarmSummary(
         pushMap(loanMap, party, entry);
         break;
       }
+      case EntryCategory.SUPPLIER_PAYMENT:
+        if (isCash) supplierPaymentsCash += entry.amount;
+        else supplierPaymentsCredit += entry.amount;
+        break;
     }
   }
 
@@ -331,7 +337,8 @@ export function computeFarmSummary(
     salariesPaidCash +
     advancesCash +
     loansGivenCash +
-    loansRepaidCash;
+    loansRepaidCash +
+    supplierPaymentsCash;
   const remainingCashBalance = totalCashAvailable - totalOutflows;
 
   const openingFlockCount = Math.max(0, Math.round(farm?.initialFlockCount ?? 0));
@@ -374,7 +381,9 @@ export function computeFarmSummary(
     generalExpensesCredit +
     medicineVetCredit +
     livestockBuyCredit +
-    salariesPayableCredit +
+    salariesPayableCredit -
+    supplierPaymentsCash -
+    supplierPaymentsCredit +
     excessLoansRecoveredPayable +
     excessAdvanceRecoveryPayable;
 
@@ -392,7 +401,7 @@ export function computeFarmSummary(
     loansReceivableBalance +
     otherReceivablesBalance +
     machineryEquipmentValue;
-  const totalLiabilities = loansPayableBalance + otherPayablesBalance;
+  const totalLiabilities = loansPayableBalance + Math.max(0, otherPayablesBalance);
   const netAssets = totalAssets - totalLiabilities;
 
   const costOfLivestockSold = openingFlockEquity + livestockBuyCost - livestockInventoryValue;

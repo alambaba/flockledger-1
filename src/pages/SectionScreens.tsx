@@ -33,6 +33,8 @@ import {
   ExpenseSubCategory,
   LandExpenseSubCategory,
   LedgerEntry,
+  ApprovalStatus,
+  PaymentMethod,
 } from '../types/farm';
 import {
   formatPKR,
@@ -1170,6 +1172,82 @@ export const LoansScreen: React.FC<SectionCommonProps> = ({
           />
         ))}
       </div>
+    </div>
+  );
+};
+
+/** Admin-only supplier ledger. Credit purchases create payable; payments reduce it without expensing again. */
+export const SuppliersScreen: React.FC<SectionCommonProps> = ({ onOpenEntryModal }) => {
+  const { s, isAdmin, entries } = useFlock();
+  const payableCategories: EntryCategory[] = [
+    EntryCategory.EXPENSE,
+    EntryCategory.LAND_EXPENSE,
+    EntryCategory.MEDICINE_VET,
+    EntryCategory.LIVESTOCK_BUY,
+  ];
+  const suppliers = useMemo(() => {
+    const balances = new Map<string, { billed: number; paid: number; records: LedgerEntry[] }>();
+    entries.filter((e) => e.approvalStatus === ApprovalStatus.APPROVED).forEach((entry) => {
+      if (entry.category === EntryCategory.SUPPLIER_PAYMENT) {
+        const name = (entry.shepherdName || entry.title).trim();
+        if (!name) return;
+        const item = balances.get(name) ?? { billed: 0, paid: 0, records: [] };
+        item.paid += entry.amount;
+        item.records.push(entry);
+        balances.set(name, item);
+      } else if (payableCategories.includes(entry.category) && entry.paymentMethod === PaymentMethod.CREDIT) {
+        const name = (entry.shepherdName || entry.title).trim();
+        if (!name) return;
+        const item = balances.get(name) ?? { billed: 0, paid: 0, records: [] };
+        item.billed += entry.amount;
+        item.records.push(entry);
+        balances.set(name, item);
+      }
+    });
+    return Array.from(balances.entries())
+      .map(([name, data]) => ({ name, ...data, balance: Math.max(0, data.billed - data.paid) }))
+      .sort((a, b) => b.balance - a.balance);
+  }, [entries]);
+  const totalOutstanding = suppliers.reduce((sum, supplier) => sum + supplier.balance, 0);
+
+  if (!isAdmin) return null;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-bold">{s.navSuppliers}</h2>
+        <button type="button" onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.SUPPLIER_PAYMENT })}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs font-semibold cursor-pointer">
+          <Plus className="w-4 h-4" /> {s.catSupplierPayment}
+        </button>
+      </div>
+      <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4">
+        <p className="text-xs text-[var(--muted)]">{s.navSuppliers} · {s.remainingBalance}</p>
+        <p className="text-2xl font-bold tabular-nums">{formatPKR(totalOutstanding)}</p>
+      </div>
+      {suppliers.length === 0 ? (
+        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-5 text-sm text-[var(--muted)]">No supplier credit entries yet.</div>
+      ) : suppliers.map((supplier) => (
+        <div key={supplier.name} className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-2">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="font-bold">{supplier.name}</h3>
+            <strong className="tabular-nums">{formatPKR(supplier.balance)}</strong>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-xs text-[var(--muted)]">
+            <div>Credit billed: <span className="font-semibold text-[var(--ink)]">{formatPKR(supplier.billed)}</span></div>
+            <div>Payments: <span className="font-semibold text-[var(--ink)]">{formatPKR(supplier.paid)}</span></div>
+          </div>
+          <div className="border-t border-[var(--outline)] pt-2 space-y-1">
+            {supplier.records.sort((a, b) => b.entryDateMillis - a.entryDateMillis).map((record) => (
+              <div key={record.id} className="flex justify-between gap-2 text-xs text-[var(--muted)]">
+                <span>{new Date(record.entryDateMillis).toLocaleDateString()} · {record.category === EntryCategory.SUPPLIER_PAYMENT ? s.catSupplierPayment : record.title}</span>
+                <span className="tabular-nums">{record.category === EntryCategory.SUPPLIER_PAYMENT ? '−' : '+'}{formatPKR(record.amount)}</span>
+              </div>
+            ))}
+          </div>
+          {supplier.balance > 0 && <button type="button" onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.SUPPLIER_PAYMENT, initialShepherdName: supplier.name })}
+            className="mt-1 px-3 py-2 rounded-xl border border-[var(--outline)] text-xs font-semibold cursor-pointer">Pay supplier</button>}
+        </div>
+      ))}
     </div>
   );
 };
