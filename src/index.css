@@ -8,9 +8,30 @@
   --radius-xl: 0.625rem;
   --radius-2xl: 0.75rem;
   --radius-3xl: 1rem;
-  --shadow-sm: 0 1px 0 rgb(20 24 58 / 0.06);
-  --shadow-lg: 0 8px 24px -8px rgb(11 15 36 / 0.35);
-  --shadow-xl: 0 24px 56px -16px rgb(11 15 36 / 0.5);
+  --shadow-sm: 0 1px 0 rgb(59 47 28 / 0.08);
+  --shadow-lg: 0 8px 24px -8px rgb(59 47 28 / 0.3);
+  --shadow-xl: 0 24px 56px -16px rgb(59 47 28 / 0.45);
+  --color-indigo-50: #fbf6ea;
+  --color-indigo-100: #f3e9d0;
+  --color-indigo-200: #e8d8b0;
+  --color-indigo-300: #d9c18a;
+  --color-indigo-400: #c4a465;
+  --color-indigo-500: #a98446;
+  --color-indigo-600: #8a6a34;
+  --color-indigo-700: #6f5428;
+  --color-indigo-800: #54401e;
+  --color-indigo-900: #3b2f1c;
+  --color-indigo-950: #271e11;
+  --color-sky-50: #fbf6ea;
+  --color-sky-100: #f3e9d0;
+  --color-sky-200: #e8d8b0;
+  --color-sky-300: #d9c18a;
+  --color-sky-400: #c4a465;
+  --color-sky-500: #a98446;
+  --color-sky-600: #8a6a34;
+  --color-sky-700: #6f5428;
+  --color-sky-800: #54401e;
+  --color-sky-900: #3b2f1c;
 }
 
 @font-face {
@@ -22,60 +43,52 @@
 }
 
 :root {
-  --bg: #f2f2ee;
-  --surface: #f8f8f5;
-  --card: #fdfdfb;
-  --card-hi: #e6e8f3;
-  --ink: #14183a;
-  --muted: #555a78;
-  --outline: #d0d3e3;
-  --emerald: #22338a;
-  --on-emerald: #ffffff;
-  --emerald-container: #dce2f8;
-  --on-emerald-container: #0e1a55;
+  --bg: #f4ecd8;
+  --surface: #f8f2e2;
+  --card: #fbf6ea;
+  --card-hi: #eadfc4;
+  --ink: #3b2f1c;
+  --muted: #7a6a4c;
+  --outline: #dccfae;
+  --emerald: #8a6a34;
+  --on-emerald: #fffaf0;
+  --emerald-container: #ecdcb4;
+  --on-emerald-container: #4a3813;
   --amber: #8f5a0c;
   --amber-container: #ffe3c4;
   --on-amber-container: #341a00;
   --clay: #a8302c;
   --clay-container: #f9dad6;
-  --ajrak-indigo: #1f2b6b;
+  --ajrak-indigo: #7a5a2b;
   --ajrak-madder: #b23a35;
-  --ajrak-white: #f4f2ec;
-  --hero-bg: #f5edd8;
-  --hero-from: rgb(248 241 223 / 0.93);
-  --hero-via: rgb(243 233 208 / 0.9);
-  --hero-to: rgb(236 224 194 / 0.94);
+  --ajrak-white: #f4ecd8;
   --hero-ink: #3b2f1c;
   --hero-muted: #6e5d3f;
-  --hero-panel: rgb(59 47 28 / 0.07);
+  --hero-glass: rgb(251 246 234 / 0.62);
   --hero-line: rgb(59 47 28 / 0.16);
 }
 
 .dark {
-  --bg: #0b0f24;
-  --surface: #10162f;
-  --card: #161d3b;
-  --card-hi: #212a52;
-  --ink: #edeffa;
-  --muted: #a9afcf;
-  --outline: #2c3560;
-  --emerald: #a9b9ff;
-  --on-emerald: #0b1442;
-  --emerald-container: #28367f;
-  --on-emerald-container: #dce2f8;
+  --bg: #1f1b13;
+  --surface: #262118;
+  --card: #2c261b;
+  --card-hi: #3a3224;
+  --ink: #f3e9d0;
+  --muted: #cdbf9d;
+  --outline: #4a4130;
+  --emerald: #e0c58a;
+  --on-emerald: #2b2110;
+  --emerald-container: #5a4821;
+  --on-emerald-container: #f3e0b0;
   --amber: #ffb870;
   --amber-container: #6f3c04;
   --on-amber-container: #ffdfc2;
   --clay: #f4a8a2;
   --clay-container: #5e1f1c;
-  --hero-bg: #2b2518;
-  --hero-from: rgb(43 37 24 / 0.92);
-  --hero-via: rgb(52 45 30 / 0.9);
-  --hero-to: rgb(36 31 20 / 0.94);
   --hero-ink: #f3e9d0;
   --hero-muted: #cdbf9d;
-  --hero-panel: rgb(243 233 208 / 0.08);
-  --hero-line: rgb(243 233 208 / 0.18);
+  --hero-glass: rgb(43 37 24 / 0.6);
+  --hero-line: rgb(243 233 208 / 0.2);
 }
 
 html,
@@ -120,7 +133,7 @@ html[dir="rtl"] h3 {
 .ajrak-band {
   height: 10px;
   background-color: var(--ajrak-indigo);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 28 14'%3E%3Crect width='28' height='14' fill='%231f2b6b'/%3E%3Cpath d='M14 1L22 7L14 13L6 7Z' fill='none' stroke='%23f4f2ec' stroke-width='1.2'/%3E%3Cpath d='M14 4L18 7L14 10L10 7Z' fill='%23b23a35'/%3E%3Ccircle cx='0' cy='7' r='1.4' fill='%23f4f2ec'/%3E%3Ccircle cx='28' cy='7' r='1.4' fill='%23f4f2ec'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 28 14'%3E%3Crect width='28' height='14' fill='%237a5a2b'/%3E%3Cpath d='M14 1L22 7L14 13L6 7Z' fill='none' stroke='%23f4ecd8' stroke-width='1.2'/%3E%3Cpath d='M14 4L18 7L14 10L10 7Z' fill='%23b23a35'/%3E%3Ccircle cx='0' cy='7' r='1.4' fill='%23f4ecd8'/%3E%3Ccircle cx='28' cy='7' r='1.4' fill='%23f4ecd8'/%3E%3C/svg%3E");
   background-size: 20px 10px;
   background-repeat: repeat-x;
 }

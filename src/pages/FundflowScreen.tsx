@@ -486,16 +486,16 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
       )}
 
       {/* Pastoral Hero Banner (Fund Flow Top Card) */}
-      <div className="relative overflow-hidden rounded-3xl border border-[var(--outline)] bg-[var(--hero-bg)] text-[var(--hero-ink)] shadow-sm min-w-0">
+      <div className="relative overflow-hidden rounded-3xl border border-[var(--hero-line)] bg-transparent text-[var(--hero-ink)] min-w-0">
         <div className="ajrak-band relative z-20" aria-hidden="true" />
         <img
           src={customHeroBg ?? '/img_flock_hero.jpg'}
           alt={activeFarm.name}
-          className="absolute inset-0 w-full h-full object-cover opacity-25"
+          className={`absolute inset-0 w-full h-full object-cover ${customHeroBg ? 'opacity-100' : 'opacity-30'}`}
         />
-        <div className="relative z-10 p-4 sm:p-6 bg-gradient-to-br from-[var(--hero-from)] via-[var(--hero-via)] to-[var(--hero-to)] space-y-4 sm:space-y-5">
+        <div className="relative z-10 p-4 sm:p-6 space-y-4 sm:space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1 min-w-0 flex-1">
+            <div className="space-y-1 min-w-0 flex-1 rounded-2xl bg-[var(--hero-glass)] backdrop-blur-sm border border-[var(--hero-line)] p-3">
               <p className="text-sm text-[var(--hero-muted)] font-semibold truncate">
                 {activeFarm.name}
               </p>
@@ -505,7 +505,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
               </h2>
             </div>
 
-            <div className="rounded-2xl bg-[var(--hero-panel)] backdrop-blur-xs border border-[var(--hero-line)] px-3.5 py-2.5 sm:px-4 sm:py-3 text-end shrink-0">
+            <div className="rounded-2xl bg-[var(--hero-glass)] backdrop-blur-sm border border-[var(--hero-line)] px-3.5 py-2.5 sm:px-4 sm:py-3 text-end shrink-0">
               <p className="text-xs text-[var(--hero-muted)]">{s.currentFlock}</p>
               <p className="text-xl sm:text-2xl font-extrabold tabular-nums">
                 {summary.currentFlockCount}{' '}
@@ -514,7 +514,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[var(--hero-line)]">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-2xl bg-[var(--hero-glass)] backdrop-blur-sm border border-[var(--hero-line)]">
             <div className="min-w-0">
               <p className="text-[11px] text-[var(--hero-muted)] truncate">{s.ownerFundsReceived}</p>
               <p className="text-sm sm:text-base font-bold tabular-nums break-words">
@@ -546,7 +546,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
               <button
                 type="button"
                 onClick={() => heroBgInputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--hero-panel)] hover:bg-[var(--hero-line)] border border-[var(--hero-line)] text-xs font-semibold text-[var(--hero-ink)] cursor-pointer transition"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--hero-glass)] backdrop-blur-sm hover:bg-[var(--hero-line)] border border-[var(--hero-line)] text-xs font-semibold text-[var(--hero-ink)] cursor-pointer transition"
               >
                 <ImagePlus className="w-4 h-4 shrink-0" />
                 <span>{s.changeDashboardBg}</span>
@@ -555,7 +555,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setDashboardHeroImage(null)}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--hero-panel)] hover:bg-[var(--hero-line)] border border-[var(--hero-line)] text-xs font-semibold text-[var(--hero-ink)] cursor-pointer transition"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--hero-glass)] backdrop-blur-sm hover:bg-[var(--hero-line)] border border-[var(--hero-line)] text-xs font-semibold text-[var(--hero-ink)] cursor-pointer transition"
                 >
                   <RotateCcw className="w-4 h-4 shrink-0" />
                   <span>{s.resetDashboardBg}</span>

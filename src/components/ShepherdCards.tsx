@@ -26,7 +26,7 @@ export const ShepherdCard: React.FC<ShepherdCardProps> = ({ row, taken }) => {
     <div className="w-[82%] sm:w-[300px] shrink-0 snap-start rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3 shadow-sm">
       <div className="flex items-center gap-3 min-w-0">
         <div
-          className="w-12 h-12 shrink-0 rounded-full bg-[var(--hero-bg)] text-[var(--hero-ink)] border border-[var(--hero-line)] flex items-center justify-center text-base font-extrabold"
+          className="w-12 h-12 shrink-0 rounded-full bg-[var(--emerald-container)] text-[var(--on-emerald-container)] border border-[var(--hero-line)] flex items-center justify-center text-base font-extrabold"
           aria-hidden="true"
         >
           {initialsOf(row.name)}
