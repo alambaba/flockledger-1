@@ -41,6 +41,14 @@
   --ajrak-indigo: #1f2b6b;
   --ajrak-madder: #b23a35;
   --ajrak-white: #f4f2ec;
+  --hero-bg: #f5edd8;
+  --hero-from: rgb(248 241 223 / 0.93);
+  --hero-via: rgb(243 233 208 / 0.9);
+  --hero-to: rgb(236 224 194 / 0.94);
+  --hero-ink: #3b2f1c;
+  --hero-muted: #6e5d3f;
+  --hero-panel: rgb(59 47 28 / 0.07);
+  --hero-line: rgb(59 47 28 / 0.16);
 }
 
 .dark {
@@ -60,6 +68,14 @@
   --on-amber-container: #ffdfc2;
   --clay: #f4a8a2;
   --clay-container: #5e1f1c;
+  --hero-bg: #2b2518;
+  --hero-from: rgb(43 37 24 / 0.92);
+  --hero-via: rgb(52 45 30 / 0.9);
+  --hero-to: rgb(36 31 20 / 0.94);
+  --hero-ink: #f3e9d0;
+  --hero-muted: #cdbf9d;
+  --hero-panel: rgb(243 233 208 / 0.08);
+  --hero-line: rgb(243 233 208 / 0.18);
 }
 
 html,

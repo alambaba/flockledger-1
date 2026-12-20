@@ -29,6 +29,7 @@ import {
 import { AdminReviewMode } from '../components/ApprovalAndNotificationModals';
 import { EntryModalSeed } from '../components/EntryModals';
 import { LedgerEntryCard } from '../components/LedgerEntryCard';
+import { ShepherdCardsStrip } from '../components/ShepherdCards';
 import { BudgetAlertBanner, MonthlyBudgetCard } from '../components/MonthlyBudgetCard';
 import { useFlock } from '../context/FlockContext';
 import {
@@ -485,27 +486,27 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
       )}
 
       {/* Pastoral Hero Banner (Fund Flow Top Card) */}
-      <div className="relative overflow-hidden rounded-3xl border border-[var(--outline)] bg-[#141f55] text-white shadow-sm min-w-0">
+      <div className="relative overflow-hidden rounded-3xl border border-[var(--outline)] bg-[var(--hero-bg)] text-[var(--hero-ink)] shadow-sm min-w-0">
         <div className="ajrak-band relative z-20" aria-hidden="true" />
         <img
           src={customHeroBg ?? '/img_flock_hero.jpg'}
           alt={activeFarm.name}
-          className="absolute inset-0 w-full h-full object-cover opacity-40"
+          className="absolute inset-0 w-full h-full object-cover opacity-25"
         />
-        <div className="relative z-10 p-4 sm:p-6 bg-gradient-to-br from-[#0f1844]/88 via-[#1f2b6b]/78 to-[#0b1238]/92 space-y-4 sm:space-y-5">
+        <div className="relative z-10 p-4 sm:p-6 bg-gradient-to-br from-[var(--hero-from)] via-[var(--hero-via)] to-[var(--hero-to)] space-y-4 sm:space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1 min-w-0 flex-1">
-              <p className="text-sm text-indigo-100/90 font-semibold truncate">
+              <p className="text-sm text-[var(--hero-muted)] font-semibold truncate">
                 {activeFarm.name}
               </p>
-              <p className="text-xs text-indigo-100/85">{s.kpiCashInHand}</p>
+              <p className="text-xs text-[var(--hero-muted)]">{s.kpiCashInHand}</p>
               <h2 className="text-2xl sm:text-4xl font-extrabold tabular-nums tracking-tight break-words">
                 {formatPKR(summary.remainingCashBalance, s.currencyPrefix)}
               </h2>
             </div>
 
-            <div className="rounded-2xl bg-white/12 backdrop-blur-xs border border-white/15 px-3.5 py-2.5 sm:px-4 sm:py-3 text-end shrink-0">
-              <p className="text-xs text-indigo-100/85">{s.currentFlock}</p>
+            <div className="rounded-2xl bg-[var(--hero-panel)] backdrop-blur-xs border border-[var(--hero-line)] px-3.5 py-2.5 sm:px-4 sm:py-3 text-end shrink-0">
+              <p className="text-xs text-[var(--hero-muted)]">{s.currentFlock}</p>
               <p className="text-xl sm:text-2xl font-extrabold tabular-nums">
                 {summary.currentFlockCount}{' '}
                 <span className="text-sm font-semibold">{s.sheepUnit}</span>
@@ -513,27 +514,27 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/15">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[var(--hero-line)]">
             <div className="min-w-0">
-              <p className="text-[11px] text-indigo-100/80 truncate">{s.ownerFundsReceived}</p>
+              <p className="text-[11px] text-[var(--hero-muted)] truncate">{s.ownerFundsReceived}</p>
               <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.ownerFundsReceived, s.currencyPrefix)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] text-indigo-100/80 truncate">{s.totalSpent}</p>
+              <p className="text-[11px] text-[var(--hero-muted)] truncate">{s.totalSpent}</p>
               <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.totalOutflows, s.currencyPrefix)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] text-indigo-100/80 truncate">{s.livestockSales}</p>
+              <p className="text-[11px] text-[var(--hero-muted)] truncate">{s.livestockSales}</p>
               <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.livestockSalesRevenue, s.currencyPrefix)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] text-indigo-100/80 truncate">{s.kpiNetAssets}</p>
+              <p className="text-[11px] text-[var(--hero-muted)] truncate">{s.kpiNetAssets}</p>
               <p className="text-sm sm:text-base font-bold tabular-nums break-words">
                 {formatPKR(summary.netAssets, s.currencyPrefix)}
               </p>
@@ -545,7 +546,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
               <button
                 type="button"
                 onClick={() => heroBgInputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold text-white cursor-pointer transition"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--hero-panel)] hover:bg-[var(--hero-line)] border border-[var(--hero-line)] text-xs font-semibold text-[var(--hero-ink)] cursor-pointer transition"
               >
                 <ImagePlus className="w-4 h-4 shrink-0" />
                 <span>{s.changeDashboardBg}</span>
@@ -554,7 +555,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setDashboardHeroImage(null)}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-black/25 hover:bg-black/40 border border-white/20 text-xs font-semibold text-white cursor-pointer transition"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--hero-panel)] hover:bg-[var(--hero-line)] border border-[var(--hero-line)] text-xs font-semibold text-[var(--hero-ink)] cursor-pointer transition"
                 >
                   <RotateCcw className="w-4 h-4 shrink-0" />
                   <span>{s.resetDashboardBg}</span>
@@ -625,6 +626,9 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
           <span>{s.navCounter}</span>
         </button>
       </div>
+
+      {/* Shepherd Cards */}
+      <ShepherdCardsStrip />
 
       {/* Farm Switcher (when multiple farms exist) */}
       {farms.length > 1 && (
