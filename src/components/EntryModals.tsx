@@ -500,7 +500,20 @@ export const EntryEditorDialog: React.FC<{
                     <button
                       key={sh}
                       type="button"
-                      onClick={() => setShepherdName(sh)}
+                      onClick={() => {
+                        setShepherdName(sh);
+                        if (
+                          category === EntryCategory.SHEPHERD_SALARY &&
+                          (!amountText || amountText === '0')
+                        ) {
+                          const prof = shepherds.find(
+                            (p) => p.name.trim().toLowerCase() === sh.toLowerCase(),
+                          );
+                          if (prof?.fixedSalary && prof.fixedSalary > 0) {
+                            setAmountText(String(prof.fixedSalary));
+                          }
+                        }
+                      }}
                       className={`min-h-[42px] px-3 py-1.5 rounded-xl text-sm font-semibold border cursor-pointer truncate text-center ${
                         shepherdName.trim() === sh
                           ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'

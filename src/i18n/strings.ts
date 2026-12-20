@@ -663,6 +663,36 @@ export interface AppStrings {
   shepherdDeletedMsg: string;
   shepherdFormerLedgerHeading: string;
   shepherdReRegisterAction: string;
+  shepherdFatherNameLabel: string;
+  shepherdFatherNameHint: string;
+  shepherdFixedSalaryLabel: string;
+  shepherdFixedSalaryHint: string;
+  shepherdPhotoHeading: string;
+  shepherdPhotoAddCamera: string;
+  shepherdPhotoAddGallery: string;
+  shepherdPhotoRemove: string;
+  shepherdPhotoNone: string;
+  salaryAdviceTitle: string;
+  salaryAdviceAction: string;
+  salaryAdvicePrintA4: string;
+  salaryAdviceSlipNo: string;
+  salaryAdviceDate: string;
+  salaryAdvicePeriod: string;
+  shepherdFixedSalary: string;
+  shepherdBonus: string;
+  shepherdAdvanceTaken: string;
+  shepherdDeductions: string;
+  shepherdNetSalary: string;
+  salaryAdviceGross: string;
+  salaryAdviceNetPayable: string;
+  salaryAdviceOutstandingAdvance: string;
+  salaryAdviceRecentEntries: string;
+  salaryAdviceShepherdSignature: string;
+  salaryAdviceAdminSignature: string;
+  salaryAdviceShareWhatsApp: string;
+  salaryAdviceCopied: string;
+  shepherdFatherPrefix: string;
+  shepherdAdminOnlyEditNote: string;
 }
 
 export const sindhiStrings: AppStrings = {
@@ -1355,6 +1385,36 @@ export const sindhiStrings: AppStrings = {
   shepherdDeletedMsg: 'ڌراڙ رجسٽر مان ڊليٽ ڪيو ويو',
   shepherdFormerLedgerHeading: 'اڳوڻا / ھٽايل ڌراڙ (فقط پراڻي کاتي جو حساب)',
   shepherdReRegisterAction: 'ٻيھر رجسٽر ڪريو',
+  shepherdFatherNameLabel: 'پيءُ جو نالو (Father\'s Name)',
+  shepherdFatherNameHint: 'ڌراڙ جي والد جو نالو درج ڪريو',
+  shepherdFixedSalaryLabel: 'فڪس ماهوار پگھار (Fixed Salary)',
+  shepherdFixedSalaryHint: 'مثال: 25000',
+  shepherdPhotoHeading: 'ڌراڙ جي تصوير (Photo)',
+  shepherdPhotoAddCamera: 'ڪيميرا مان فوٽو ڪڍو',
+  shepherdPhotoAddGallery: 'گيلري مان تصوير کڻو',
+  shepherdPhotoRemove: 'تصوير ختم ڪريو',
+  shepherdPhotoNone: 'ڪابه تصوير شامل ناهي',
+  salaryAdviceTitle: 'سيليري اڊوائيس / پگھار پرچي',
+  salaryAdviceAction: 'سيليري اڊوائيس',
+  salaryAdvicePrintA4: 'پرنٽ / PDF ڊائونلوڊ (A4)',
+  salaryAdviceSlipNo: 'پرچي نمبر',
+  salaryAdviceDate: 'تاريخ',
+  salaryAdvicePeriod: 'مهينو / مدو',
+  shepherdFixedSalary: 'فڪس پگھار',
+  shepherdBonus: 'بونس',
+  shepherdAdvanceTaken: 'ايڊوانس ورتل',
+  shepherdDeductions: 'ڪٽوتي (ايڊوانس واپسي)',
+  shepherdNetSalary: 'نيٽ رقم (Net Amount)',
+  salaryAdviceGross: 'ڪل واجب الادا (Gross)',
+  salaryAdviceNetPayable: 'صاف نيٽ پگھار (Net Payable)',
+  salaryAdviceOutstandingAdvance: 'باقي رهيل ايڊوانس واجب الادا',
+  salaryAdviceRecentEntries: 'حاليہ مالي ٽرانزيڪشن رڪارڊ',
+  salaryAdviceShepherdSignature: 'ڌراڙ جي صحيح / آڱوٺي جو نشان',
+  salaryAdviceAdminSignature: 'فارم ايڊمن / مئنيجر صحيح',
+  salaryAdviceShareWhatsApp: 'واٽس ايپ تي موڪليو',
+  salaryAdviceCopied: 'سيليري اڊوائيس پيغام ڪاپي ٿي ويو',
+  shepherdFatherPrefix: 'ولد',
+  shepherdAdminOnlyEditNote: 'رجسٽريشن، ايڊٽ ۽ ڊليٽ جا مڪمل اختيار فقط ايڊمن وٽ آهن.',
 };
 
 export const englishStrings: AppStrings = {
@@ -2045,6 +2105,36 @@ export const englishStrings: AppStrings = {
   shepherdDeletedMsg: 'Shepherd deleted from active roster',
   shepherdFormerLedgerHeading: 'Former / Unlisted Shepherds (Ledger History)',
   shepherdReRegisterAction: 'Re-register',
+  shepherdFatherNameLabel: "Father's Name",
+  shepherdFatherNameHint: "Enter father's name",
+  shepherdFixedSalaryLabel: 'Fixed Monthly Salary (PKR)',
+  shepherdFixedSalaryHint: 'e.g. 25000',
+  shepherdPhotoHeading: 'Shepherd Photo',
+  shepherdPhotoAddCamera: 'Take Photo (Camera)',
+  shepherdPhotoAddGallery: 'Upload from Gallery',
+  shepherdPhotoRemove: 'Remove Photo',
+  shepherdPhotoNone: 'No photo uploaded',
+  salaryAdviceTitle: 'Salary Advice / Payslip',
+  salaryAdviceAction: 'Salary Advice',
+  salaryAdvicePrintA4: 'Print / Save PDF (A4)',
+  salaryAdviceSlipNo: 'Slip No',
+  salaryAdviceDate: 'Date',
+  salaryAdvicePeriod: 'Month / Period',
+  shepherdFixedSalary: 'Fixed Salary',
+  shepherdBonus: 'Bonus',
+  shepherdAdvanceTaken: 'Advance Taken',
+  shepherdDeductions: 'Deductions (Advance Recovery)',
+  shepherdNetSalary: 'Net Payable',
+  salaryAdviceGross: 'Gross Earnings',
+  salaryAdviceNetPayable: 'Net Payable Salary',
+  salaryAdviceOutstandingAdvance: 'Remaining Advance Balance',
+  salaryAdviceRecentEntries: 'Recent Ledger Transactions',
+  salaryAdviceShepherdSignature: 'Shepherd Signature / Thumbprint',
+  salaryAdviceAdminSignature: 'Farm Admin / Manager Signature',
+  salaryAdviceShareWhatsApp: 'Share via WhatsApp',
+  salaryAdviceCopied: 'Salary Advice copied to clipboard',
+  shepherdFatherPrefix: 's/o',
+  shepherdAdminOnlyEditNote: 'Only Admin can register, edit, or delete shepherds.',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

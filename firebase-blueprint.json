@@ -703,6 +703,11 @@
           "minLength": 1,
           "maxLength": 80
         },
+        "fatherName": {
+          "type": "string",
+          "description": "Optional shepherd father name",
+          "maxLength": 80
+        },
         "cnic": {
           "type": "string",
           "description": "Optional CNIC / National ID number",
@@ -712,6 +717,15 @@
           "type": "string",
           "description": "Optional phone / mobile number",
           "maxLength": 30
+        },
+        "fixedSalary": {
+          "type": "number",
+          "description": "Optional fixed monthly salary in PKR (0..100000000)"
+        },
+        "photoBase64": {
+          "type": "string",
+          "description": "Optional compressed shepherd photo JPEG base64 payload",
+          "maxLength": 400000
         },
         "createdByUid": {
           "type": "string",

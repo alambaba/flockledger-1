@@ -162,6 +162,9 @@ export function computeFarmSummary(
         if (isPriorYear && sub === ExpenseSubCategory.MACHINERY) {
           priorMachineryExpenses += entry.amount;
         }
+        if (entry.shepherdName && entry.shepherdName.trim()) {
+          pushMap(shepherdMap, entry.shepherdName.trim(), entry);
+        }
         break;
       }
       case EntryCategory.LAND_EXPENSE: {
@@ -288,6 +291,16 @@ export function computeFarmSummary(
       const salaryPayable = salList
         .filter((e) => e.paymentMethod === PaymentMethod.CREDIT)
         .reduce((s, e) => s + e.amount, 0);
+      const totalBonus = list
+        .filter(
+          (e) =>
+            e.category === EntryCategory.EXPENSE &&
+            (e.subCategory === ExpenseSubCategory.SHEPHERD_BONUS ||
+              e.subCategory === 'SHEPHERD_BONUS'),
+        )
+        .reduce((s, e) => s + e.amount, 0);
+      const outstandingAdvance = Math.max(0, totalAdvance - advanceRec);
+      const netPayable = Math.max(0, totalSalary + totalBonus - advanceRec);
       return {
         shepherdName,
         totalAdvance,
@@ -295,9 +308,11 @@ export function computeFarmSummary(
         totalSalary,
         salaryPaid,
         salaryPayable,
+        totalBonus,
         entryCount: list.length,
-        outstandingAdvance: Math.max(0, totalAdvance - advanceRec),
+        outstandingAdvance,
         totalPaid: salaryPaid + totalAdvance,
+        netPayable,
       };
     })
     .sort((a, b) => b.totalPaid + b.salaryPayable - (a.totalPaid + a.salaryPayable));

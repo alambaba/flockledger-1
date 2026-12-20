@@ -100,6 +100,9 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
     initial?: {
       shepherdId?: string;
       name: string;
+      fatherName?: string;
+      fixedSalary?: number;
+      photoBase64?: string | null;
       cnic?: string;
       phoneNumber?: string;
       fatherName?: string;
@@ -352,7 +355,14 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
                 className="rounded-xl border border-[var(--outline)] bg-[var(--surface)] px-3 py-2 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold truncate">{row.name}</p>
+                  <div className="flex flex-wrap items-baseline gap-1">
+                    <p className="text-xs font-bold truncate">{row.name}</p>
+                    {row.fatherName && (
+                      <span className="text-[11px] text-[var(--muted)] truncate">
+                        ({s.shepherdFatherPrefix} {row.fatherName})
+                      </span>
+                    )}
+                  </div>
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[var(--muted)]">
                     {row.cnic ? (
                       <span className="inline-flex items-center gap-1 font-mono" dir="ltr">
@@ -380,6 +390,9 @@ export const FarmSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose 
                         initial: {
                           shepherdId: row.id,
                           name: row.name,
+                          fatherName: row.fatherName,
+                          fixedSalary: row.fixedSalary,
+                          photoBase64: row.photoBase64,
                           cnic: row.cnic,
                           phoneNumber: row.phoneNumber,
                           fatherName: row.fatherName,
