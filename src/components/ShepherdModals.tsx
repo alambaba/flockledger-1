@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
 import { ShepherdProfile } from '../types/farm';
+import { sanitizeDecimalInput } from '../utils/numberInput';
 
 export interface MergedShepherdRow {
   id: string;
@@ -189,13 +190,13 @@ export const ShepherdEditorModal: React.FC<{
               {s.shepherdFixedSalaryLabel}
             </label>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
+              autoComplete="off"
               dir="ltr"
-              min={0}
-              max={100000000}
+              maxLength={12}
               value={fixedSalary}
-              onChange={(e) => setFixedSalary(e.target.value)}
+              onChange={(e) => setFixedSalary(sanitizeDecimalInput(e.target.value))}
               placeholder={s.shepherdFixedSalaryHint}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
             />

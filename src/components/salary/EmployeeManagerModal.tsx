@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useSalary } from '../../context/SalaryContext';
 import { Employee } from '../../types/salary';
+import { sanitizeDecimalInput } from '../../utils/numberInput';
 import { formatNumber } from '../../utils/salaryCalculations';
 
 interface EmployeeManagerModalProps {
@@ -159,13 +160,15 @@ export const EmployeeManagerModal: React.FC<EmployeeManagerModalProps> = ({ onCl
                     Fixed Pay (Default: 10,000) *
                   </label>
                   <input
-                    type="number"
-                    min="0"
-                    step="500"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    dir="ltr"
+                    maxLength={12}
                     required
                     value={fixedPayText}
                     onChange={(e) => {
-                      setFixedPayText(e.target.value);
+                      setFixedPayText(sanitizeDecimalInput(e.target.value));
                       setError(null);
                     }}
                     placeholder="10000"
