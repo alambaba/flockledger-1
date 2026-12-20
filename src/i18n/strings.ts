@@ -663,10 +663,6 @@ export interface AppStrings {
   shepherdDeletedMsg: string;
   shepherdFormerLedgerHeading: string;
   shepherdReRegisterAction: string;
-  shepherdFatherNameLabel: string;
-  shepherdFatherNameHint: string;
-  shepherdFixedSalaryLabel: string;
-  shepherdFixedSalaryHint: string;
   shepherdPhotoHeading: string;
   shepherdPhotoAddCamera: string;
   shepherdPhotoAddGallery: string;
@@ -1370,10 +1366,6 @@ export const sindhiStrings: AppStrings = {
   shepherdCnicHint: 'مثال: 41304-1234567-1',
   shepherdPhoneLabel: 'فون نمبر',
   shepherdPhoneHint: 'مثال: 0300-1234567',
-  shepherdFatherNameLabel: 'پي جو نالو',
-  shepherdFatherNameHint: 'ڌراڙ جي پي جو نالو',
-  shepherdFixedSalaryLabel: 'مقرر پگھار',
-  shepherdFixedSalaryHint: 'مثال: 30000',
   shepherdTakenLabel: 'کڻت',
   shepherdBalanceLabel: 'بقيہ',
   shepherdCountLabel: '%d رجسٽرڊ ڌراڙ',
@@ -2090,10 +2082,6 @@ export const englishStrings: AppStrings = {
   shepherdCnicHint: 'e.g. 41304-1234567-1',
   shepherdPhoneLabel: 'Phone Number',
   shepherdPhoneHint: 'e.g. 0300-1234567',
-  shepherdFatherNameLabel: "Father's Name",
-  shepherdFatherNameHint: "Shepherd's father name",
-  shepherdFixedSalaryLabel: 'Fixed Salary',
-  shepherdFixedSalaryHint: 'e.g. 30000',
   shepherdTakenLabel: 'Advance Taken',
   shepherdBalanceLabel: 'Balance',
   shepherdCountLabel: '%d registered shepherds',
