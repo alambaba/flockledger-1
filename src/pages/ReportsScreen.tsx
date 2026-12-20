@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -42,6 +42,7 @@ import {
   isCashInflowCategory,
   toDateInputValue,
 } from '../utils/farmCalculations';
+import { exportElementAsPdf } from '../utils/pdfExport';
 
 interface ReportsScreenProps {
   onOpenEntryModal: (seed: EntryModalSeed) => void;
@@ -70,6 +71,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
     deleteComment,
     exportCsv,
     exportFilteredJson,
+    showToast,
   } = useFlock();
 
   const now = new Date();
@@ -89,6 +91,9 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   const [linkedEntryId, setLinkedEntryId] = useState<string>('');
   const [commentText, setCommentText] = useState('');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const pdfSheetRef = useRef<HTMLDivElement>(null);
 
   const runningBalances = useMemo(() => computeCashRunningBalances(entries), [entries]);
 
@@ -119,6 +124,36 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       includePending,
     ],
   );
+
+  const pdfTotals = useMemo(() => {
+    let inflow = 0;
+    let outflow = 0;
+    for (const e of filteredEntries) {
+      if (e.approvalStatus === ApprovalStatus.REJECTED) continue;
+      if (isCashInflowCategory(e.category)) inflow += e.amount;
+      else outflow += e.amount;
+    }
+    return { inflow, outflow };
+  }, [filteredEntries]);
+
+  const handleExportPdf = async () => {
+    const el = pdfSheetRef.current;
+    if (!el || exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      await exportElementAsPdf(
+        el,
+        `FlockLedger_Report_${toDateInputValue(Date.now())}.pdf`,
+        `${s.appTitle} — ${activeFarm.name}`,
+      );
+      showToast(s.pdfGeneratedSuccess);
+    } catch (err) {
+      console.error('PDF export failed', err);
+      showToast('Could not create the PDF. Please try again.');
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
   const dateWiseGroups = useMemo(() => {
     const map = new Map<
@@ -216,8 +251,9 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
-            className="col-span-2 sm:col-span-1 min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer hover:opacity-95"
+            onClick={handleExportPdf}
+            disabled={exportingPdf}
+            className="disabled:opacity-60 col-span-2 sm:col-span-1 min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer hover:opacity-95"
           >
             <Printer className="w-4 h-4 shrink-0" />
             <span className="truncate">{s.printA4Action}</span>
@@ -234,6 +270,95 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           {s.reportsPageTitle} · {formatDateTime(Date.now())} · {s.currentFlock}:{' '}
           {summary.currentFlockCount} {s.sheepUnit}
         </p>
+      </div>
+
+      {/* Off-screen light A4 sheet used to build the PDF (browser shapes Sindhi/Urdu text) */}
+      <div
+        ref={pdfSheetRef}
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          left: '-10000px',
+          top: 0,
+          width: '794px',
+          background: '#ffffff',
+          color: '#111111',
+          padding: '24px',
+          fontFamily: '"Noto Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif',
+          fontSize: '12px',
+          lineHeight: 1.5,
+          pointerEvents: 'none',
+        }}
+      >
+        <div data-pdf-row style={{ borderBottom: '2px solid #111', paddingBottom: '10px', marginBottom: '12px' }}>
+          <div dir="auto" style={{ fontSize: '20px', fontWeight: 700 }}>
+            {s.appTitle} — {activeFarm.name}
+          </div>
+          <div dir="auto" style={{ color: '#555', fontSize: '11px' }}>
+            {s.reportsPageTitle} · {formatDateTime(Date.now())} · {s.currentFlock}:{' '}
+            {summary.currentFlockCount} {s.sheepUnit}
+          </div>
+        </div>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ background: '#f1f1f1' }}>
+              {['Date', 'Category', 'Title', 'Pay', 'Status', 'Amount'].map((h) => (
+                <th
+                  key={h}
+                  style={{
+                    textAlign: h === 'Amount' ? 'right' : 'left',
+                    padding: '6px 8px',
+                    border: '1px solid #d4d4d4',
+                    fontSize: '11px',
+                  }}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filteredEntries.map((e) => (
+              <tr key={e.id} data-pdf-row>
+                <td style={{ padding: '6px 8px', border: '1px solid #e5e5e5', whiteSpace: 'nowrap' }}>
+                  {formatDateShort(e.entryDateMillis)}
+                </td>
+                <td dir="auto" style={{ padding: '6px 8px', border: '1px solid #e5e5e5' }}>
+                  {getCategoryLabel(e.category, s)}
+                </td>
+                <td dir="auto" style={{ padding: '6px 8px', border: '1px solid #e5e5e5' }}>
+                  {e.title}
+                  {e.shepherdName ? ` · ${e.shepherdName}` : ''}
+                </td>
+                <td style={{ padding: '6px 8px', border: '1px solid #e5e5e5' }}>
+                  {e.paymentMethod === PaymentMethod.CASH ? 'Cash' : 'Credit'}
+                </td>
+                <td dir="auto" style={{ padding: '6px 8px', border: '1px solid #e5e5e5' }}>
+                  {e.approvalStatus === ApprovalStatus.APPROVED
+                    ? s.approvedBadge
+                    : e.approvalStatus === ApprovalStatus.REJECTED
+                      ? s.rejectedBadge
+                      : s.pendingApprovalBadge}
+                </td>
+                <td
+                  style={{
+                    padding: '6px 8px',
+                    border: '1px solid #e5e5e5',
+                    textAlign: 'right',
+                    whiteSpace: 'nowrap',
+                    fontWeight: 600,
+                  }}
+                >
+                  {formatPKR(e.amount)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div data-pdf-row style={{ marginTop: '12px', textAlign: 'right', fontWeight: 700 }}>
+          <div>Entries: {filteredEntries.length}</div>
+          <div>In: {formatPKR(pdfTotals.inflow)} · Out: {formatPKR(pdfTotals.outflow)}</div>
+        </div>
       </div>
 
       {/* Filter Controls */}

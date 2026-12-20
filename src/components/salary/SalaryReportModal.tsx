@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Check,
   FileSpreadsheet,
@@ -11,6 +11,7 @@ import {
   formatMonthLabel,
   formatNumber,
 } from '../../utils/salaryCalculations';
+import { exportElementAsPdf } from '../../utils/pdfExport';
 
 interface SalaryReportModalProps {
   onClose: () => void;
@@ -21,6 +22,8 @@ export const SalaryReportModal: React.FC<SalaryReportModalProps> = ({ onClose })
     useSalary();
 
   const [copied, setCopied] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const printableRef = useRef<HTMLDivElement>(null);
 
   const formattedMonth = useMemo(() => {
     return formatMonthLabel(selectedMonth);
@@ -34,8 +37,22 @@ export const SalaryReportModal: React.FC<SalaryReportModalProps> = ({ onClose })
     });
   }, []);
 
-  const handlePrint = () => {
-    window.print();
+  const handlePrint = async () => {
+    const el = printableRef.current;
+    if (!el || exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      await exportElementAsPdf(
+        el,
+        `Salary_Report_${selectedMonth}.pdf`,
+        `Salary Report ${formattedMonth}`,
+      );
+    } catch (err) {
+      console.error('PDF export failed', err);
+      window.alert('Could not create the PDF. Please try again.');
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const generateWhatsAppMessage = () => {
@@ -126,11 +143,12 @@ export const SalaryReportModal: React.FC<SalaryReportModalProps> = ({ onClose })
             <button
               type="button"
               onClick={handlePrint}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer hover:bg-indigo-700 transition-colors shadow-sm"
-              title="Print A4 paper or Save as PDF"
+              disabled={exportingPdf}
+              className="disabled:opacity-60 min-h-[40px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer hover:bg-indigo-700 transition-colors shadow-sm"
+              title="Create a PDF to save, share or print"
             >
               <Printer className="w-4 h-4" />
-              <span>Print A4 / PDF</span>
+              <span>{exportingPdf ? 'Creating PDF…' : 'Save / Share PDF'}</span>
             </button>
 
             <button
@@ -145,7 +163,7 @@ export const SalaryReportModal: React.FC<SalaryReportModalProps> = ({ onClose })
         </div>
 
         {/* Printable A4 Report Content */}
-        <div className="salary-report-printable print-card flex-1 overflow-y-auto p-5 sm:p-8 space-y-6 bg-white text-neutral-900">
+        <div ref={printableRef} className="salary-report-printable print-card flex-1 overflow-y-auto p-5 sm:p-8 space-y-6 bg-white text-neutral-900">
           {/* Official Document Header */}
           <div className="border-b-2 border-neutral-900 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -226,7 +244,7 @@ export const SalaryReportModal: React.FC<SalaryReportModalProps> = ({ onClose })
               </thead>
               <tbody className="divide-y divide-neutral-200 tabular-nums text-neutral-800">
                 {currentMonthCalculations.map((calc, idx) => (
-                  <tr key={calc.employee.id} className="hover:bg-neutral-50">
+                  <tr key={calc.employee.id} data-pdf-row className="hover:bg-neutral-50">
                     <td className="py-2 px-3 text-neutral-500 text-[11px]">{idx + 1}</td>
                     <td className="py-2 px-3 font-semibold text-neutral-900">
                       <div>{calc.employee.name}</div>
