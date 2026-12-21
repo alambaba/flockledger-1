@@ -174,6 +174,7 @@ export interface ShepherdDraft {
   phoneNumber?: string;
   fatherName?: string;
   fixedSalary?: number;
+  photoBase64?: string | null;
 }
 
 interface FlockContextValue {
@@ -265,6 +266,7 @@ interface FlockContextValue {
     phoneNumber?: string;
     fatherName?: string;
     fixedSalary?: number;
+    photoBase64?: string | null;
   }) => Promise<boolean>;
   updateShepherd: (draft: ShepherdDraft) => Promise<boolean>;
   deleteShepherd: (params: {
@@ -2995,6 +2997,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       phoneNumber?: string;
       fatherName?: string;
       fixedSalary?: number;
+      photoBase64?: string | null;
     }): Promise<boolean> => {
       if (!isAdmin) return false;
       const cleanName = draft.name.trim().slice(0, 80);
@@ -3022,6 +3025,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         phoneNumber: cleanPhone,
         fatherName: cleanFather,
         fixedSalary: cleanFixedSalary,
+        photoBase64: draft.photoBase64 ?? null,
         createdByUid: firebaseUser?.uid ?? '',
         allowedEmails: (activeFarm.caretakerEmails ?? []).slice(0, 10),
         createdAtMillis: now,
@@ -3149,6 +3153,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             phoneNumber: cleanPhone,
             fatherName: cleanFather,
             fixedSalary: cleanFixedSalary,
+            photoBase64: draft.photoBase64 !== undefined ? draft.photoBase64 : existingProfile.photoBase64,
             allowedEmails: (activeFarm.caretakerEmails ?? existingProfile.allowedEmails ?? []).slice(
               0,
               10,
@@ -3163,6 +3168,7 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             phoneNumber: cleanPhone,
             fatherName: cleanFather,
             fixedSalary: cleanFixedSalary,
+            photoBase64: draft.photoBase64 ?? null,
             createdByUid: firebaseUser?.uid ?? '',
             allowedEmails: (activeFarm.caretakerEmails ?? []).slice(0, 10),
             createdAtMillis: now,

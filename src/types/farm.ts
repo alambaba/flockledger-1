@@ -143,6 +143,7 @@ export interface ShepherdProfile {
   phoneNumber: string;
   fatherName?: string;
   fixedSalary?: number;
+  photoBase64?: string | null;
   createdByUid: string;
   allowedEmails: string[];
   createdAtMillis: number;
@@ -224,9 +225,11 @@ export interface ShepherdLedgerSummary {
   totalSalary: number;
   salaryPaid: number;
   salaryPayable: number;
+  totalBonus?: number;
   entryCount: number;
   outstandingAdvance: number;
   totalPaid: number;
+  netPayable?: number;
 }
 
 export interface LoanPartySummary {

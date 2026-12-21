@@ -5,6 +5,8 @@ import {
   Phone,
   Search,
   Trash2,
+  Upload,
+  User,
   UserCheck,
   UserPlus,
   X,
@@ -20,6 +22,7 @@ export interface MergedShepherdRow {
   phoneNumber: string;
   fatherName: string;
   fixedSalary: number;
+  photoBase64?: string | null;
   hasProfileDoc: boolean;
 }
 
@@ -43,6 +46,7 @@ export function buildMergedShepherdRows(
       phoneNumber: (sh.phoneNumber ?? '').trim(),
       fatherName: (sh.fatherName ?? '').trim(),
       fixedSalary: Number(sh.fixedSalary) || 0,
+      photoBase64: sh.photoBase64 ?? null,
       hasProfileDoc: true,
     });
   }
@@ -60,6 +64,7 @@ export function buildMergedShepherdRows(
       phoneNumber: '',
       fatherName: '',
       fixedSalary: 0,
+      photoBase64: null,
       hasProfileDoc: false,
     });
   }
@@ -76,6 +81,7 @@ export const ShepherdEditorModal: React.FC<{
     phoneNumber?: string;
     fatherName?: string;
     fixedSalary?: number;
+    photoBase64?: string | null;
   };
   onClose: () => void;
 }> = ({ mode, initial, onClose }) => {
@@ -87,8 +93,21 @@ export const ShepherdEditorModal: React.FC<{
   const [fixedSalary, setFixedSalary] = useState(
     initial?.fixedSalary ? String(initial.fixedSalary) : '',
   );
+  const [photoBase64, setPhotoBase64] = useState<string | null>(initial?.photoBase64 ?? null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setPhotoBase64(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,6 +127,7 @@ export const ShepherdEditorModal: React.FC<{
               phoneNumber: phoneNumber.trim(),
               fatherName: fatherName.trim(),
               fixedSalary: Number(fixedSalary) || 0,
+              photoBase64,
             })
           : await updateShepherd({
               shepherdId: initial?.shepherdId,
@@ -117,6 +137,7 @@ export const ShepherdEditorModal: React.FC<{
               phoneNumber: phoneNumber.trim(),
               fatherName: fatherName.trim(),
               fixedSalary: Number(fixedSalary) || 0,
+              photoBase64,
             });
       if (ok) {
         onClose();
@@ -230,6 +251,42 @@ export const ShepherdEditorModal: React.FC<{
               placeholder={s.shepherdPhoneHint}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
             />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-[var(--muted)]">
+              {s.shepherdPhotoHeading}
+            </label>
+            <div className="flex items-center gap-3">
+              <div className="w-14 h-14 rounded-2xl bg-[var(--surface)] border border-[var(--outline)] flex items-center justify-center overflow-hidden shrink-0">
+                {photoBase64 ? (
+                  <img src={photoBase64} alt="Shepherd" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="w-7 h-7 text-[var(--muted)]" />
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] hover:bg-[var(--card-hi)] text-xs font-semibold cursor-pointer">
+                  <Upload className="w-3.5 h-3.5 text-[var(--emerald)]" />
+                  <span>{s.shepherdPhotoAddGallery}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handlePhotoSelect}
+                  />
+                </label>
+                {photoBase64 && (
+                  <button
+                    type="button"
+                    onClick={() => setPhotoBase64(null)}
+                    className="px-2.5 py-2 rounded-xl border border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/10 text-xs font-semibold cursor-pointer"
+                  >
+                    {s.shepherdPhotoRemove}
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           {error && (

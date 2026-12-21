@@ -1,15 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import {
   Calculator,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   CreditCard,
   Pencil,
   Phone,
   Plus,
+  Printer,
   Search,
   SlidersHorizontal,
   Trash2,
+  TrendingDown,
+  User,
   UserPlus,
+  X,
 } from 'lucide-react';
 import { AdminReviewMode } from '../components/ApprovalAndNotificationModals';
 import { EntryModalSeed } from '../components/EntryModals';
@@ -21,6 +27,7 @@ import {
   ShepherdDeleteConfirmModal,
   ShepherdEditorModal,
 } from '../components/ShepherdModals';
+import { ShepherdSalaryAdviceModal } from '../components/ShepherdSalaryAdviceModal';
 import { useFlock } from '../context/FlockContext';
 import {
   getAnySubCategoryLabel,
@@ -37,6 +44,7 @@ import {
   PaymentMethod,
 } from '../types/farm';
 import {
+  formatDateShort,
   formatPKR,
   parseExpenseSubCategory,
   parseLandExpenseSubCategory,
@@ -419,8 +427,14 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
     rejectEntry,
   } = useFlock();
   const [newShepherdName, setNewShepherdName] = useState('');
+  const [newShepherdFatherName, setNewShepherdFatherName] = useState('');
   const [newShepherdCnic, setNewShepherdCnic] = useState('');
   const [newShepherdPhone, setNewShepherdPhone] = useState('');
+  const [newShepherdFixedSalary, setNewShepherdFixedSalary] = useState('10000');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedShepherdId, setExpandedShepherdId] = useState<string | null>(null);
+  const [salaryAdviceTarget, setSalaryAdviceTarget] = useState<MergedShepherdRow | null>(null);
+
   const [editorState, setEditorState] = useState<{
     mode: 'create' | 'edit';
     initial?: {
@@ -430,6 +444,7 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
       phoneNumber?: string;
       fatherName?: string;
       fixedSalary?: number;
+      photoBase64?: string | null;
     };
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MergedShepherdRow | null>(null);
@@ -456,7 +471,23 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
       map.set(item.shepherdName.trim().toLowerCase(), item);
     }
     return map;
-  }, [summary.shepherdBreakdown]);
+  }, [summary]);
+
+  const filteredRosterRows = useMemo(() => {
+    if (!searchQuery.trim()) return activeRosterRows;
+    const q = searchQuery.toLowerCase().trim();
+    return activeRosterRows.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        r.fatherName.toLowerCase().includes(q) ||
+        r.phoneNumber.toLowerCase().includes(q) ||
+        r.cnic.toLowerCase().includes(q),
+    );
+  }, [activeRosterRows, searchQuery]);
+
+  const totalFixedSalaries = useMemo(() => {
+    return activeRosterRows.reduce((sum, r) => sum + (r.fixedSalary || 10000), 0);
+  }, [activeRosterRows]);
 
   const historicalUnlistedBreakdowns = useMemo(() => {
     const activeNames = new Set(activeRosterRows.map((r) => r.name.trim().toLowerCase()));
@@ -470,30 +501,38 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
     if (!newShepherdName.trim()) return;
     const ok = await registerShepherd({
       name: newShepherdName,
+      fatherName: newShepherdFatherName,
       cnic: newShepherdCnic,
       phoneNumber: newShepherdPhone,
+      fixedSalary: Number(newShepherdFixedSalary) || 10000,
     });
     if (ok) {
       setNewShepherdName('');
+      setNewShepherdFatherName('');
       setNewShepherdCnic('');
       setNewShepherdPhone('');
+      setNewShepherdFixedSalary('10000');
     }
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <h2 className="text-xl font-bold">{s.shepherdsHeading}</h2>
-        <div
-          className={`w-full sm:w-auto grid gap-2 ${
-            isAdmin ? 'grid-cols-2 sm:flex sm:flex-wrap sm:items-center' : 'grid-cols-1 sm:flex'
-          }`}
-        >
+    <div className="space-y-4 sm:space-y-5">
+      {/* Top Header & Global Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-black text-[var(--ink)] tracking-tight">
+            {s.shepherdsHeading}
+          </h2>
+          <p className="text-xs sm:text-sm text-[var(--muted)]">
+            {s.shepherdCountLabel.replace('%d', String(activeRosterRows.length))} · حساب ڪتاب، مقرر پگھار ۽ ايڊوانس بيلينس
+          </p>
+        </div>
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
           {isAdmin && (
             <button
               type="button"
               onClick={() => setEditorState({ mode: 'create' })}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--emerald)] bg-[var(--card)] text-[var(--emerald)] text-sm font-bold cursor-pointer hover:bg-[var(--emerald-container)]/35"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-4 py-2.5 rounded-xl border border-[var(--emerald)] bg-[var(--card)] text-[var(--emerald)] text-sm font-bold cursor-pointer hover:bg-[var(--emerald-container)]/35 transition-colors"
             >
               <UserPlus className="w-4 h-4 shrink-0" />
               <span>{s.registerShepherdAction}</span>
@@ -503,7 +542,7 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
             <button
               type="button"
               onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.SHEPHERD_ADVANCE })}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-semibold cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-4 py-2.5 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-bold cursor-pointer hover:bg-[var(--emerald-container)]/70 transition-colors"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>{s.advanceOption}</span>
@@ -512,9 +551,7 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
           <button
             type="button"
             onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.SHEPHERD_SALARY })}
-            className={`${
-              isAdmin ? 'col-span-2 sm:col-span-1' : ''
-            } inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer`}
+            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 min-h-[46px] px-5 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer hover:opacity-90 transition-opacity"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>{s.payShepherdQuick}</span>
@@ -522,237 +559,405 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
         </div>
       </div>
 
+      {/* Overview KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
-          <p className="text-xs text-[var(--muted)] truncate">{s.shepherdSalaries}</p>
-          <p className="text-sm sm:text-lg font-bold tabular-nums break-words">
-            {formatPKR(summary.shepherdSalariesTotal, s.currencyPrefix)}
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4 space-y-1">
+          <p className="text-xs font-semibold text-[var(--muted)] truncate">{s.shepherdFixedSalaryLabel}</p>
+          <p className="text-base sm:text-xl font-black tabular-nums text-emerald-700 dark:text-emerald-300 truncate">
+            {formatPKR(totalFixedSalaries, s.currencyPrefix)}
           </p>
+          <span className="text-[10px] text-[var(--muted)] block">ڪل مقرر ماهوار پگھار</span>
         </div>
-        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
-          <p className="text-xs text-[var(--muted)] truncate">{s.salaryPayableLabel}</p>
-          <p className="text-sm sm:text-lg font-bold tabular-nums break-words">
-            {formatPKR(summary.shepherdSalariesPayable, s.currencyPrefix)}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
-          <p className="text-xs text-[var(--muted)] truncate">{s.shepherdAdvances}</p>
-          <p className="text-sm sm:text-lg font-bold tabular-nums break-words">
-            {formatPKR(summary.shepherdAdvancesTotal, s.currencyPrefix)}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
-          <p className="text-xs text-[var(--muted)] truncate">{s.outstandingAdvanceLabel}</p>
-          <p className="text-sm sm:text-lg font-bold tabular-nums break-words">
+        <div className="min-w-0 rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-3 sm:p-4 space-y-1">
+          <p className="text-xs font-bold text-amber-800 dark:text-amber-200 truncate">{s.outstandingAdvanceLabel}</p>
+          <p className="text-base sm:text-xl font-black tabular-nums text-amber-700 dark:text-amber-300 truncate">
             {formatPKR(summary.shepherdAdvancesOutstanding, s.currencyPrefix)}
           </p>
+          <span className="text-[10px] text-amber-800/80 dark:text-amber-200/80 block">ڪل باقي ايڊوانس بيلينس</span>
+        </div>
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4 space-y-1">
+          <p className="text-xs font-semibold text-[var(--muted)] truncate">{s.salaryPayableLabel}</p>
+          <p className="text-base sm:text-xl font-black tabular-nums text-[var(--emerald)] truncate">
+            {formatPKR(summary.shepherdSalariesPayable, s.currencyPrefix)}
+          </p>
+          <span className="text-[10px] text-[var(--muted)] block">واجب الادا پگھار</span>
+        </div>
+        <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4 space-y-1">
+          <p className="text-xs font-semibold text-[var(--muted)] truncate">{s.shepherdSalaries}</p>
+          <p className="text-base sm:text-xl font-black tabular-nums text-[var(--ink)] truncate">
+            {formatPKR(summary.shepherdSalariesTotal, s.currencyPrefix)}
+          </p>
+          <span className="text-[10px] text-[var(--muted)] block">ڪل ادا ٿيل پگھار</span>
         </div>
       </div>
 
+      {/* Admin Quick Registration Bar */}
       {isAdmin && (
         <form
           onSubmit={handleQuickRegister}
-          className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 grid grid-cols-1 sm:grid-cols-4 gap-2"
+          className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-3.5 sm:p-4 space-y-2.5 shadow-sm"
         >
-          <input
-            type="text"
-            maxLength={80}
-            value={newShepherdName}
-            onChange={(e) => setNewShepherdName(e.target.value)}
-            placeholder={s.shepherdNameHint}
-            className="min-w-0 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
-          />
-          <input
-            type="text"
-            dir="ltr"
-            maxLength={30}
-            value={newShepherdCnic}
-            onChange={(e) => setNewShepherdCnic(e.target.value)}
-            placeholder={s.shepherdCnicHint}
-            className="min-w-0 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-mono"
-          />
-          <input
-            type="tel"
-            dir="ltr"
-            maxLength={30}
-            value={newShepherdPhone}
-            onChange={(e) => setNewShepherdPhone(e.target.value)}
-            placeholder={s.shepherdPhoneHint}
-            className="min-w-0 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-mono"
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer shrink-0"
-          >
-            <UserPlus className="w-4 h-4 shrink-0" />
-            <span>{s.registerShepherdAction}</span>
-          </button>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[var(--ink)] flex items-center gap-1.5">
+              <UserPlus className="w-4 h-4 text-[var(--emerald)]" />
+              <span>نئون ڌراڙ جلدي رجسٽر ڪريو</span>
+            </span>
+            <span className="text-[11px] text-[var(--muted)]">سڀ تفصيل درج ڪريو</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <input
+              type="text"
+              maxLength={80}
+              value={newShepherdName}
+              onChange={(e) => setNewShepherdName(e.target.value)}
+              placeholder={`${s.fieldShepherdName} *`}
+              className="min-w-0 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+            />
+            <input
+              type="text"
+              maxLength={80}
+              value={newShepherdFatherName}
+              onChange={(e) => setNewShepherdFatherName(e.target.value)}
+              placeholder={s.shepherdFatherNameLabel}
+              className="min-w-0 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+            />
+            <input
+              type="number"
+              inputMode="decimal"
+              dir="ltr"
+              value={newShepherdFixedSalary}
+              onChange={(e) => setNewShepherdFixedSalary(e.target.value)}
+              placeholder="مقرر پگھار (10000)"
+              className="min-w-0 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+            />
+            <input
+              type="tel"
+              dir="ltr"
+              maxLength={30}
+              value={newShepherdPhone}
+              onChange={(e) => setNewShepherdPhone(e.target.value)}
+              placeholder={s.shepherdPhoneHint}
+              className="min-w-0 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+            />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                dir="ltr"
+                maxLength={30}
+                value={newShepherdCnic}
+                onChange={(e) => setNewShepherdCnic(e.target.value)}
+                placeholder={s.shepherdCnicHint}
+                className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer shrink-0 hover:opacity-90 transition-opacity"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>شامل</span>
+              </button>
+            </div>
+          </div>
         </form>
       )}
 
-      {activeRosterRows.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-5 text-sm text-[var(--muted)] text-center">
-          {s.noShepherdsYet}
+      {/* Search Shepherds Bar */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-[var(--muted)] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="ڌراڙ جو نالو، والد جو نالو، فون يا شناختي ڪارڊ ڳوليو..."
+          className="w-full ps-10 pe-10 py-2.5 rounded-2xl border border-[var(--outline)] bg-[var(--card)] text-sm placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="w-8 h-8 rounded-xl hover:bg-[var(--card-hi)] text-[var(--muted)] hover:text-[var(--ink)] absolute end-2 top-1/2 -translate-y-1/2 flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Main Shepherds Roster Cards Grid */}
+      {filteredRosterRows.length === 0 ? (
+        <div className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-8 text-center space-y-2">
+          <p className="text-base font-bold text-[var(--ink)]">
+            {searchQuery ? 'ڪوبه ڌراڙ نه مليو' : s.noShepherdsYet}
+          </p>
+          <p className="text-xs text-[var(--muted)]">
+            {searchQuery ? 'ٻيو نالو يا فون نمبر ٽائپ ڪريو' : 'مٿي ڏنل فارم مان نئون ڌراڙ رجسٽر ڪريو'}
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {activeRosterRows.map((row) => {
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {filteredRosterRows.map((row) => {
             const stats = breakdownByNameLower.get(row.name.trim().toLowerCase());
+            const fixedSalary = row.fixedSalary || 10000;
+            const totalAdvance = stats?.totalAdvance ?? 0;
+            const advanceRecovery = stats?.advanceRecovery ?? 0;
+            const outstandingAdvance = stats?.outstandingAdvance ?? Math.max(0, totalAdvance - advanceRecovery);
+            const totalBonus = stats?.totalBonus ?? 0;
+            const totalSalary = stats?.totalSalary ?? 0;
+            const grossEarnings = fixedSalary + totalBonus;
+            const netPayable = Math.max(0, grossEarnings - advanceRecovery);
+            const isExpanded = expandedShepherdId === row.id;
+
+            const shepherdRecentEntries = shepherdEntries
+              .filter((e) => e.shepherdName.trim().toLowerCase() === row.name.trim().toLowerCase())
+              .sort((a, b) => b.entryDateMillis - a.entryDateMillis)
+              .slice(0, 3);
+
             return (
               <div
                 key={row.id}
-                className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-2.5"
+                className="rounded-3xl border border-[var(--outline)] bg-[var(--card)] p-4 sm:p-5 space-y-4 shadow-sm hover:border-[var(--emerald)]/50 transition-colors"
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="font-bold text-base truncate">{row.name}</h3>
-                    {row.fatherName ? (
-                      <p className="text-xs text-[var(--muted)] truncate">
-                        {s.shepherdFatherNameLabel}: {row.fatherName}
-                      </p>
-                    ) : null}
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
-                      {row.cnic ? (
-                        <span className="inline-flex items-center gap-1 font-mono" dir="ltr">
-                          <CreditCard className="w-3.5 h-3.5 text-[var(--emerald)]" />
-                          <span>{row.cnic}</span>
-                        </span>
+                {/* 1. Header: Photo/Avatar, Name, Father's Name, Phone, CNIC, and Admin Actions */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                    <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] flex items-center justify-center font-bold text-lg shrink-0 overflow-hidden border border-[var(--outline)] shadow-xs">
+                      {row.photoBase64 ? (
+                        <img src={row.photoBase64} alt={row.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <User className="w-7 h-7 text-[var(--emerald)]" />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-black text-lg sm:text-xl text-[var(--ink)] truncate">
+                          {row.name}
+                        </h3>
+                        {outstandingAdvance > 0 && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                            ايڊوانس: {formatPKR(outstandingAdvance, s.currencyPrefix)}
+                          </span>
+                        )}
+                      </div>
+                      {row.fatherName ? (
+                        <p className="text-xs sm:text-sm font-medium text-[var(--muted)] truncate">
+                          {s.shepherdFatherNameLabel}: <strong className="text-[var(--ink)]">{row.fatherName}</strong>
+                        </p>
                       ) : null}
-                      {row.phoneNumber ? (
-                        <a
-                          href={`tel:${row.phoneNumber.replace(/\s+/g, '')}`}
-                          className="inline-flex items-center gap-1 font-mono text-[var(--emerald)] hover:underline"
-                          dir="ltr"
-                        >
-                          <Phone className="w-3.5 h-3.5" />
-                          <span>{row.phoneNumber}</span>
-                        </a>
-                      ) : null}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)] pt-0.5">
+                        {row.phoneNumber ? (
+                          <a
+                            href={`tel:${row.phoneNumber.replace(/\s+/g, '')}`}
+                            className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--emerald)] hover:underline"
+                            dir="ltr"
+                          >
+                            <Phone className="w-3.5 h-3.5 shrink-0" />
+                            <span>{row.phoneNumber}</span>
+                          </a>
+                        ) : null}
+                        {row.cnic ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--muted)]" dir="ltr">
+                            <CreditCard className="w-3.5 h-3.5 text-[var(--muted)] shrink-0" />
+                            <span>{row.cnic}</span>
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+
+                  {isAdmin && (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditorState({
+                            mode: 'edit',
+                            initial: {
+                              shepherdId: row.id,
+                              name: row.name,
+                              cnic: row.cnic,
+                              phoneNumber: row.phoneNumber,
+                              fatherName: row.fatherName,
+                              fixedSalary: row.fixedSalary,
+                              photoBase64: row.photoBase64,
+                            },
+                          })
+                        }
+                        title={s.editShepherdTitle}
+                        aria-label={s.editShepherdTitle}
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[var(--ink)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer transition-colors"
+                      >
+                        <Pencil className="w-4 h-4 text-[var(--emerald)]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(row)}
+                        title={s.deleteShepherdTitle}
+                        aria-label={s.deleteShepherdTitle}
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center hover:bg-red-500/20 cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. CORE FINANCIAL MATRIX: All In One Card (مقرر پگھار، ايڊوانس بيلينس، صاف پگھار، ادا ٿيل) */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {/* Fixed Monthly Salary */}
+                  <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
+                    <span className="text-[11px] font-bold text-[var(--muted)] uppercase tracking-wider block">
+                      {s.shepherdFixedSalaryLabel}
+                    </span>
+                    <p className="text-base sm:text-lg font-black tabular-nums text-emerald-700 dark:text-emerald-300">
+                      {formatPKR(fixedSalary, s.currencyPrefix)}
+                    </p>
+                    <span className="text-[10px] text-[var(--muted)] block">
+                      ماهوار مقرر
+                    </span>
+                  </div>
+
+                  {/* Advance Balance (HIGHLIGHTED in amber) */}
+                  <div className="rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-3 space-y-1">
+                    <span className="text-[11px] font-bold text-amber-800 dark:text-amber-200 uppercase tracking-wider block">
+                      {s.outstandingAdvanceLabel}
+                    </span>
+                    <p className="text-base sm:text-lg font-black tabular-nums text-amber-700 dark:text-amber-300">
+                      {formatPKR(outstandingAdvance, s.currencyPrefix)}
+                    </p>
+                    <span className="text-[10px] text-amber-800/80 dark:text-amber-200/80 block tabular-nums">
+                      ورتل {formatPKR(totalAdvance, '')} | واپس {formatPKR(advanceRecovery, '')}
+                    </span>
+                  </div>
+
+                  {/* Net Payable Salary */}
+                  <div className="rounded-2xl border border-[var(--emerald)]/40 bg-[var(--emerald-container)]/30 p-3 space-y-1">
+                    <span className="text-[11px] font-bold text-[var(--emerald)] uppercase tracking-wider block">
+                      {s.salaryPayableLabel}
+                    </span>
+                    <p className="text-base sm:text-lg font-black tabular-nums text-[var(--emerald)]">
+                      {formatPKR(netPayable, s.currencyPrefix)}
+                    </p>
+                    <span className="text-[10px] text-[var(--muted)] block">
+                      صاف نيٽ پگھار
+                    </span>
+                  </div>
+
+                  {/* Total Salary Paid */}
+                  <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3 space-y-1">
+                    <span className="text-[11px] font-bold text-[var(--muted)] uppercase tracking-wider block">
+                      {s.totalSalaryPaid}
+                    </span>
+                    <p className="text-base sm:text-lg font-black tabular-nums text-[var(--ink)]">
+                      {formatPKR(totalSalary, s.currencyPrefix)}
+                    </p>
+                    <span className="text-[10px] text-[var(--muted)] block">
+                      ڪل ادا ٿيل
+                    </span>
+                  </div>
+                </div>
+
+                {/* 3. ALIGNED ACTION BUTTONS: Big touch targets, uniform heights, clear typography */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenEntryModal({
+                        initialCategory: EntryCategory.SHEPHERD_SALARY,
+                        initialShepherdName: row.name,
+                      })
+                    }
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-3.5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer hover:opacity-90 transition-opacity"
+                  >
+                    <Plus className="w-4 h-4 shrink-0" />
+                    <span>{s.payShepherdQuick}</span>
+                  </button>
+
+                  {isAdmin && (
                     <button
                       type="button"
                       onClick={() =>
                         onOpenEntryModal({
-                          initialCategory: EntryCategory.SHEPHERD_SALARY,
+                          initialCategory: EntryCategory.SHEPHERD_ADVANCE,
                           initialShepherdName: row.name,
                         })
                       }
-                      className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-semibold cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-3.5 py-2 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-bold cursor-pointer hover:bg-[var(--emerald-container)]/70 transition-colors"
                     >
-                      {s.payShepherdQuick}
+                      <Plus className="w-4 h-4 shrink-0" />
+                      <span>{s.advanceOption}</span>
                     </button>
-                    {isAdmin && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setEditorState({
-                              mode: 'edit',
-                              initial: {
-                                shepherdId: row.id,
-                                name: row.name,
-                                cnic: row.cnic,
-                                phoneNumber: row.phoneNumber,
-                                fatherName: row.fatherName,
-                                fixedSalary: row.fixedSalary,
-                              },
-                            })
-                          }
-                          title={s.editShepherdTitle}
-                          aria-label={s.editShepherdTitle}
-                          className="w-10 h-10 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[var(--ink)] flex items-center justify-center hover:bg-[var(--card-hi)] cursor-pointer"
-                        >
-                          <Pencil className="w-4 h-4 text-[var(--emerald)]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(row)}
-                          title={s.deleteShepherdTitle}
-                          aria-label={s.deleteShepherdTitle}
-                          className="w-10 h-10 rounded-xl border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center hover:bg-red-500/20 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </>
+                  )}
+
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenEntryModal({
+                          initialCategory: EntryCategory.SHEPHERD_ADVANCE_RECOVERY,
+                          initialShepherdName: row.name,
+                        })
+                      }
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-3.5 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-sm font-bold cursor-pointer hover:bg-amber-500/20 transition-colors"
+                    >
+                      <TrendingDown className="w-4 h-4 shrink-0" />
+                      <span>ايڊوانس واپسي</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setSalaryAdviceTarget(row)}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] hover:bg-[var(--card-hi)] text-[var(--ink)] text-sm font-bold cursor-pointer transition-colors"
+                  >
+                    <Printer className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+                    <span>{s.salaryAdviceAction}</span>
+                  </button>
+                </div>
+
+                {/* 4. Expandable Recent Entries */}
+                {shepherdRecentEntries.length > 0 && (
+                  <div className="pt-2 border-t border-[var(--outline)] text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedShepherdId(isExpanded ? null : row.id)}
+                      className="w-full flex items-center justify-between text-[var(--muted)] hover:text-[var(--ink)] font-semibold py-1 cursor-pointer"
+                    >
+                      <span>حاليہ اينٽريون ({shepherdRecentEntries.length})</span>
+                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </button>
+
+                    {isExpanded && (
+                      <div className="mt-2 space-y-1.5">
+                        {shepherdRecentEntries.map((e) => (
+                          <div
+                            key={e.id}
+                            className="p-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] flex items-center justify-between gap-2"
+                          >
+                            <div>
+                              <span className="font-semibold text-xs block">{e.title || e.category}</span>
+                              <span className="text-[10px] text-[var(--muted)]">
+                                {formatDateShort(e.entryDateMillis)} · {e.paymentMethod}
+                              </span>
+                            </div>
+                            <span className="font-bold font-mono text-sm tabular-nums text-[var(--ink)]">
+                              {formatPKR(e.amount, s.currencyPrefix)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
-                </div>
-                {(() => {
-                  const fixedSalary = row.fixedSalary ?? 0;
-                  const taken = stats?.outstandingAdvance ?? 0;
-                  const balance = fixedSalary - taken;
-                  return (
-                    <div className="grid grid-cols-3 gap-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] p-2.5 text-center">
-                      <div className="min-w-0">
-                        <p className="text-[11px] text-[var(--muted)] truncate">
-                          {s.shepherdFixedSalaryLabel}
-                        </p>
-                        <p className="text-sm font-bold tabular-nums break-words">
-                          {formatPKR(fixedSalary, s.currencyPrefix)}
-                        </p>
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[11px] text-[var(--muted)] truncate">
-                          {s.shepherdTakenLabel}
-                        </p>
-                        <p className="text-sm font-bold tabular-nums break-words">
-                          {formatPKR(taken, s.currencyPrefix)}
-                        </p>
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[11px] text-[var(--muted)] truncate">
-                          {s.shepherdBalanceLabel}
-                        </p>
-                        <p
-                          className={`text-sm font-bold tabular-nums break-words ${
-                            balance < 0
-                              ? 'text-red-600 dark:text-red-400'
-                              : 'text-[var(--emerald)]'
-                          }`}
-                        >
-                          {formatPKR(balance, s.currencyPrefix)}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })()}
-                <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
-                  <div>
-                    <span className="text-[var(--muted)]">{s.totalSalaryPaid}: </span>
-                    <span className="font-semibold">
-                      {formatPKR(stats?.totalSalary ?? 0, s.currencyPrefix)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[var(--muted)]">{s.salaryPayableLabel}: </span>
-                    <span className="font-semibold">
-                      {formatPKR(stats?.salaryPayable ?? 0, s.currencyPrefix)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[var(--muted)]">{s.totalAdvanceGiven}: </span>
-                    <span className="font-semibold">
-                      {formatPKR(stats?.totalAdvance ?? 0, s.currencyPrefix)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[var(--muted)]">{s.outstandingAdvanceLabel}: </span>
-                    <span className="font-semibold">
-                      {formatPKR(stats?.outstandingAdvance ?? 0, s.currencyPrefix)}
-                    </span>
-                  </div>
-                </div>
+                )}
               </div>
             );
           })}
         </div>
       )}
 
+      {/* Historical Unlisted Shepherds */}
       {historicalUnlistedBreakdowns.length > 0 && (
-        <div className="space-y-2 pt-1">
-          <h3 className="text-xs font-bold text-[var(--muted)]">
+        <div className="space-y-2 pt-2">
+          <h3 className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
             {s.shepherdFormerLedgerHeading}
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -762,7 +967,7 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
                 className="rounded-2xl border border-dashed border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-2 opacity-90"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-sm">{sh.shepherdName}</span>
+                  <span className="font-bold text-sm text-[var(--ink)]">{sh.shepherdName}</span>
                   {isAdmin && (
                     <button
                       type="button"
@@ -777,13 +982,13 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
                 <div className="grid grid-cols-2 gap-1.5 text-xs tabular-nums">
                   <div>
                     <span className="text-[var(--muted)]">{s.totalSalaryPaid}: </span>
-                    <span className="font-semibold">
+                    <span className="font-semibold text-[var(--ink)]">
                       {formatPKR(sh.totalSalary, s.currencyPrefix)}
                     </span>
                   </div>
                   <div>
                     <span className="text-[var(--muted)]">{s.totalAdvanceGiven}: </span>
-                    <span className="font-semibold">
+                    <span className="font-semibold text-[var(--ink)]">
                       {formatPKR(sh.totalAdvance, s.currencyPrefix)}
                     </span>
                   </div>
@@ -794,7 +999,11 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
         </div>
       )}
 
-      <div className="space-y-2.5">
+      {/* Recent Shepherd Ledger Entries */}
+      <div className="space-y-2.5 pt-2">
+        <h3 className="text-sm font-bold text-[var(--ink)]">
+          سموريون ڌراڙ مالي اينٽريون (All Shepherd Ledger Entries)
+        </h3>
         {shepherdEntries.map((entry) => (
           <LedgerEntryCard
             key={entry.id}
@@ -811,6 +1020,7 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
         ))}
       </div>
 
+      {/* Modals */}
       {editorState && (
         <ShepherdEditorModal
           mode={editorState.mode}
@@ -827,6 +1037,14 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
             phoneNumber: deleteTarget.phoneNumber,
           }}
           onClose={() => setDeleteTarget(null)}
+        />
+      )}
+      {salaryAdviceTarget && (
+        <ShepherdSalaryAdviceModal
+          shepherd={salaryAdviceTarget}
+          stats={breakdownByNameLower.get(salaryAdviceTarget.name.trim().toLowerCase())}
+          entries={entries}
+          onClose={() => setSalaryAdviceTarget(null)}
         />
       )}
     </div>
@@ -1179,13 +1397,13 @@ export const LoansScreen: React.FC<SectionCommonProps> = ({
 /** Admin-only supplier ledger. Credit purchases create payable; payments reduce it without expensing again. */
 export const SuppliersScreen: React.FC<SectionCommonProps> = ({ onOpenEntryModal }) => {
   const { s, isAdmin, entries } = useFlock();
-  const payableCategories: EntryCategory[] = [
-    EntryCategory.EXPENSE,
-    EntryCategory.LAND_EXPENSE,
-    EntryCategory.MEDICINE_VET,
-    EntryCategory.LIVESTOCK_BUY,
-  ];
   const suppliers = useMemo(() => {
+    const payableCategories: EntryCategory[] = [
+      EntryCategory.EXPENSE,
+      EntryCategory.LAND_EXPENSE,
+      EntryCategory.MEDICINE_VET,
+      EntryCategory.LIVESTOCK_BUY,
+    ];
     const balances = new Map<string, { billed: number; paid: number; records: LedgerEntry[] }>();
     entries.filter((e) => e.approvalStatus === ApprovalStatus.APPROVED).forEach((entry) => {
       if (entry.category === EntryCategory.SUPPLIER_PAYMENT) {
