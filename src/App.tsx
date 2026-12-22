@@ -59,6 +59,7 @@ import { AdminShepherdManagerModal } from './components/ShepherdModals';
 import { OfflineIndicator } from './components/PWAInstallControls';
 import { FlockProvider, USER_ALLOWED_ROUTES, useFlock } from './context/FlockContext';
 import { AnimalRegisterScreen } from './pages/AnimalRegisterScreen';
+import { UserApp } from './user/UserApp';
 import { FundflowScreen } from './pages/FundflowScreen';
 import { ReportsScreen } from './pages/ReportsScreen';
 import {
@@ -168,6 +169,11 @@ const AppContent: React.FC = () => {
         )}
       </>
     );
+  }
+
+  // The user (caretaker) side has its own simple, button-first layout.
+  if (!isAdmin) {
+    return <UserApp />;
   }
 
   const allNavItems: { route: AppRoute; label: string; icon: React.ReactNode }[] = [
