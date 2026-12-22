@@ -1192,7 +1192,7 @@ export const sindhiStrings: AppStrings = {
   emailAlreadyInUseMsg: 'ھي اي ميل اڳ ئي رجسٽر ٿيل آھي — "اڳوڻو اڪائونٽ (لاگن)" مان سائن ان ڪريو.',
   weakPasswordMsg: 'پاسورڊ گھٽ ۾ گھٽ 6 اکرن يا انگن جو ھجڻ گھرجي.',
   googleSignInAndroidSha1Hint:
-    'ھن Android ايپ لاءِ Firebase Console (Project settings > Android app: com.flockledger.app) ۾ هي SHA-1 شامل ناهي، يا هيٺ "اي ميل ۽ پاسورڊ" ذريعي فوري لاگن ڪريو:',
+    'ھن Android ايپ لاءِ Firebase Console (Project settings > Android app: site.rawbyte.flockledger) ۾ هي SHA-1 شامل ناهي، يا هيٺ "اي ميل ۽ پاسورڊ" ذريعي فوري لاگن ڪريو:',
   androidSha1CopyLabel: 'SHA-1 ڪاپي ڪريو',
   androidAppSignatureLabel: 'Android ايپ ID ۽ SHA-1 سرٽيفڪيٽ',
   googlePopupBlockedMsg:
@@ -1220,7 +1220,7 @@ export const sindhiStrings: AppStrings = {
   copyUserGuideAction: 'يوزر لاءِ سيٽ اپ پيغام ڪاپي ڪريو',
   userInviteGuideCopiedMsg: 'يوزر لاءِ سيٽ اپ پيغام ڪاپي ٿي ويو — هاڻي WhatsApp تي موڪليو!',
   userInviteGuideTemplate:
-    'Android فون ۾ FlockLedger ايپ (com.flockledger.app) کوليو، "Continue with Google" دٻايو ۽ هن Gmail سان لاگن ڪريو: %s — توھان رڪارڊ ڏسي ۽ نئين اينٽري شامل ڪري سگھندا ۽ سڄي ڊيٽا پاڻمرادو سنڪ ٿي ويندي.',
+    'Android فون ۾ FlockLedger ايپ (site.rawbyte.flockledger) کوليو، "Continue with Google" دٻايو ۽ هن Gmail سان لاگن ڪريو: %s — توھان رڪارڊ ڏسي ۽ نئين اينٽري شامل ڪري سگھندا ۽ سڄي ڊيٽا پاڻمرادو سنڪ ٿي ويندي.',
   pendingUploadsLabel: 'اپلوڊ جي انتظار ۾ اينٽريون',
   allDataSafeSyncedLabel: 'سڄي ڊيٽا ڪلائوڊ ۽ مقامي بيڪ اپ ۾ محفوظ آهي',
   lastSyncedLabel: 'آخري سنڪ',
@@ -1910,7 +1910,7 @@ export const englishStrings: AppStrings = {
   emailAlreadyInUseMsg: 'This email is already registered — switch to Sign In with your password.',
   weakPasswordMsg: 'Password must be at least 6 characters long.',
   googleSignInAndroidSha1Hint:
-    'Add this Android App SHA-1 fingerprint to Firebase Console (Project Settings > Android app: com.flockledger.app), OR sign in immediately using Email & Password below:',
+    'Add this Android App SHA-1 fingerprint to Firebase Console (Project Settings > Android app: site.rawbyte.flockledger), OR sign in immediately using Email & Password below:',
   androidSha1CopyLabel: 'Copy SHA-1',
   androidAppSignatureLabel: 'Android App ID & SHA-1 Certificate',
   googlePopupBlockedMsg: 'Popup was blocked — redirecting to Google Sign-In...',
@@ -1936,7 +1936,7 @@ export const englishStrings: AppStrings = {
   copyUserGuideAction: 'Copy User Setup Guide',
   userInviteGuideCopiedMsg: 'User setup message copied — paste and send it on WhatsApp!',
   userInviteGuideTemplate:
-    'Open the FlockLedger Android app (com.flockledger.app), tap "Continue with Google", and sign in with: %s — you can view records and add new entries live with Admin.',
+    'Open the FlockLedger Android app (site.rawbyte.flockledger), tap "Continue with Google", and sign in with: %s — you can view records and add new entries live with Admin.',
   pendingUploadsLabel: 'Pending Cloud Uploads',
   allDataSafeSyncedLabel: 'All records are safely backed up in Cloud & Local Snapshots',
   lastSyncedLabel: 'Last synced',

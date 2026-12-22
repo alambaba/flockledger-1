@@ -74,7 +74,7 @@ jobs:
             KEY_ALIAS="androiddebugkey"
             KEY_PASS="android"
           else
-            echo "::warning::No release keystore secret found (PLAYSTORE_KEYSTORE_BASE64 or ANDROID_KEYSTORE_BASE64). Generating a temporary upload keystore — add its SHA-1 to Firebase Console (com.flockledger.app) and save a permanent keystore before Play Store production."
+            echo "::warning::No release keystore secret found (PLAYSTORE_KEYSTORE_BASE64 or ANDROID_KEYSTORE_BASE64). Generating a temporary upload keystore — add its SHA-1 to Firebase Console (site.rawbyte.flockledger) and save a permanent keystore before Play Store production."
             keytool -genkeypair \
               -keystore "$KEYSTORE_PATH" \
               -storepass "$STORE_PASS" \
@@ -136,7 +136,7 @@ jobs:
           TAG="v${{ steps.version.outputs.name }}"
           AAB_FILE="release-output/flockledger-1-v${{ steps.version.outputs.name }}.aab"
           APK_FILE="release-output/flockledger-1-v${{ steps.version.outputs.name }}.apk"
-          NOTES="Download flockledger-1-v${{ steps.version.outputs.name }}.apk to install directly for testing, or upload flockledger-1-v${{ steps.version.outputs.name }}.aab to Google Play Console. Package: com.flockledger.app | Signing SHA-1: ${{ steps.signing.outputs.sha1 }}"
+          NOTES="Download flockledger-1-v${{ steps.version.outputs.name }}.apk to install directly for testing, or upload flockledger-1-v${{ steps.version.outputs.name }}.aab to Google Play Console. Package: site.rawbyte.flockledger | Signing SHA-1: ${{ steps.signing.outputs.sha1 }}"
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$AAB_FILE" "$APK_FILE" --clobber

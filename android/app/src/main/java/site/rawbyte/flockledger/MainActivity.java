@@ -1,4 +1,4 @@
-package com.flockledger.app;
+package site.rawbyte.flockledger;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;

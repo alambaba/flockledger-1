@@ -1,5 +1,5 @@
 {
-	"appId": "com.flockledger.app",
+	"appId": "site.rawbyte.flockledger",
 	"appName": "flockledger-1",
 	"webDir": "dist",
 	"android": {
