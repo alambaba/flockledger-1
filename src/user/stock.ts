@@ -10,6 +10,7 @@ export const STOCK_ITEMS = [
   { id: 'straw', word: 'پٺو', en: 'Straw', icon: '🌾' },
   { id: 'grain', word: 'داڻو', en: 'Grain', icon: '🌽' },
   { id: 'khal', word: 'کَڙ', en: 'Oil cake', icon: '🟤' },
+  { id: 'goods', word: 'سامان', en: 'Other goods', icon: '🧰' },
 ];
 
 export const STOCK_UNITS = [
@@ -19,33 +20,39 @@ export const STOCK_UNITS = [
   { word: 'ڀري', en: 'Bundle' },
 ];
 
-const ACTION_WORDS = { buy: 'خريد', opening: 'موجود', sell: 'وڪرو', use: 'استعمال' };
+const ACTION_WORDS = { buy: 'خريد', opening: 'موجود', sell: 'وڪرو', use: 'استعمال', gave: 'ڏنو', got: 'ورتو' };
 export type StockAction = keyof typeof ACTION_WORDS;
 
 export const stockNote = (action: StockAction, qty: number, unit: string, item: string): string =>
   `📦 ${ACTION_WORDS[action]}: ${qty} ${unit} ${item}`;
 
+/** One line per movement; an exchange has two lines (given and received). */
 export function parseStockNote(note: string) {
-  const m = /^📦 (\S+): (\d+(?:\.\d+)?) (\S+) (\S+)/.exec(note ?? '');
-  if (!m) return null;
-  const action = (Object.keys(ACTION_WORDS) as StockAction[]).find((k) => ACTION_WORDS[k] === m[1]);
-  return action ? { action, qty: Number(m[2]), unit: m[3], item: m[4] } : null;
+  return (note ?? '').split('\n').flatMap((line) => {
+    const m = /^📦 (\S+): (\d+(?:\.\d+)?) (\S+) (\S+)/.exec(line);
+    if (!m) return [];
+    const action = (Object.keys(ACTION_WORDS) as StockAction[]).find((k) => ACTION_WORDS[k] === m[1]);
+    return action ? [{ action, qty: Number(m[2]), unit: m[3], item: m[4] }] : [];
+  });
 }
 
 /** Remaining quantity per item and unit, from approved entries only. */
 export function stockBalances(entries: LedgerEntry[]) {
-  const map = new Map<string, { item: string; unit: string; added: number; sold: number; used: number }>();
+  type Row = { item: string; unit: string } & Record<StockAction, number>;
+  const map = new Map<string, Row>();
   for (const e of entries) {
     if (e.approvalStatus !== ApprovalStatus.APPROVED) continue;
-    const p = parseStockNote(e.note);
-    if (!p) continue;
-    const key = `${p.item}|${p.unit}`;
-    const row = map.get(key) ?? { item: p.item, unit: p.unit, added: 0, sold: 0, used: 0 };
-    if (p.action === 'sell') row.sold += p.qty;
-    else if (p.action === 'use') row.used += p.qty;
-    else row.added += p.qty;
-    map.set(key, row);
+    for (const p of parseStockNote(e.note)) {
+      const key = `${p.item}|${p.unit}`;
+      const row: Row =
+        map.get(key) ??
+        { item: p.item, unit: p.unit, buy: 0, opening: 0, sell: 0, use: 0, gave: 0, got: 0 };
+      row[p.action] += p.qty;
+      map.set(key, row);
+    }
   }
-  const round = (n: number) => Math.round(n * 100) / 100;
-  return Array.from(map.values()).map((r) => ({ ...r, left: round(r.added - r.sold - r.used) }));
+  return Array.from(map.values()).map((r) => ({
+    ...r,
+    left: Math.round((r.buy + r.opening + r.got - r.sell - r.use - r.gave) * 100) / 100,
+  }));
 }

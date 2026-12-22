@@ -29,7 +29,7 @@ export function inSection(e: LedgerEntry, id: SectionId): boolean {
         e.category === EntryCategory.LIVESTOCK_BUY || e.category === EntryCategory.LIVESTOCK_SELL
       );
     case 'stock':
-      return parseStockNote(e.note) !== null;
+      return parseStockNote(e.note).length > 0;
     case 'medical':
       return (
         e.category === EntryCategory.MEDICINE_VET ||

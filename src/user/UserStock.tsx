@@ -9,7 +9,8 @@ import { userText } from './text';
 import { Chip } from './ui';
 import { UserEntryList } from './UserEntryList';
 
-type Action = 'sell' | 'use' | 'opening';
+type Action = 'sell' | 'swap' | 'use' | 'opening';
+type Extra = 'none' | 'paid' | 'received';
 
 export const UserStock: React.FC<{
   onBuy: () => void;
@@ -27,6 +28,10 @@ export const UserStock: React.FC<{
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState(PaymentMethod.CASH);
   const [buyer, setBuyer] = useState('');
+  const [gotItem, setGotItem] = useState('');
+  const [gotUnit, setGotUnit] = useState(STOCK_UNITS[0].word);
+  const [gotQty, setGotQty] = useState('');
+  const [extra, setExtra] = useState<Extra>('none');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -47,19 +52,33 @@ export const UserStock: React.FC<{
     if (action === 'sell' && !(money > 0 && money <= 100_000_000)) return setError(t.needAmount);
     if (action === 'sell' && method === PaymentMethod.CREDIT && !buyer.trim()) return setError(t.needName);
 
+    const isSwap = action === 'swap';
+    const received = Number(gotQty);
+    if (isSwap && !gotItem) return setError(t.needType);
+    if (isSwap && !(received > 0)) return setError(t.needQuantity);
+    if (isSwap && extra !== 'none' && !(money > 0 && money <= 100_000_000)) return setError(t.needAmount);
+
     const isSell = action === 'sell';
+    // Only a sale, or money received on top of an exchange, is income.
+    const isIncome = isSell || (isSwap && extra === 'received');
+    const hasMoney = isSell || (isSwap && extra !== 'none');
     const actionText = isSell ? t.sell : action === 'use' ? t.used : t.opening;
     setError('');
     setBusy(true);
     try {
       const ok = await saveEntry({
-        category: isSell ? EntryCategory.OTHER_INCOME : EntryCategory.EXPENSE,
-        subCategory: isSell ? '' : ExpenseSubCategory.FEED,
-        amount: isSell ? money : 0,
+        category: isIncome ? EntryCategory.OTHER_INCOME : EntryCategory.EXPENSE,
+        subCategory: isIncome ? '' : ExpenseSubCategory.FEED,
+        amount: hasMoney ? money : 0,
         livestockCount: 0,
         shepherdName: isSell && method === PaymentMethod.CREDIT ? buyer.trim() : '',
-        title: `${actionText}: ${quantity} ${unitLabel(unit)} ${itemLabel(item)}`,
-        note: stockNote(action, quantity, unit, item),
+        title: (isSwap
+          ? `${t.swap}: ${quantity} ${unitLabel(unit)} ${itemLabel(item)} ⇄ ${received} ${unitLabel(gotUnit)} ${itemLabel(gotItem)}`
+          : `${actionText}: ${quantity} ${unitLabel(unit)} ${itemLabel(item)}`
+        ).slice(0, 120),
+        note: isSwap
+          ? `${stockNote('gave', quantity, unit, item)}\n${stockNote('got', received, gotUnit, gotItem)}`
+          : stockNote(action, quantity, unit, item),
         receiptBase64: null,
         entryDateMillis: Date.now(),
         paymentMethod: isSell ? method : PaymentMethod.CASH,
@@ -69,6 +88,9 @@ export const UserStock: React.FC<{
       setAmount('');
       setBuyer('');
       setItem('');
+      setGotItem('');
+      setGotQty('');
+      setExtra('none');
     } catch {
       setError(t.saveFailed);
     } finally {
@@ -94,7 +116,8 @@ export const UserStock: React.FC<{
               </span>
             </div>
             <p className="text-sm text-[var(--muted)]">
-              {t.added}: {b.added} · {t.sell}: {b.sold} · {t.used}: {b.used}
+              {t.added}: {b.buy + b.opening} · {t.sell}: {b.sell} · {t.used}: {b.use}
+              {(b.gave > 0 || b.got > 0) && ` · ${t.swap}: −${b.gave} / +${b.got}`}
             </p>
           </div>
         ))}
@@ -103,17 +126,48 @@ export const UserStock: React.FC<{
       <Chip active={false} onClick={onBuy} className="w-full">⬇️ {t.buy} ({t.feed})</Chip>
 
       <form onSubmit={submit} noValidate className="space-y-4">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Chip active={action === 'sell'} onClick={() => setAction('sell')} className="!px-1">⬆️ {t.sell}</Chip>
+          <Chip active={action === 'swap'} onClick={() => setAction('swap')} className="!px-1">🔄 {t.swap}</Chip>
           <Chip active={action === 'use'} onClick={() => setAction('use')} className="!px-1">🐑 {t.used}</Chip>
           <Chip active={action === 'opening'} onClick={() => setAction('opening')} className="!px-1 !text-sm">📦 {t.opening}</Chip>
         </div>
+        {action === 'swap' && <p className="text-lg font-extrabold">⬆️ {t.gave}</p>}
         <div className="grid grid-cols-2 gap-2">
           {STOCK_ITEMS.map((i) => (
             <Chip key={i.id} active={item === i.word} onClick={() => setItem(i.word)}>{itemLabel(i.word)}</Chip>
           ))}
         </div>
         <QuantityPicker qty={qty} unit={unit} onQty={setQty} onUnit={setUnit} />
+
+        {action === 'swap' && (
+          <div className="space-y-4 rounded-3xl border-2 border-[#0f6a70] p-3">
+            <p className="text-lg font-extrabold">⬇️ {t.got}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {STOCK_ITEMS.map((i) => (
+                <Chip key={i.id} active={gotItem === i.word} onClick={() => setGotItem(i.word)}>{itemLabel(i.word)}</Chip>
+              ))}
+            </div>
+            <QuantityPicker qty={gotQty} unit={gotUnit} onQty={setGotQty} onUnit={setGotUnit} />
+            <div className="grid grid-cols-3 gap-2">
+              <Chip active={extra === 'none'} onClick={() => setExtra('none')} className="!px-1 !text-sm">{t.extraNone}</Chip>
+              <Chip active={extra === 'paid'} onClick={() => setExtra('paid')} className="!px-1 !text-sm">{t.extraPaid}</Chip>
+              <Chip active={extra === 'received'} onClick={() => setExtra('received')} className="!px-1 !text-sm">{t.extraReceived}</Chip>
+            </div>
+            {extra !== 'none' && (
+              <input
+                type="text"
+                inputMode="decimal"
+                aria-label={t.amount}
+                value={amount}
+                onChange={(e) => setAmount(sanitizeDecimalInput(e.target.value))}
+                placeholder={t.amount}
+                dir="ltr"
+                className={`${input} !text-3xl font-extrabold text-center`}
+              />
+            )}
+          </div>
+        )}
 
         {action === 'sell' && (
           <>
