@@ -27,6 +27,7 @@ import { UserEntryForm } from './UserEntryForm';
 import { UserEntryList } from './UserEntryList';
 import { UserPhotos } from './UserPhotos';
 import { UserReports } from './UserReports';
+import { UserStock } from './UserStock';
 
 type Screen =
   | 'home'
@@ -38,8 +39,10 @@ type Screen =
   | 'counter'
   | 'animals'
   | SectionId;
+// 'stock' has its own screen rather than the generic entry form.
 
-const isSection = (screen: Screen): screen is SectionId => screen in SECTION_STYLE;
+const isSection = (screen: Screen): screen is Exclude<SectionId, 'stock'> =>
+  screen !== 'stock' && screen in SECTION_STYLE;
 
 export const UserApp: React.FC = () => {
   const {
@@ -108,6 +111,7 @@ export const UserApp: React.FC = () => {
     counter: t.counter,
     animals: t.animals,
     trade: t.trade,
+    stock: t.stock,
     general: t.general,
     medical: t.medical,
     feed: t.feed,
@@ -133,10 +137,13 @@ export const UserApp: React.FC = () => {
       );
     }
     switch (screen) {
+      case 'stock':
+        return <UserStock onBuy={() => go('feed')} {...listProps} />;
       case 'animalFarm':
         return (
           <div className="space-y-4">
             <Tile wide icon={SECTION_STYLE.trade.icon} color={SECTION_STYLE.trade.color} label={t.trade} onClick={() => go('trade')} />
+            <Tile wide icon={SECTION_STYLE.stock.icon} color={SECTION_STYLE.stock.color} label={t.stock} onClick={() => go('stock')} />
             <div className="grid grid-cols-2 gap-3">
               {sectionTile('general')}
               {sectionTile('medical')}

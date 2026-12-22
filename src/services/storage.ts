@@ -3251,5 +3251,6 @@ export function getCaretakerAllowedCategories(): EntryCategory[] {
     EntryCategory.LIVESTOCK_BUY,
     EntryCategory.LIVESTOCK_SELL,
     EntryCategory.SHEPHERD_SALARY,
+    EntryCategory.OTHER_INCOME, // feed stock sales
   ];
 }

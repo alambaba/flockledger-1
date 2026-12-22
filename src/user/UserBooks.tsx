@@ -14,7 +14,7 @@ export const CashBook: React.FC<BookProps> = (props) => {
   const { s, prefs, entries, summary } = useFlock();
   const t = userText(prefs.language);
   const list = entries.filter(
-    (e) => e.paymentMethod === PaymentMethod.CASH && e.category !== EntryCategory.LIVESTOCK_DEATH,
+    (e) => e.paymentMethod === PaymentMethod.CASH && e.category !== EntryCategory.LIVESTOCK_DEATH && e.amount > 0,
   );
 
   return (

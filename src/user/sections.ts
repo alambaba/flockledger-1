@@ -1,10 +1,12 @@
 import { EntryCategory, ExpenseSubCategory, LandExpenseSubCategory, LedgerEntry } from '../types/farm';
+import { parseStockNote } from './stock';
 import { UserText } from './text';
 
-export type SectionId = 'trade' | 'general' | 'medical' | 'feed' | 'shepherd' | 'landExpense' | 'landIncome';
+export type SectionId = 'trade' | 'stock' | 'general' | 'medical' | 'feed' | 'shepherd' | 'landExpense' | 'landIncome';
 
 export const SECTION_STYLE: Record<SectionId, { icon: string; color: string }> = {
   trade: { icon: '🐏', color: '#5b3f8c' },
+  stock: { icon: '📦', color: '#0f6a70' },
   general: { icon: '🧺', color: '#8a5a12' },
   medical: { icon: '💊', color: '#a8302c' },
   feed: { icon: '🌿', color: '#3f6b2a' },
@@ -26,6 +28,8 @@ export function inSection(e: LedgerEntry, id: SectionId): boolean {
       return (
         e.category === EntryCategory.LIVESTOCK_BUY || e.category === EntryCategory.LIVESTOCK_SELL
       );
+    case 'stock':
+      return parseStockNote(e.note) !== null;
     case 'medical':
       return (
         e.category === EntryCategory.MEDICINE_VET ||
@@ -64,6 +68,7 @@ export interface Choice {
 /** Picture buttons so the user rarely has to type the detail. */
 export const DETAIL_CHOICES: Record<SectionId, Choice[]> = {
   trade: [],
+  stock: [],
   general: [
     { value: ExpenseSubCategory.FOOD, icon: '🍞', sd: 'کاڌو', en: 'Food' },
     { value: ExpenseSubCategory.FUEL, icon: '⛽', sd: 'تيل', en: 'Fuel' },

@@ -13,6 +13,8 @@ import {
 import { formatPKR, fromDateInputValue, toDateInputValue } from '../utils/farmCalculations';
 import { sanitizeDecimalInput } from '../utils/numberInput';
 import { DETAIL_CHOICES, SECTION_STYLE, SectionId } from './sections';
+import { QuantityPicker } from './QuantityPicker';
+import { STOCK_ITEMS, STOCK_UNITS, stockNote } from './stock';
 import { userText } from './text';
 import { Chip } from './ui';
 
@@ -44,6 +46,8 @@ export const UserEntryForm: React.FC<{ section: SectionId }> = ({ section }) => 
   const [isBonus, setIsBonus] = useState(false);
   const [isSell, setIsSell] = useState(false);
   const [count, setCount] = useState('');
+  const [qty, setQty] = useState('');
+  const [unit, setUnit] = useState(STOCK_UNITS[0].word);
   const [photo, setPhoto] = useState<string | null>(null);
   const [proof, setProof] = useState(emptyProof);
   const [showProof, setShowProof] = useState(false);
@@ -101,6 +105,7 @@ export const UserEntryForm: React.FC<{ section: SectionId }> = ({ section }) => 
     setIsBonus(false);
     setIsSell(false);
     setCount('');
+    setQty('');
     setPhoto(null);
     setProof(emptyProof);
     setShowProof(false);
@@ -158,6 +163,9 @@ export const UserEntryForm: React.FC<{ section: SectionId }> = ({ section }) => 
           : picked.en
         : t[section];
 
+    const stockItem = section === 'feed' ? STOCK_ITEMS.find((i) => i.id === choice) : undefined;
+    if (section === 'feed' && Number(qty) > 0 && !stockItem) return setError(t.needType);
+
     setError('');
     setBusy(true);
     try {
@@ -168,7 +176,7 @@ export const UserEntryForm: React.FC<{ section: SectionId }> = ({ section }) => 
         livestockCount: isTrade ? Math.round(animals) : 0,
         shepherdName: isShepherd ? shepherd.trim() : needsParty ? party.trim() : '',
         title: (detail.trim() || fallback).slice(0, 120),
-        note: '',
+        note: stockItem && Number(qty) > 0 ? stockNote('buy', Number(qty), unit, stockItem.word) : '',
         receiptBase64: photo,
         entryDateMillis: fromDateInputValue(date),
         paymentMethod: method,
@@ -312,6 +320,8 @@ export const UserEntryForm: React.FC<{ section: SectionId }> = ({ section }) => 
             className={input}
           />
         </div>
+
+        {section === 'feed' && <QuantityPicker qty={qty} unit={unit} onQty={setQty} onUnit={setUnit} />}
 
         <div>
           <span className={label}>💰 {t.amount}</span>

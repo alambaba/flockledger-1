@@ -19,7 +19,7 @@ import { Chip } from './ui';
 import { UserEntryList } from './UserEntryList';
 
 type Period = 'WEEKLY' | 'MONTHLY' | 'YEARLY' | 'ALL';
-const SECTIONS: SectionId[] = ['trade', 'general', 'medical', 'feed', 'shepherd', 'landExpense', 'landIncome'];
+const SECTIONS: SectionId[] = ['trade', 'stock', 'general', 'medical', 'feed', 'shepherd', 'landExpense', 'landIncome'];
 
 export const UserReports: React.FC<{
   onViewReceipt: (base64: string) => void;
