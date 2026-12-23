@@ -442,3 +442,58 @@ export interface AnimalRegisterSummary {
   totalSoldRevenue: number;
   totalDeadCount: number;
 }
+
+export type StockCategory =
+  | 'FEED'
+  | 'MEDICINE'
+  | 'LIVESTOCK'
+  | 'CROPS_AGRI'
+  | 'WOOL_PRODUCE'
+  | 'EQUIPMENT_OTHER';
+
+export interface FarmStockItem {
+  id: string;
+  farmId: string;
+  itemName: string;
+  category: StockCategory;
+  unit: string;
+  totalQuantity: number;
+  usedQuantity: number;
+  soldQuantity: number;
+  unitCost: number;
+  totalCost: number;
+  unitSalePrice: number;
+  totalSaleRevenue: number;
+  note?: string;
+  createdByName?: string;
+  createdByUid?: string;
+  allowedEmails?: string[];
+  createdAtMillis: number;
+  updatedAtMillis: number;
+}
+
+export interface StockSaleDraft {
+  stockItemId: string;
+  quantityToSell: number;
+  unitSalePrice: number;
+  buyerName?: string;
+  paymentMethod: PaymentMethod;
+  dateMillis: number;
+  note?: string;
+}
+
+export interface StockExchangeDraft {
+  stockItemId?: string;
+  sellItemName: string;
+  sellCategory: StockCategory;
+  sellQuantity: number;
+  sellUnitSalePrice: number;
+  sellBuyerName?: string;
+  buyItemName: string;
+  buyCategory: StockCategory;
+  buyQuantity: number;
+  buyTotalCost: number;
+  buyPaymentMethod: PaymentMethod;
+  dateMillis: number;
+  note?: string;
+}

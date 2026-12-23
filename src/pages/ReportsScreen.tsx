@@ -232,28 +232,28 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
     <div className="space-y-5 min-w-0 max-w-full">
       <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 className="text-xl sm:text-2xl font-bold">{s.reportsPageTitle}</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 w-full sm:w-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => exportCsv(filteredEntries, `flockledger-1_${exportTag}.xlsx`)}
-            className="min-h-[46px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[15px] font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
           >
-            <Download className="w-4 h-4 shrink-0" />
+            <Download className="w-4 h-4 shrink-0 text-[var(--emerald)]" />
             <span className="truncate">{s.exportCsvShare}</span>
           </button>
           <button
             type="button"
             onClick={() => exportFilteredJson(filteredEntries, exportTag)}
-            className="min-h-[46px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+            className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[15px] font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
           >
-            <Download className="w-4 h-4 shrink-0" />
+            <Download className="w-4 h-4 shrink-0 text-[var(--emerald)]" />
             <span className="truncate">{s.exportJsonLabel}</span>
           </button>
           <button
             type="button"
             onClick={handleExportPdf}
             disabled={exportingPdf}
-            className="disabled:opacity-60 col-span-2 sm:col-span-1 min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-bold cursor-pointer hover:opacity-95"
+            className="disabled:opacity-60 min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[15px] font-bold cursor-pointer hover:opacity-95 shadow-sm transition"
           >
             <Printer className="w-4 h-4 shrink-0" />
             <span className="truncate">{s.printA4Action}</span>
@@ -362,8 +362,9 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       </div>
 
       {/* Filter Controls */}
-      <div className="no-print rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 space-y-3.5">
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      <div className="no-print rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+        {/* Main Filter Modes - Aligned Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           {[
             { mode: ReportFilterMode.DAILY, label: s.filterDaily },
             { mode: ReportFilterMode.MONTHLY, label: s.filterMonthly },
@@ -375,12 +376,12 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
               key={m.mode}
               type="button"
               onClick={() => setFilterMode(m.mode)}
-              className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center leading-snug ${
+              className={`min-h-[50px] px-3.5 py-2.5 rounded-xl text-[15px] sm:text-base font-bold border cursor-pointer flex items-center justify-center text-center leading-snug transition-all ${
                 idx === 4 ? 'col-span-2 sm:col-span-1' : ''
               } ${
                 filterMode === m.mode
-                  ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                  : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
+                  ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)] shadow-sm'
+                  : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)] text-[var(--ink)]'
               }`}
             >
               {m.label}
@@ -390,17 +391,17 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
 
         {filterMode === ReportFilterMode.DAILY && (
           <div className="space-y-2 pt-1">
-            <div className="grid grid-cols-2 sm:grid-cols-[auto_1fr_auto] items-center gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-[auto_1fr_auto] items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => stepDay(-1)}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                className="min-h-[50px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[15px] font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
               >
-                <ChevronLeft className="w-4 h-4 shrink-0" />
+                <ChevronLeft className="w-5 h-5 shrink-0" />
                 <span>{s.previousDayAction}</span>
               </button>
               <div className="col-span-2 sm:col-span-1 order-first sm:order-none flex items-center justify-center gap-2 min-w-0">
-                <label className="text-sm text-[var(--muted)] hidden sm:inline shrink-0">
+                <label className="text-[15px] font-bold text-[var(--muted)] hidden sm:inline shrink-0">
                   {s.selectedDateLabel}:
                 </label>
                 <input
@@ -409,82 +410,89 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                   onChange={(e) => {
                     if (e.target.value) setSelectedDateStr(e.target.value);
                   }}
-                  className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-bold tabular-nums text-center"
+                  className="w-full sm:w-auto min-h-[50px] px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-base font-bold tabular-nums text-center"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => stepDay(1)}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+                className="min-h-[50px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[15px] font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
               >
                 <span>{s.nextDayAction}</span>
-                <ChevronRight className="w-4 h-4 shrink-0" />
+                <ChevronRight className="w-5 h-5 shrink-0" />
               </button>
             </div>
           </div>
         )}
 
         {filterMode === ReportFilterMode.MONTHLY && (
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => stepMonth(-1)}
-              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+              className="min-h-[50px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[15px] font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
             >
-              <ChevronLeft className="w-4 h-4 shrink-0" />
+              <ChevronLeft className="w-5 h-5 shrink-0" />
               <span className="truncate">{s.previousMonthAction}</span>
             </button>
-            <span className="text-sm sm:text-base font-bold tabular-nums px-2 text-center">
+            <span className="text-base sm:text-lg font-bold tabular-nums px-3 text-center">
               {formatMonthYear(year, month)}
             </span>
             <button
               type="button"
               onClick={() => stepMonth(1)}
-              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+              className="min-h-[50px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[15px] font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
             >
               <span className="truncate">{s.nextMonthAction}</span>
-              <ChevronRight className="w-4 h-4 shrink-0" />
+              <ChevronRight className="w-5 h-5 shrink-0" />
             </button>
           </div>
         )}
 
         {filterMode === ReportFilterMode.YEARLY && (
-          <div className="grid grid-cols-3 items-center gap-2 pt-1">
+          <div className="grid grid-cols-3 items-center gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => setYear((y) => y - 1)}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-bold cursor-pointer hover:bg-[var(--card-hi)]"
+              className="min-h-[50px] px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-base font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
             >
-              -1
+              -1 سال
             </button>
-            <span className="text-base font-bold tabular-nums text-center">{year}</span>
+            <span className="text-lg font-bold tabular-nums text-center">{year}</span>
             <button
               type="button"
               onClick={() => setYear((y) => y + 1)}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-bold cursor-pointer hover:bg-[var(--card-hi)]"
+              className="min-h-[50px] px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-base font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
             >
-              +1
+              +1 سال
             </button>
           </div>
         )}
 
         {filterMode === ReportFilterMode.CATEGORY && (
-          <div className="space-y-3 pt-1">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+          <div className="space-y-4 pt-2">
+            <div className="flex items-center justify-between border-b border-[var(--outline)]/80 pb-2">
+              <span className="text-base font-bold text-[var(--ink)]">
+                {s.filterCategories}
+              </span>
               <button
                 type="button"
                 onClick={() => {
                   setSelectedCategory(null);
                   setSelectedSubCategory(null);
                 }}
-                className={`col-span-2 sm:col-span-3 lg:col-span-4 min-h-[46px] px-3.5 py-2 rounded-xl text-sm font-bold border cursor-pointer flex items-center justify-center text-center ${
+                className={`min-h-[46px] px-4 py-2 rounded-xl text-[15px] font-bold border cursor-pointer flex items-center justify-center transition ${
                   selectedCategory === null
-                    ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                    : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
+                    ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)] shadow-sm'
+                    : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)] text-[var(--ink)]'
                 }`}
               >
-                {s.catAll}
+                {s.catAll} (سڀ داخلائون)
               </button>
+            </div>
+
+            {/* Aligned 2-col on mobile, 3-col on sm, 4-col on lg */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
               {Object.values(EntryCategory).map((cat) => (
                 <button
                   key={cat}
@@ -493,45 +501,55 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                     setSelectedCategory(cat);
                     setSelectedSubCategory(null);
                   }}
-                  className={`min-h-[46px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center leading-snug ${
+                  className={`min-h-[50px] px-3.5 py-2.5 rounded-xl text-[15px] sm:text-base font-bold border cursor-pointer flex items-center justify-center text-center leading-snug transition-all ${
                     selectedCategory === cat
-                      ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                      : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
+                      ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)] shadow-sm ring-2 ring-[var(--emerald)]/30'
+                      : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)] text-[var(--ink)]'
                   }`}
                 >
                   {getCategoryLabel(cat, s)}
                 </button>
               ))}
             </div>
+
             {selectedCategory === EntryCategory.EXPENSE && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[var(--outline)]/70">
-                {Object.values(ExpenseSubCategory).map((sub) => (
-                  <button
-                    key={sub}
-                    type="button"
-                    onClick={() =>
-                      setSelectedSubCategory((prev) => (prev === sub ? null : sub))
-                    }
-                    className={`min-h-[44px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center leading-snug ${
-                      selectedSubCategory === sub
-                        ? 'bg-[var(--amber)] text-white border-[var(--amber)]'
-                        : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
-                    }`}
-                  >
-                    {getSubCategoryLabel(sub, s)}
-                  </button>
-                ))}
+              <div className="space-y-2.5 pt-3 border-t border-[var(--outline)]">
+                <p className="text-[15px] font-bold text-[var(--muted)]">
+                  فارم خرچ جا ذيلي قسم (Sub-categories):
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {Object.values(ExpenseSubCategory).map((sub) => (
+                    <button
+                      key={sub}
+                      type="button"
+                      onClick={() =>
+                        setSelectedSubCategory((prev) => (prev === sub ? null : sub))
+                      }
+                      className={`min-h-[48px] px-3 py-2.5 rounded-xl text-[14px] sm:text-[15px] font-bold border cursor-pointer flex items-center justify-center text-center leading-snug transition-all ${
+                        selectedSubCategory === sub
+                          ? 'bg-[var(--amber)] text-white border-[var(--amber)] shadow-sm ring-2 ring-[var(--amber)]/30'
+                          : 'bg-[var(--surface)] border-[var(--outline)] hover:bg-[var(--card-hi)] text-[var(--ink)]'
+                      }`}
+                    >
+                      {getSubCategoryLabel(sub, s)}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
+
             {selectedCategory === EntryCategory.LAND_EXPENSE && (
-              <div className="max-w-xs">
+              <div className="max-w-md pt-2">
+                <label className="block text-[15px] font-bold text-[var(--muted)] mb-1.5">
+                  {s.fieldLandSubCategory}:
+                </label>
                 <select
                   value={selectedSubCategory ?? ''}
                   onChange={(e) => setSelectedSubCategory(e.target.value || null)}
                   aria-label={s.fieldLandSubCategory}
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[15px] font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
                 >
-                  <option value="">{s.catAll}</option>
+                  <option value="">{s.catAll} (سڀ زمين خرچ)</option>
                   {Object.values(LandExpenseSubCategory).map((sub) => (
                     <option key={sub} value={sub}>
                       {getLandSubCategoryLabel(sub, s)}
@@ -545,37 +563,37 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
 
         {filterMode === ReportFilterMode.CUSTOM && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className="space-y-1 min-w-0">
-              <label className="block text-sm font-medium text-[var(--muted)]">
+            <div className="space-y-1.5 min-w-0">
+              <label className="block text-[15px] font-bold text-[var(--muted)]">
                 {s.startDateLabel}
               </label>
               <input
                 type="date"
                 value={startDateStr}
                 onChange={(e) => setStartDateStr(e.target.value)}
-                className="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
+                className="w-full min-w-0 max-w-full min-h-[50px] px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-base font-bold"
               />
             </div>
-            <div className="space-y-1 min-w-0">
-              <label className="block text-sm font-medium text-[var(--muted)]">
+            <div className="space-y-1.5 min-w-0">
+              <label className="block text-[15px] font-bold text-[var(--muted)]">
                 {s.endDateLabel}
               </label>
               <input
                 type="date"
                 value={endDateStr}
                 onChange={(e) => setEndDateStr(e.target.value)}
-                className="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-sm"
+                className="w-full min-w-0 max-w-full min-h-[50px] px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-base font-bold"
               />
             </div>
           </div>
         )}
 
-        <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[var(--muted)] pt-1 cursor-pointer">
+        <label className="inline-flex items-center gap-3 text-[15px] font-bold text-[var(--ink)] pt-2 cursor-pointer select-none">
           <input
             type="checkbox"
             checked={includePending}
             onChange={(e) => setIncludePending(e.target.checked)}
-            className="w-4 h-4 rounded"
+            className="w-5 h-5 rounded border-[var(--outline)] text-[var(--emerald)] focus:ring-[var(--emerald)]"
           />
           <span>{s.includePendingPdfLabel}</span>
         </label>

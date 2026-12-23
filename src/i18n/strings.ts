@@ -556,6 +556,33 @@ export interface AppStrings {
   editAnimalTitle: string;
   tradeLedgerTab: string;
   animalRegisterTab: string;
+  stockManagerTab: string;
+  stockSectionTitle: string;
+  stockSectionSubtitle: string;
+  stockAddAction: string;
+  stockSaleAction: string;
+  stockExchangeAction: string;
+  stockItemName: string;
+  stockCategory: string;
+  stockUnit: string;
+  stockTotalQty: string;
+  stockUsedQty: string;
+  stockSoldQty: string;
+  stockRemainingQty: string;
+  stockUnitCost: string;
+  stockTotalCost: string;
+  stockUnitSalePrice: string;
+  stockTotalRevenue: string;
+  stockLeftoverBadge: string;
+  stockReinvestAction: string;
+  stockReinvestTitle: string;
+  stockReinvestSubtitle: string;
+  stockExchangeTitle: string;
+  stockExchangeSubtitle: string;
+  stockSurplusCash: string;
+  stockDeficitCash: string;
+  stockEvenExchange: string;
+  stockNoItems: string;
   animalOriginLabel: string;
   originBoughtLabel: string;
   originBornLabel: string;
@@ -1273,6 +1300,33 @@ export const sindhiStrings: AppStrings = {
   editAnimalTitle: 'جانور جو رڪارڊ تبديل ڪريو',
   tradeLedgerTab: 'واپار (خريد / وڪرو)',
   animalRegisterTab: 'جانورن جو رجسٽر',
+  stockManagerTab: 'اسٽاڪ ۽ وڪرو (Stock & Sales)',
+  stockSectionTitle: 'فارم اسٽاڪ ۽ وڪرو مئنيجمينٽ',
+  stockSectionSubtitle: 'بچيل اسٽاڪ، وڪرو (Stock Sale) ۽ نئين ائيٽمن ۾ ٻيهر سيڙپ جو حساب',
+  stockAddAction: 'نئون اسٽاڪ درج ڪريو',
+  stockSaleAction: 'اسٽاڪ وڪرو (Sale)',
+  stockExchangeAction: 'اسٽاڪ بدلي / وڪرو ڪري ٻيو ائيٽم وٺو',
+  stockItemName: 'اسٽاڪ ائيٽم جو نالو',
+  stockCategory: 'اسٽاڪ قسم / ڪيٽيگري',
+  stockUnit: 'يونٽ (ٻوريون، ڪلو، عدد، وغيره)',
+  stockTotalQty: 'ڪل شروعاتي اسٽاڪ',
+  stockUsedQty: 'فارم تي استعمال ٿيل',
+  stockSoldQty: 'اسٽاڪ مان وڪرو ٿيل',
+  stockRemainingQty: 'باقي بچيل اسٽاڪ (Leftover)',
+  stockUnitCost: 'خريداري قيمت في يونٽ',
+  stockTotalCost: 'ڪل خرچ / انويسٽمينٽ',
+  stockUnitSalePrice: 'وڪرو قيمت في يونٽ',
+  stockTotalRevenue: 'وڪرو مان حاصل ٿيل رقم',
+  stockLeftoverBadge: 'بچيل اسٽاڪ',
+  stockReinvestAction: 'هن رقم مان ٻيو ائيٽم وٺو',
+  stockReinvestTitle: 'وڪرو ٿيل رقم مان نئون ائيٽم وٺو',
+  stockReinvestSubtitle: 'اسٽاڪ وڪرو مان حاصل ٿيل پئسن مان نئون مال يا سامان خريد ڪريو',
+  stockExchangeTitle: 'اسٽاڪ وڪرو ۽ نئين ائيٽم جي خريداري',
+  stockExchangeSubtitle: 'اسٽاڪ مان ڪجھ وڪرو ڪري ان رقم مان سڌو ٻيو ائيٽم خريد ڪريو',
+  stockSurplusCash: 'واڌو بچيل رقم (فارم ڪيش ۾ شامل)',
+  stockDeficitCash: 'واڌو گهربل رقم (اضافي ادا ٿيندي)',
+  stockEvenExchange: 'مڪمل برابري اسٽاڪ تبديلي',
+  stockNoItems: 'اڃا ڪوبه اسٽاڪ درج ناهي ٿيو',
   animalOriginLabel: 'جانور ڪيئن آيو (ذريعو)',
   originBoughtLabel: 'پئيسن سان ورتل (خريد)',
   originBornLabel: 'ڄمڻ سان وڌيل (پيدا ٿيل)',
@@ -1989,6 +2043,33 @@ export const englishStrings: AppStrings = {
   editAnimalTitle: 'Edit Animal Record',
   tradeLedgerTab: 'Trade Ledger',
   animalRegisterTab: 'Animal Register',
+  stockManagerTab: 'Stock & Sales',
+  stockSectionTitle: 'Farm Stock & Sales Management',
+  stockSectionSubtitle: 'Track leftover stock, record stock sales, and reinvest in new items',
+  stockAddAction: 'Add New Stock',
+  stockSaleAction: 'Stock Sale',
+  stockExchangeAction: 'Stock Sale & Replacement',
+  stockItemName: 'Stock Item Name',
+  stockCategory: 'Category',
+  stockUnit: 'Unit (Bags, Kg, Head, etc.)',
+  stockTotalQty: 'Total Initial Stock',
+  stockUsedQty: 'Used / Consumed',
+  stockSoldQty: 'Sold from Stock',
+  stockRemainingQty: 'Remaining Leftover Stock',
+  stockUnitCost: 'Unit Purchase Cost',
+  stockTotalCost: 'Total Investment',
+  stockUnitSalePrice: 'Sale Price per Unit',
+  stockTotalRevenue: 'Total Sale Revenue',
+  stockLeftoverBadge: 'Leftover Stock',
+  stockReinvestAction: 'Buy Replacement Item',
+  stockReinvestTitle: 'Buy New Item with Sale Proceeds',
+  stockReinvestSubtitle: 'Reinvest stock sale revenue into new livestock, feed, or supplies',
+  stockExchangeTitle: 'Sell Stock & Buy Replacement',
+  stockExchangeSubtitle: 'Sell leftover stock and immediately purchase another item',
+  stockSurplusCash: 'Surplus Cash (Added to Farm Funds)',
+  stockDeficitCash: 'Deficit / Extra Cash Needed',
+  stockEvenExchange: 'Exact Even Value Trade',
+  stockNoItems: 'No stock items recorded yet',
   animalOriginLabel: 'Origin (How Added)',
   originBoughtLabel: 'Bought with Money',
   originBornLabel: 'Born on Farm',

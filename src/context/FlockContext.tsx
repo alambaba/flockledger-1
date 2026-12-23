@@ -97,8 +97,10 @@ import {
   BiometricVerificationMethod,
   CommentStatus,
   EntryCategory,
+  ExpenseSubCategory,
   Farm,
   FarmNotification,
+  FarmStockItem,
   FarmSummary,
   FlockPhoto,
   LedgerEntry,
@@ -109,6 +111,9 @@ import {
   SheepCountRecord,
   SheepMarker,
   ShepherdProfile,
+  StockCategory,
+  StockExchangeDraft,
+  StockSaleDraft,
   UserPreferences,
 } from '../types/farm';
 import {
@@ -339,6 +344,20 @@ interface FlockContextValue {
   ) => Promise<void>;
   deleteAnimal: (animalId: string) => Promise<void>;
   importLedgerTradeToAnimals: () => Promise<number>;
+  // Stock & Inventory
+  stockItems: FarmStockItem[];
+  saveStockItem: (draft: Partial<FarmStockItem> & {
+    itemName: string;
+    category: StockCategory;
+    totalQuantity: number;
+    unit?: string;
+    unitCost?: number;
+    note?: string;
+  }) => Promise<boolean>;
+  recordStockSale: (draft: StockSaleDraft) => Promise<boolean>;
+  recordStockUsage: (stockItemId: string, usedQty: number, note?: string) => Promise<boolean>;
+  recordStockExchange: (draft: StockExchangeDraft) => Promise<boolean>;
+  deleteStockItem: (stockItemId: string) => Promise<boolean>;
 }
 
 const FlockContext = createContext<FlockContextValue | null>(null);
@@ -5628,6 +5647,252 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     updateStore,
   ]);
 
+  const farmStockItems = useMemo(
+    () => (store.stockItems ?? []).filter((item) => item.farmId === activeFarm.id),
+    [activeFarm.id, store.stockItems],
+  );
+
+  const saveStockItem = useCallback(
+    async (draft: Partial<FarmStockItem> & {
+      itemName: string;
+      category: StockCategory;
+      totalQuantity: number;
+      unit?: string;
+      unitCost?: number;
+      note?: string;
+    }): Promise<boolean> => {
+      const now = Date.now();
+      const isEdit = Boolean(draft.id);
+      const existing = isEdit ? (store.stockItems ?? []).find((s) => s.id === draft.id) : undefined;
+      const totalQty = Math.max(0, draft.totalQuantity);
+      const usedQty = Math.min(totalQty, Math.max(0, draft.usedQuantity ?? existing?.usedQuantity ?? 0));
+      const soldQty = Math.min(totalQty - usedQty, Math.max(0, draft.soldQuantity ?? existing?.soldQuantity ?? 0));
+      const unitCost = Math.max(0, draft.unitCost ?? existing?.unitCost ?? 0);
+      const unitSalePrice = Math.max(0, draft.unitSalePrice ?? existing?.unitSalePrice ?? 0);
+
+      const userLabel =
+        firebaseUser?.displayName?.trim() ||
+        (firebaseUser?.email ? firebaseUser.email.split('@')[0] : '') ||
+        'User';
+
+      const stockItem: FarmStockItem = {
+        id: draft.id ?? makeCleanId('stk'),
+        farmId: existing?.farmId ?? activeFarm.id,
+        itemName: draft.itemName.trim().slice(0, 80),
+        category: draft.category,
+        unit: (draft.unit || existing?.unit || 'ٻوري').trim().slice(0, 30),
+        totalQuantity: totalQty,
+        usedQuantity: usedQty,
+        soldQuantity: soldQty,
+        unitCost,
+        totalCost: totalQty * unitCost,
+        unitSalePrice,
+        totalSaleRevenue: existing?.totalSaleRevenue ?? (soldQty * unitSalePrice),
+        note: (draft.note ?? existing?.note ?? '').trim().slice(0, 400),
+        createdByName: existing?.createdByName ?? (isAdmin ? 'Admin' : userLabel.slice(0, 40)),
+        createdByUid: existing?.createdByUid ?? (firebaseUser?.uid ?? ''),
+        createdAtMillis: existing?.createdAtMillis ?? now,
+        updatedAtMillis: now,
+      };
+
+      updateStore((prev) => {
+        const list = prev.stockItems ?? [];
+        const nextList = isEdit
+          ? list.map((item) => (item.id === stockItem.id ? stockItem : item))
+          : [stockItem, ...list];
+        return {
+          ...prev,
+          stockItems: nextList,
+        };
+      });
+
+      showToast(isEdit ? 'اسٽاڪ رڪارڊ اپڊيٽ ٿي ويو' : 'نئون اسٽاڪ محفوظ ٿي ويو');
+      return true;
+    },
+    [activeFarm.id, firebaseUser, isAdmin, showToast, store.stockItems, updateStore],
+  );
+
+  const recordStockSale = useCallback(
+    async (draft: StockSaleDraft): Promise<boolean> => {
+      const target = (store.stockItems ?? []).find((item) => item.id === draft.stockItemId);
+      if (!target) {
+        showToast('اسٽاڪ ائيٽم نه مليو');
+        return false;
+      }
+      const leftover = Math.max(0, target.totalQuantity - target.usedQuantity - target.soldQuantity);
+      if (draft.quantityToSell <= 0 || draft.quantityToSell > leftover) {
+        showToast('وڪرو جو مقدار بچيل اسٽاڪ کان وڌيڪ نٿو ٿي سگھي');
+        return false;
+      }
+
+      const saleRevenue = draft.quantityToSell * draft.unitSalePrice;
+      const nextSoldQty = target.soldQuantity + draft.quantityToSell;
+      const nextRevenue = target.totalSaleRevenue + saleRevenue;
+
+      const updatedStock: FarmStockItem = {
+        ...target,
+        soldQuantity: nextSoldQty,
+        unitSalePrice: draft.unitSalePrice,
+        totalSaleRevenue: nextRevenue,
+        updatedAtMillis: Date.now(),
+      };
+
+      updateStore((prev) => ({
+        ...prev,
+        stockItems: (prev.stockItems ?? []).map((item) => (item.id === updatedStock.id ? updatedStock : item)),
+      }));
+
+      const isLivestock = target.category === 'LIVESTOCK';
+      await saveEntry({
+        category: isLivestock ? EntryCategory.LIVESTOCK_SELL : EntryCategory.OTHER_INCOME,
+        subCategory: isLivestock ? '' : 'STOCK_SALE',
+        amount: saleRevenue,
+        livestockCount: isLivestock ? draft.quantityToSell : 0,
+        shepherdName: '',
+        title: `${s.stockSaleAction}: ${target.itemName} (${draft.quantityToSell} ${target.unit})`,
+        note: `${draft.buyerName ? `خريدار: ${draft.buyerName} · ` : ''}${draft.note || ''}`.trim(),
+        receiptBase64: null,
+        paymentMethod: draft.paymentMethod,
+        entryDateMillis: draft.dateMillis || Date.now(),
+      });
+
+      showToast(`اسٽاڪ وڪرو ڪاميابي سان محفوظ ٿيو ۽ روڪ رقم (+${formatPKR(saleRevenue, s.currencyPrefix)}) کاتي ۾ داخل ٿي وئي`);
+      return true;
+    },
+    [s.currencyPrefix, s.stockSaleAction, saveEntry, showToast, store.stockItems, updateStore],
+  );
+
+  const recordStockUsage = useCallback(
+    async (stockItemId: string, usedQty: number, note?: string): Promise<boolean> => {
+      const target = (store.stockItems ?? []).find((item) => item.id === stockItemId);
+      if (!target) return false;
+      const leftover = Math.max(0, target.totalQuantity - target.usedQuantity - target.soldQuantity);
+      if (usedQty <= 0 || usedQty > leftover) {
+        showToast('استعمال ٿيل مقدار بچيل اسٽاڪ کان وڌيڪ نٿو ٿي سگھي');
+        return false;
+      }
+      const updatedStock: FarmStockItem = {
+        ...target,
+        usedQuantity: target.usedQuantity + usedQty,
+        note: note ? `${target.note ? `${target.note} | ` : ''}${note}` : target.note,
+        updatedAtMillis: Date.now(),
+      };
+      updateStore((prev) => ({
+        ...prev,
+        stockItems: (prev.stockItems ?? []).map((item) => (item.id === updatedStock.id ? updatedStock : item)),
+      }));
+      showToast('اسٽاڪ جو استعمال ڪاميابي سان درج ٿيو');
+      return true;
+    },
+    [showToast, store.stockItems, updateStore],
+  );
+
+  const recordStockExchange = useCallback(
+    async (draft: StockExchangeDraft): Promise<boolean> => {
+      const now = Date.now();
+      const saleRevenue = draft.sellQuantity * draft.sellUnitSalePrice;
+      const buyCost = draft.buyTotalCost;
+      const netSurplus = saleRevenue - buyCost;
+
+      // 1. If selling from an existing stock item, update it
+      if (draft.stockItemId) {
+        const existing = (store.stockItems ?? []).find((i) => i.id === draft.stockItemId);
+        if (existing) {
+          const updatedStock: FarmStockItem = {
+            ...existing,
+            soldQuantity: existing.soldQuantity + draft.sellQuantity,
+            unitSalePrice: draft.sellUnitSalePrice,
+            totalSaleRevenue: existing.totalSaleRevenue + saleRevenue,
+            updatedAtMillis: now,
+          };
+          updateStore((prev) => ({
+            ...prev,
+            stockItems: (prev.stockItems ?? []).map((i) => (i.id === updatedStock.id ? updatedStock : i)),
+          }));
+        }
+      }
+
+      // 2. Log sale in ledger
+      const isLivestockSale = draft.sellCategory === 'LIVESTOCK';
+      await saveEntry({
+        category: isLivestockSale ? EntryCategory.LIVESTOCK_SELL : EntryCategory.OTHER_INCOME,
+        subCategory: isLivestockSale ? '' : 'STOCK_SALE',
+        amount: saleRevenue,
+        livestockCount: isLivestockSale ? draft.sellQuantity : 0,
+        shepherdName: '',
+        title: `${s.stockSaleAction}: ${draft.sellItemName} (${draft.sellQuantity})`,
+        note: `اسٽاڪ مان وڪرو ڪري ٻيو ائيٽم (${draft.buyItemName}) ورتو. ${draft.note || ''}`.trim(),
+        receiptBase64: null,
+        paymentMethod: draft.buyPaymentMethod,
+        entryDateMillis: draft.dateMillis || now,
+      });
+
+      // 3. Log buy in ledger
+      const isLivestockBuy = draft.buyCategory === 'LIVESTOCK';
+      let expenseSub: ExpenseSubCategory = ExpenseSubCategory.OTHER;
+      if (draft.buyCategory === 'FEED') expenseSub = ExpenseSubCategory.FEED;
+      else if (draft.buyCategory === 'MEDICINE') expenseSub = ExpenseSubCategory.TREATMENT;
+
+      await saveEntry({
+        category: isLivestockBuy ? EntryCategory.LIVESTOCK_BUY : EntryCategory.EXPENSE,
+        subCategory: isLivestockBuy ? '' : expenseSub,
+        amount: buyCost,
+        livestockCount: isLivestockBuy ? draft.buyQuantity : 0,
+        shepherdName: '',
+        title: `${s.stockExchangeAction}: ${draft.buyItemName} (${draft.buyQuantity})`,
+        note: `اسٽاڪ وڪرو (${draft.sellItemName}) جي رقم مان نئون ائيٽم خريد ڪيو. ${draft.note || ''}`.trim(),
+        receiptBase64: null,
+        paymentMethod: draft.buyPaymentMethod,
+        entryDateMillis: draft.dateMillis || now,
+      });
+
+      // 4. Create new stock item for the purchased replacement item
+      const unitCost = draft.buyQuantity > 0 ? Math.round(buyCost / draft.buyQuantity) : 0;
+      const newStockItem: FarmStockItem = {
+        id: makeCleanId('stk'),
+        farmId: activeFarm.id,
+        itemName: draft.buyItemName.trim(),
+        category: draft.buyCategory,
+        unit: 'ٻوري',
+        totalQuantity: draft.buyQuantity,
+        usedQuantity: 0,
+        soldQuantity: 0,
+        unitCost,
+        totalCost: buyCost,
+        unitSalePrice: 0,
+        totalSaleRevenue: 0,
+        note: `بدلي/نئون اسٽاڪ: ${draft.sellItemName} جي رقم مان خريد ڪيل. ${draft.note || ''}`.trim(),
+        createdAtMillis: now,
+        updatedAtMillis: now,
+      };
+
+      updateStore((prev) => ({
+        ...prev,
+        stockItems: [newStockItem, ...(prev.stockItems ?? [])],
+      }));
+
+      const msg =
+        netSurplus >= 0
+          ? `اسٽاڪ بدلي ڪامياب! وڪري مان بچيل واڌو رقم (+${formatPKR(netSurplus, s.currencyPrefix)}) کاتي ۾ جمع ۽ نئون ائيٽم (${draft.buyItemName}) شامل ٿي ويو.`
+          : `اسٽاڪ بدلي ڪامياب! نئين ائيٽم تي اضافي رقم (-${formatPKR(Math.abs(netSurplus), s.currencyPrefix)}) خرچ ٿي ۽ اسٽاڪ ۾ داخل ٿي ويو.`;
+      showToast(msg);
+      return true;
+    },
+    [activeFarm.id, s.currencyPrefix, s.stockExchangeAction, s.stockSaleAction, saveEntry, showToast, store.stockItems, updateStore],
+  );
+
+  const deleteStockItem = useCallback(
+    async (stockItemId: string): Promise<boolean> => {
+      updateStore((prev) => ({
+        ...prev,
+        stockItems: (prev.stockItems ?? []).filter((item) => item.id !== stockItemId),
+      }));
+      showToast('اسٽاڪ ڪاميابي سان ختم ڪيو ويو');
+      return true;
+    },
+    [showToast, updateStore],
+  );
+
   const value: FlockContextValue = {
     authReady,
     firebaseUser,
@@ -5737,6 +6002,12 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     recordAnimalOutcome,
     deleteAnimal,
     importLedgerTradeToAnimals,
+    stockItems: farmStockItems,
+    saveStockItem,
+    recordStockSale,
+    recordStockUsage,
+    recordStockExchange,
+    deleteStockItem,
   };
 
   return <FlockContext.Provider value={value}>{children}</FlockContext.Provider>;

@@ -40,6 +40,7 @@ import {
   ReportComment,
   SheepCountRecord,
   ShepherdProfile,
+  FarmStockItem,
 } from '../types/farm';
 import {
   parseApprovalStatus,
@@ -67,14 +68,17 @@ export interface LocalStoreData {
   notifications: FarmNotification[];
   animals?: AnimalRecord[];
   shepherds?: ShepherdProfile[];
+  stockItems?: FarmStockItem[];
   deletedEntryIds?: DeletedEntryRef[];
   deletedAnimalIds?: DeletedEntryRef[];
   deletedShepherdIds?: DeletedEntryRef[];
+  deletedStockItemIds?: DeletedEntryRef[];
   pendingUploadEntryIds?: string[];
   pendingUploadCommentIds?: string[];
   pendingUploadAnimalIds?: string[];
   pendingUploadPhotoIds?: string[];
   pendingUploadShepherdIds?: string[];
+  pendingUploadStockItemIds?: string[];
 }
 
 export function createDefaultFarm(ownerId = 'local_admin', adminEmail = ''): Farm {
@@ -110,14 +114,17 @@ export function loadLocalStore(): LocalStoreData {
         notifications: [],
         animals: [],
         shepherds: [],
+        stockItems: [],
         deletedEntryIds: [],
         deletedAnimalIds: [],
         deletedShepherdIds: [],
+        deletedStockItemIds: [],
         pendingUploadEntryIds: [],
         pendingUploadCommentIds: [],
         pendingUploadAnimalIds: [],
         pendingUploadPhotoIds: [],
         pendingUploadShepherdIds: [],
+        pendingUploadStockItemIds: [],
       };
     }
     const parsed = JSON.parse(raw) as Partial<LocalStoreData>;
@@ -184,6 +191,9 @@ export function loadLocalStore(): LocalStoreData {
     const pendingUploadShepherdIds = Array.isArray(parsed.pendingUploadShepherdIds)
       ? parsed.pendingUploadShepherdIds.filter((x): x is string => typeof x === 'string' && Boolean(x))
       : [];
+    const stockItems = Array.isArray(parsed.stockItems)
+      ? parsed.stockItems.map((s) => sanitizeStockItem(s))
+      : [];
     return {
       farms,
       entries,
@@ -191,6 +201,7 @@ export function loadLocalStore(): LocalStoreData {
       notifications,
       animals,
       shepherds,
+      stockItems,
       deletedEntryIds,
       deletedAnimalIds,
       deletedShepherdIds,
@@ -208,6 +219,7 @@ export function loadLocalStore(): LocalStoreData {
       notifications: [],
       animals: [],
       shepherds: [],
+      stockItems: [],
       deletedEntryIds: [],
       deletedAnimalIds: [],
       deletedShepherdIds: [],
@@ -218,6 +230,36 @@ export function loadLocalStore(): LocalStoreData {
       pendingUploadShepherdIds: [],
     };
   }
+}
+
+export function sanitizeStockItem(raw: unknown): FarmStockItem {
+  const r = (raw ?? {}) as Partial<FarmStockItem>;
+  const now = Date.now();
+  const totalQuantity = Math.max(0, Number(r.totalQuantity) || 0);
+  const usedQuantity = Math.max(0, Number(r.usedQuantity) || 0);
+  const soldQuantity = Math.max(0, Number(r.soldQuantity) || 0);
+  const unitCost = Math.max(0, Number(r.unitCost) || 0);
+  const totalCost = Number(r.totalCost) || (totalQuantity * unitCost);
+  const unitSalePrice = Math.max(0, Number(r.unitSalePrice) || 0);
+  const totalSaleRevenue = Number(r.totalSaleRevenue) || (soldQuantity * unitSalePrice);
+
+  return {
+    id: String(r.id || `stk_${now}_${Math.random().toString(36).slice(2, 7)}`),
+    farmId: String(r.farmId || ''),
+    itemName: String(r.itemName || '').trim().slice(0, 100),
+    category: (r.category || 'FEED'),
+    unit: String(r.unit || 'ٻوريون (Bags)').trim().slice(0, 40),
+    totalQuantity,
+    usedQuantity,
+    soldQuantity,
+    unitCost,
+    totalCost,
+    unitSalePrice,
+    totalSaleRevenue,
+    note: String(r.note || '').trim().slice(0, 400),
+    createdAtMillis: Number(r.createdAtMillis) || now,
+    updatedAtMillis: Number(r.updatedAtMillis) || now,
+  };
 }
 
 export function saveLocalStore(data: LocalStoreData): void {

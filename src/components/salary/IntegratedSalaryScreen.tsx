@@ -167,31 +167,31 @@ export const IntegratedSalaryScreen: React.FC = () => {
             </p>
           </div>
 
-          {/* Quick Action Buttons for Owner Funds & Employees */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0">
+          {/* Quick Action Buttons for Owner Funds & Employees - Aligned Grid */}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 pt-2 sm:pt-0 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setShowOwnerFunds(true)}
-              className="flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer hover:bg-indigo-700 transition-colors shadow-sm"
+              className="col-span-2 sm:col-span-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-[15px] font-bold cursor-pointer hover:bg-indigo-700 transition shadow-sm"
             >
-              <Plus className="w-4 h-4 shrink-0" />
+              <Plus className="w-5 h-5 shrink-0" />
               <span>Add Owner Funds</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowOwnerFunds(true)}
-              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-xs font-semibold cursor-pointer hover:bg-[var(--card-hi)] transition-colors"
+              className="min-h-[48px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-[14px] sm:text-[15px] font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
               title="View Owner Funds History"
             >
-              <History className="w-4 h-4" />
-              <span className="hidden xs:inline">Deposits</span>
+              <History className="w-4 h-4 text-indigo-600" />
+              <span>Deposits</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowEmployeeModal(true)}
-              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-xs sm:text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)] transition-colors"
+              className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[var(--ink)] text-[14px] sm:text-[15px] font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
             >
               <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
               <span>Employees ({employees.length})</span>
@@ -248,35 +248,35 @@ export const IntegratedSalaryScreen: React.FC = () => {
             </button>
           </div>
 
-          {/* Generate Report, Print A4, and WhatsApp Buttons */}
-          <div className="grid grid-cols-3 sm:flex sm:items-center gap-2">
+          {/* Generate Report, Print A4, and WhatsApp Buttons - Aligned Grid */}
+          <div className="grid grid-cols-3 sm:flex sm:items-center gap-2.5">
             <button
               type="button"
               onClick={() => setShowReportModal(true)}
-              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold cursor-pointer hover:bg-indigo-700 transition-colors shadow-xs"
+              className="min-h-[48px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-[14px] sm:text-[15px] font-bold cursor-pointer hover:bg-indigo-700 transition shadow-sm"
               title="Generate complete monthly payroll report"
             >
-              <FileSpreadsheet className="w-4 h-4" />
+              <FileSpreadsheet className="w-4 h-4 shrink-0" />
               <span>Report</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowReportModal(true)}
-              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[var(--ink)] text-xs sm:text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)] transition-colors"
+              className="min-h-[48px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[var(--ink)] text-[14px] sm:text-[15px] font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
               title="Print A4 size paper or Save as PDF"
             >
-              <Printer className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <Printer className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
               <span>Print A4</span>
             </button>
 
             <button
               type="button"
               onClick={handleShareMonthlyWhatsApp}
-              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-600/40 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-bold cursor-pointer hover:bg-emerald-600/20 transition-colors"
+              className="min-h-[48px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-emerald-600/40 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300 text-[14px] sm:text-[15px] font-bold cursor-pointer hover:bg-emerald-600/20 transition"
               title="Send monthly summary on WhatsApp"
             >
-              {whatsappCopied ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4 text-emerald-600" />}
+              {whatsappCopied ? <Check className="w-4 h-4 text-emerald-600 shrink-0" /> : <Share2 className="w-4 h-4 text-emerald-600 shrink-0" />}
               <span className="truncate">{whatsappCopied ? 'Copied' : 'WhatsApp'}</span>
             </button>
           </div>

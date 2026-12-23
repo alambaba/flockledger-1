@@ -1,18 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowRightLeft,
   Calculator,
   ChevronDown,
   ChevronUp,
   ClipboardList,
   CreditCard,
+  Package,
   Pencil,
   Phone,
   Plus,
   Printer,
   Search,
+  ShoppingBag,
   SlidersHorizontal,
   Trash2,
   TrendingDown,
+  TrendingUp,
   User,
   UserPlus,
   X,
@@ -28,6 +32,12 @@ import {
   ShepherdEditorModal,
 } from '../components/ShepherdModals';
 import { ShepherdSalaryAdviceModal } from '../components/ShepherdSalaryAdviceModal';
+import {
+  StockItemEditorModal,
+  StockSaleModal,
+  StockExchangeModal,
+  StockUsageModal,
+} from '../components/StockModals';
 import { useFlock } from '../context/FlockContext';
 import {
   getAnySubCategoryLabel,
@@ -38,6 +48,7 @@ import {
 import {
   EntryCategory,
   ExpenseSubCategory,
+  FarmStockItem,
   LandExpenseSubCategory,
   LedgerEntry,
   ApprovalStatus,
@@ -107,38 +118,38 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
         <button
           type="button"
           onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.EXPENSE })}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-sm font-semibold cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 min-h-[50px] px-5 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[15px] font-bold cursor-pointer shadow-sm hover:opacity-95 transition"
         >
-          <Plus className="w-4 h-4 shrink-0" />
+          <Plus className="w-5 h-5 shrink-0" />
           <span>{s.addEntryTitle}</span>
         </button>
       </div>
 
       <div className="relative">
-        <Search className="w-4 h-4 absolute top-3.5 start-3.5 text-[var(--muted)]" />
+        <Search className="w-4 h-4 absolute top-4 start-3.5 text-[var(--muted)]" />
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={s.searchPlaceholder}
-          className="w-full min-h-[44px] ps-10 pe-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+          className="w-full min-h-[48px] ps-10 pe-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[15px] font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
         />
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
         <button
           type="button"
           onClick={() => {
             setSelectedCategory('ALL');
             setSelectedSubCategory('ALL');
           }}
-          className={`col-span-2 sm:col-span-3 lg:col-span-4 min-h-[46px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center ${
+          className={`col-span-2 sm:col-span-3 lg:col-span-4 min-h-[50px] px-4 py-2.5 rounded-xl text-[15px] font-bold border cursor-pointer flex items-center justify-center text-center transition ${
             selectedCategory === 'ALL'
-              ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-              : 'bg-[var(--card)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
+              ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)] shadow-sm'
+              : 'bg-[var(--card)] border-[var(--outline)] hover:bg-[var(--card-hi)] text-[var(--ink)]'
           }`}
         >
-          {s.catAll}
+          {s.catAll} (سڀ داخلائون)
         </button>
         {Object.values(EntryCategory).map((cat) => (
           <button
@@ -148,10 +159,10 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
               setSelectedCategory(cat);
               setSelectedSubCategory('ALL');
             }}
-            className={`min-h-[46px] px-3 py-2 rounded-xl text-sm font-semibold border cursor-pointer flex items-center justify-center text-center leading-snug ${
+            className={`min-h-[50px] px-3.5 py-2.5 rounded-xl text-[15px] font-bold border cursor-pointer flex items-center justify-center text-center leading-snug transition ${
               selectedCategory === cat
-                ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)]'
-                : 'bg-[var(--card)] border-[var(--outline)] hover:bg-[var(--card-hi)]'
+                ? 'bg-[var(--emerald)] text-[var(--on-emerald)] border-[var(--emerald)] shadow-sm ring-2 ring-[var(--emerald)]/30'
+                : 'bg-[var(--card)] border-[var(--outline)] hover:bg-[var(--card-hi)] text-[var(--ink)]'
             }`}
           >
             {getCategoryLabel(cat, s)}
@@ -248,9 +259,22 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
     setActiveRoute,
     approveEntry,
     rejectEntry,
+    stockItems,
+    deleteStockItem,
   } = useFlock();
 
-  const [activeTab, setActiveTab] = useState<'LEDGER' | 'REGISTER'>('LEDGER');
+  const [activeTab, setActiveTab] = useState<'LEDGER' | 'REGISTER' | 'STOCK'>('LEDGER');
+
+  // Stock Modals State
+  const [isStockEditorOpen, setIsStockEditorOpen] = useState(false);
+  const [editingStockItem, setEditingStockItem] = useState<FarmStockItem | null>(null);
+  const [isStockSaleOpen, setIsStockSaleOpen] = useState(false);
+  const [activeSaleItem, setActiveSaleItem] = useState<FarmStockItem | null>(null);
+  const [isStockExchangeOpen, setIsStockExchangeOpen] = useState(false);
+  const [activeExchangeItem, setActiveExchangeItem] = useState<FarmStockItem | null>(null);
+  const [isStockUsageOpen, setIsStockUsageOpen] = useState(false);
+  const [activeUsageItem, setActiveUsageItem] = useState<FarmStockItem | null>(null);
+  const [stockSearchQuery, setStockSearchQuery] = useState('');
 
   const tradeEntries = useMemo(
     () =>
@@ -263,28 +287,48 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
     [entries],
   );
 
+  const totalStockItemsCount = stockItems.length;
+  const leftoverItemsCount = stockItems.filter(
+    (i) => i.totalQuantity - i.usedQuantity - i.soldQuantity > 0,
+  ).length;
+  const totalLeftoverValue = stockItems.reduce((acc, item) => {
+    const rem = Math.max(0, item.totalQuantity - item.usedQuantity - item.soldQuantity);
+    return acc + rem * (item.unitCost || 0);
+  }, 0);
+  const totalStockSalesRevenue = stockItems.reduce((acc, item) => acc + (item.totalSaleRevenue || 0), 0);
+
+  const filteredStockItems = useMemo(() => {
+    if (!stockSearchQuery.trim()) return stockItems;
+    const q = stockSearchQuery.trim().toLowerCase();
+    return stockItems.filter(
+      (i) =>
+        i.itemName.toLowerCase().includes(q) ||
+        (i.note && i.note.toLowerCase().includes(q)),
+    );
+  }, [stockItems, stockSearchQuery]);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">{s.navTrade}</h2>
+        <h2 className="text-xl sm:text-2xl font-bold">{s.navTrade}</h2>
         <button
           type="button"
           onClick={() => setActiveRoute('counter')}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)]"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[15px] font-bold cursor-pointer hover:bg-[var(--card-hi)] transition"
         >
           <Calculator className="w-4 h-4 text-[var(--emerald)] shrink-0" />
           <span>{s.navCounter}</span>
         </button>
       </div>
 
-      {/* Segmented Switch: Trade Ledger vs Animal Register */}
-      <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl border border-[var(--outline)] bg-[var(--surface)]">
+      {/* Segmented Switch: 3 Aligned Tabs */}
+      <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl border border-[var(--outline)] bg-[var(--surface)]">
         <button
           type="button"
           onClick={() => setActiveTab('LEDGER')}
-          className={`min-h-[46px] px-3 py-2 rounded-xl text-sm font-bold transition cursor-pointer flex items-center justify-center text-center ${
+          className={`min-h-[48px] px-2.5 py-2 rounded-xl text-xs sm:text-[15px] font-bold transition cursor-pointer flex items-center justify-center text-center ${
             activeTab === 'LEDGER'
-              ? 'bg-[var(--emerald)] text-[var(--on-emerald)] shadow-xs'
+              ? 'bg-[var(--emerald)] text-[var(--on-emerald)] shadow-sm'
               : 'text-[var(--ink)] hover:bg-[var(--card)]'
           }`}
         >
@@ -293,22 +337,34 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('REGISTER')}
-          className={`min-h-[46px] px-3 py-2 rounded-xl text-sm font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5 text-center ${
+          className={`min-h-[48px] px-2.5 py-2 rounded-xl text-xs sm:text-[15px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1 text-center ${
             activeTab === 'REGISTER'
-              ? 'bg-[var(--emerald)] text-[var(--on-emerald)] shadow-xs'
+              ? 'bg-[var(--emerald)] text-[var(--on-emerald)] shadow-sm'
               : 'text-[var(--ink)] hover:bg-[var(--card)]'
           }`}
         >
           <ClipboardList className="w-4 h-4 shrink-0" />
-          <span>
-            {s.animalRegisterTab} ({animalSummary.totalActiveCount})
-          </span>
+          <span className="truncate">{s.animalRegisterTab} ({animalSummary.totalActiveCount})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('STOCK')}
+          className={`min-h-[48px] px-2.5 py-2 rounded-xl text-xs sm:text-[15px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1 text-center ${
+            activeTab === 'STOCK'
+              ? 'bg-[var(--emerald)] text-[var(--on-emerald)] shadow-sm'
+              : 'text-[var(--ink)] hover:bg-[var(--card)]'
+          }`}
+        >
+          <Package className="w-4 h-4 shrink-0" />
+          <span className="truncate">{s.stockManagerTab}</span>
         </button>
       </div>
 
-      {activeTab === 'REGISTER' ? (
+      {activeTab === 'REGISTER' && (
         <AnimalRegisterScreen onViewPhoto={onViewReceipt} embedded />
-      ) : (
+      )}
+
+      {activeTab === 'LEDGER' && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
             <div className="min-w-0 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
@@ -355,14 +411,14 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
             <button
               type="button"
               onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_BUY })}
-              className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#0E7466] text-white text-sm font-semibold cursor-pointer flex items-center justify-center text-center"
+              className="min-h-[50px] px-4 py-2.5 rounded-xl bg-[#0E7466] text-white text-[15px] font-bold cursor-pointer flex items-center justify-center text-center shadow-sm hover:opacity-95 transition"
             >
               + {s.catLivestockBuy}
             </button>
             <button
               type="button"
               onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_SELL })}
-              className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#237A3F] text-white text-sm font-semibold cursor-pointer flex items-center justify-center text-center"
+              className="min-h-[50px] px-4 py-2.5 rounded-xl bg-[#237A3F] text-white text-[15px] font-bold cursor-pointer flex items-center justify-center text-center shadow-sm hover:opacity-95 transition"
             >
               + {s.catLivestockSell}
             </button>
@@ -370,20 +426,20 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenEntryModal({ initialCategory: EntryCategory.LIVESTOCK_DEATH })}
-                className="min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#C04235] text-white text-sm font-semibold cursor-pointer flex items-center justify-center text-center"
+                className="min-h-[50px] px-4 py-2.5 rounded-xl bg-[#C04235] text-white text-[15px] font-bold cursor-pointer flex items-center justify-center text-center shadow-sm hover:opacity-95 transition"
               >
                 + {s.recordDeathAction}
               </button>
             )}
             <button
               type="button"
-              onClick={() => setActiveTab('REGISTER')}
+              onClick={() => setActiveTab('STOCK')}
               className={`${
                 isAdmin ? '' : 'col-span-2 sm:col-span-1'
-              } min-h-[46px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-sm font-semibold cursor-pointer text-center`}
+              } min-h-[50px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--emerald)] bg-[var(--emerald-container)] text-[var(--on-emerald-container)] text-[15px] font-bold cursor-pointer text-center hover:opacity-95 transition`}
             >
-              <ClipboardList className="w-4 h-4 shrink-0" />
-              <span>{s.animalRegisterTab}</span>
+              <Package className="w-4 h-4 shrink-0" />
+              <span>{s.stockManagerTab}</span>
             </button>
           </div>
 
@@ -405,6 +461,313 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
           </div>
         </>
       )}
+
+      {/* TAB 3: STOCK & SALES (بچيل اسٽاڪ ۽ اسٽاڪ سيل / ٻيو ائيٽم بدلي) */}
+      {activeTab === 'STOCK' && (
+        <div className="space-y-4">
+          {/* Top Stock Metrics */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+              <p className="text-xs sm:text-sm text-[var(--muted)] font-bold">{s.stockRemainingQty}</p>
+              <p className="text-lg sm:text-2xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
+                {leftoverItemsCount} ائيٽم
+              </p>
+              <p className="text-xs text-[var(--muted)] mt-0.5">
+                ماليت: {formatPKR(totalLeftoverValue, s.currencyPrefix)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+              <p className="text-xs sm:text-sm text-[var(--muted)] font-bold">{s.stockTotalRevenue}</p>
+              <p className="text-lg sm:text-2xl font-black text-amber-700 dark:text-amber-400 tabular-nums">
+                {formatPKR(totalStockSalesRevenue, s.currencyPrefix)}
+              </p>
+              <p className="text-xs text-[var(--muted)] mt-0.5">ڪل وڪرو وصولي</p>
+            </div>
+            <div className="col-span-2 sm:col-span-1 rounded-2xl border border-[var(--outline)] bg-[var(--card)] p-3 sm:p-4">
+              <p className="text-xs sm:text-sm text-[var(--muted)] font-bold">ڪل درج ٿيل اسٽاڪ</p>
+              <p className="text-lg sm:text-2xl font-black text-[var(--ink)] tabular-nums">
+                {totalStockItemsCount} ائيٽم
+              </p>
+              <p className="text-xs text-[var(--muted)] mt-0.5">داڻو، دوائون، مال، پيداوار</p>
+            </div>
+          </div>
+
+          {/* Action Buttons - Perfectly Aligned, large touch target, min-h-[50px] */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingStockItem(null);
+                setIsStockEditorOpen(true);
+              }}
+              className="min-h-[50px] px-4 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[15px] sm:text-base font-bold cursor-pointer inline-flex items-center justify-center gap-2 shadow-sm hover:opacity-95 transition"
+            >
+              <Plus className="w-5 h-5 shrink-0" />
+              <span>{s.stockAddAction}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSaleItem(null);
+                setIsStockSaleOpen(true);
+              }}
+              disabled={stockItems.length === 0}
+              className="disabled:opacity-50 min-h-[50px] px-4 py-2.5 rounded-xl bg-amber-600 text-white text-[15px] sm:text-base font-bold cursor-pointer inline-flex items-center justify-center gap-2 shadow-sm hover:bg-amber-700 transition"
+            >
+              <TrendingUp className="w-5 h-5 shrink-0" />
+              <span>{s.stockSaleAction}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveExchangeItem(null);
+                setIsStockExchangeOpen(true);
+              }}
+              className="min-h-[50px] px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-[15px] sm:text-base font-bold cursor-pointer inline-flex items-center justify-center gap-2 shadow-sm hover:bg-indigo-700 transition"
+            >
+              <ArrowRightLeft className="w-5 h-5 shrink-0" />
+              <span>{s.stockExchangeAction}</span>
+            </button>
+          </div>
+
+          {/* Search box if stock items exist */}
+          {stockItems.length > 0 && (
+            <div className="relative">
+              <Search className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+              <input
+                type="text"
+                placeholder="اسٽاڪ ۾ ڳوليو (مثال: داڻو، ونڊا، انجيڪشن)..."
+                value={stockSearchQuery}
+                onChange={(e) => setStockSearchQuery(e.target.value)}
+                className="w-full min-h-[48px] ps-10 pe-4 py-2.5 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-[15px] font-semibold"
+              />
+            </div>
+          )}
+
+          {/* Stock items list */}
+          {filteredStockItems.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[var(--outline)] bg-[var(--card)]/50 p-8 text-center space-y-3">
+              <Package className="w-12 h-12 mx-auto text-[var(--muted)]" />
+              <p className="text-base font-bold text-[var(--muted)]">
+                {stockSearchQuery ? 'ڪوبه ملندڙ اسٽاڪ نه مليو' : s.stockNoItems}
+              </p>
+              <p className="text-xs sm:text-sm text-[var(--muted)] max-w-sm mx-auto">
+                جيڪڏهن ڪو داڻو، ونڊا، دوائون يا مال جو اسٽاڪ بچيل هجي ته هتي داخل ڪريو ته جيئن وڪرو يا ٻئي ائيٽم ۾ بدلي جو پورو رڪارڊ رکي سگھجي.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingStockItem(null);
+                  setIsStockEditorOpen(true);
+                }}
+                className="min-h-[50px] px-5 py-2.5 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-[15px] font-bold inline-flex items-center gap-2 cursor-pointer hover:opacity-95 shadow-sm"
+              >
+                <Plus className="w-5 h-5" />
+                <span>+ پهريون اسٽاڪ شامل ڪريو</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredStockItems.map((item) => {
+                const rem = Math.max(0, item.totalQuantity - item.usedQuantity - item.soldQuantity);
+                const isOutOfStock = rem <= 0;
+                const usedPct = item.totalQuantity > 0 ? (item.usedQuantity / item.totalQuantity) * 100 : 0;
+                const soldPct = item.totalQuantity > 0 ? (item.soldQuantity / item.totalQuantity) * 100 : 0;
+                const remPct = item.totalQuantity > 0 ? (rem / item.totalQuantity) * 100 : 0;
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-2xl border p-4 space-y-3 transition ${
+                      isOutOfStock
+                        ? 'border-[var(--outline)] bg-[var(--card)] opacity-75'
+                        : 'border-[var(--outline)] bg-[var(--card)] shadow-xs'
+                    }`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--outline)] pb-2.5">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-base sm:text-lg font-bold text-[var(--ink)] truncate">
+                            {item.itemName}
+                          </h4>
+                          <span
+                            className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                              isOutOfStock
+                                ? 'bg-neutral-500/15 text-neutral-600 dark:text-neutral-400'
+                                : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                            }`}
+                          >
+                            {isOutOfStock ? 'اسٽاڪ ختم' : s.stockLeftoverBadge}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-[var(--muted)] mt-0.5">
+                          ڪل داخلا: {item.totalQuantity} {item.unit}
+                          {item.unitCost > 0 && ` · خريداري لاڳت: ${formatPKR(item.unitCost, s.currencyPrefix)} / ${item.unit}`}
+                        </p>
+                      </div>
+
+                      {/* Remaining Leftover Big Display */}
+                      <div className="text-start sm:text-end">
+                        <span className="text-xs text-[var(--muted)] font-bold block">باقي بچيل اسٽاڪ:</span>
+                        <span className="text-lg sm:text-xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
+                          {rem} {item.unit}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Progress distribution bar */}
+                    <div className="space-y-1.5">
+                      <div className="h-3 w-full rounded-full bg-[var(--surface)] overflow-hidden flex">
+                        <div
+                          style={{ width: `${usedPct}%` }}
+                          title={`فارم استعمال: ${item.usedQuantity} ${item.unit}`}
+                          className="bg-blue-500 h-full"
+                        />
+                        <div
+                          style={{ width: `${soldPct}%` }}
+                          title={`وڪرو: ${item.soldQuantity} ${item.unit}`}
+                          className="bg-amber-500 h-full"
+                        />
+                        <div
+                          style={{ width: `${remPct}%` }}
+                          title={`باقي: ${rem} ${item.unit}`}
+                          className="bg-emerald-500 h-full"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-xs sm:text-sm text-[var(--muted)] font-bold">
+                        <span className="text-blue-700 dark:text-blue-300">
+                          🍽️ استعمال: {item.usedQuantity} {item.unit}
+                        </span>
+                        <span className="text-amber-700 dark:text-amber-300">
+                          💰 وڪرو: {item.soldQuantity} {item.unit} (+{formatPKR(item.totalSaleRevenue, s.currencyPrefix)})
+                        </span>
+                        <span className="text-emerald-700 dark:text-emerald-300">
+                          📦 بچيل: {rem} {item.unit}
+                        </span>
+                      </div>
+                    </div>
+
+                    {item.note && (
+                      <p className="text-xs text-[var(--muted)] bg-[var(--surface)] p-2.5 rounded-xl">
+                        {item.note}
+                      </p>
+                    )}
+
+                    {/* Aligned Action Buttons for this card */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={rem <= 0}
+                        onClick={() => {
+                          setActiveSaleItem(item);
+                          setIsStockSaleOpen(true);
+                        }}
+                        className="disabled:opacity-40 min-h-[48px] px-3 py-2 rounded-xl bg-amber-600 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-amber-700 transition"
+                      >
+                        <TrendingUp className="w-4 h-4 shrink-0" />
+                        <span>اسٽاڪ وڪرو</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveExchangeItem(item);
+                          setIsStockExchangeOpen(true);
+                        }}
+                        className="min-h-[48px] px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-indigo-700 transition"
+                      >
+                        <ArrowRightLeft className="w-4 h-4 shrink-0" />
+                        <span>ٻيو ائيٽم وٺو</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={rem <= 0}
+                        onClick={() => {
+                          setActiveUsageItem(item);
+                          setIsStockUsageOpen(true);
+                        }}
+                        className="disabled:opacity-40 min-h-[48px] px-3 py-2 rounded-xl border border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-blue-500/20 transition"
+                      >
+                        <ShoppingBag className="w-4 h-4 shrink-0" />
+                        <span>فارم استعمال</span>
+                      </button>
+
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingStockItem(item);
+                            setIsStockEditorOpen(true);
+                          }}
+                          className="flex-1 min-h-[48px] px-2 py-2 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1 cursor-pointer hover:bg-[var(--card-hi)] transition"
+                        >
+                          <Pencil className="w-4 h-4" />
+                          <span>ايڊٽ</span>
+                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (confirm(`ڇا واقعي "${item.itemName}" اسٽاڪ ختم ڪرڻ چاهيو ٿا؟`)) {
+                                await deleteStockItem(item.id);
+                              }
+                            }}
+                            className="w-12 min-h-[48px] rounded-xl border border-red-500/30 bg-red-500/10 text-red-600 flex items-center justify-center cursor-pointer hover:bg-red-500/20 transition"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Stock Modals */}
+      <StockItemEditorModal
+        isOpen={isStockEditorOpen}
+        onClose={() => {
+          setIsStockEditorOpen(false);
+          setEditingStockItem(null);
+        }}
+        editItem={editingStockItem}
+      />
+
+      <StockSaleModal
+        isOpen={isStockSaleOpen}
+        onClose={() => {
+          setIsStockSaleOpen(false);
+          setActiveSaleItem(null);
+        }}
+        stockItem={activeSaleItem}
+        onOpenExchangeModal={() => {
+          setIsStockExchangeOpen(true);
+          setActiveExchangeItem(activeSaleItem);
+        }}
+      />
+
+      <StockExchangeModal
+        isOpen={isStockExchangeOpen}
+        onClose={() => {
+          setIsStockExchangeOpen(false);
+          setActiveExchangeItem(null);
+        }}
+        defaultStockItem={activeExchangeItem}
+      />
+
+      <StockUsageModal
+        isOpen={isStockUsageOpen}
+        onClose={() => {
+          setIsStockUsageOpen(false);
+          setActiveUsageItem(null);
+        }}
+        stockItem={activeUsageItem}
+      />
     </div>
   );
 };
