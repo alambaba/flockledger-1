@@ -74,6 +74,9 @@ jobs:
             KEY_PASS="$(printf '%s' "$KEY_PASS" | tr -d '[:space:]')"
             if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASS" >/dev/null 2>&1; then
               echo "::error::PLAYSTORE_KEYSTORE_PASSWORD does not open the keystore. Its length is ${#STORE_PASS}."
+              # Size and checksum only: they identify a wrong file without revealing it.
+              echo "Keystore bytes: $(wc -c < "$KEYSTORE_PATH")  sha256: $(sha256sum "$KEYSTORE_PATH" | cut -c1-16)"
+              keytool -list -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASS" 2>&1 | grep -i "error\|exception" | head -3 || true
               exit 1
             fi
           elif [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
