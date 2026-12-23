@@ -68,6 +68,14 @@ jobs:
             STORE_PASS="${PLAYSTORE_KEYSTORE_PASSWORD:-android}"
             KEY_ALIAS="${PLAYSTORE_KEY_ALIAS:-upload}"
             KEY_PASS="${PLAYSTORE_KEY_PASSWORD:-$STORE_PASS}"
+            # Drop stray spaces or new lines picked up while pasting on a phone.
+            STORE_PASS="$(printf '%s' "$STORE_PASS" | tr -d '[:space:]')"
+            KEY_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d '[:space:]')"
+            KEY_PASS="$(printf '%s' "$KEY_PASS" | tr -d '[:space:]')"
+            if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASS" >/dev/null 2>&1; then
+              echo "::error::PLAYSTORE_KEYSTORE_PASSWORD does not open the keystore. Its length is ${#STORE_PASS}."
+              exit 1
+            fi
           elif [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
             STORE_PASS="android"
