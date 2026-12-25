@@ -67,6 +67,83 @@ async function startServer(): Promise<void> {
     res.json({ ok: true });
   });
 
+  const SENSITIVE_KEY_REGEX = /(pin|hash|salt|token|secret|password)/i;
+  function scrubSensitiveFields<T>(val: T): T {
+    if (val === null || val === undefined) return val;
+    if (Array.isArray(val)) {
+      return val.map((v) => scrubSensitiveFields(v)) as unknown as T;
+    }
+    if (typeof val === 'object') {
+      const clean: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+        if (SENSITIVE_KEY_REGEX.test(k)) continue;
+        clean[k] = scrubSensitiveFields(v);
+      }
+      return clean as T;
+    }
+    return val;
+  }
+
+  app.post(
+    '/api/send-webhook',
+    express.json({ limit: '10mb' }),
+    async (req: Request, res: Response) => {
+      try {
+        const { webhookUrl, payload } = req.body ?? {};
+        if (!webhookUrl || typeof webhookUrl !== 'string') {
+          res.status(400).json({ error: 'Valid webhookUrl is required.' });
+          return;
+        }
+        const trimmed = webhookUrl.trim();
+        if (!/^https?:\/\//i.test(trimmed)) {
+          res.status(400).json({ error: 'Webhook URL must start with http:// or https://' });
+          return;
+        }
+
+        const cleanPayload = scrubSensitiveFields(payload);
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 20000);
+
+        const upstreamRes = await fetch(trimmed, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'FlockLedger-Webhook/1.0',
+          },
+          body: JSON.stringify(cleanPayload),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+
+        const resText = await upstreamRes.text().catch(() => '');
+        if (!upstreamRes.ok) {
+          res.status(502).json({
+            error: `Webhook destination returned HTTP ${upstreamRes.status}`,
+            status: upstreamRes.status,
+            details: resText.slice(0, 500),
+          });
+          return;
+        }
+
+        res.json({
+          ok: true,
+          status: upstreamRes.status,
+          message: 'Webhook delivered successfully.',
+          details: resText.slice(0, 500),
+        });
+      } catch (err: unknown) {
+        const errorMsg =
+          err instanceof Error
+            ? err.name === 'AbortError'
+              ? 'Webhook request timed out after 20 seconds.'
+              : err.message
+            : 'Unknown webhook dispatch error';
+        console.warn('Webhook proxy error:', errorMsg);
+        res.status(502).json({ error: errorMsg });
+      }
+    },
+  );
+
   app.post(
     '/api/count-flock-video',
     express.raw({

@@ -11,6 +11,8 @@ import {
   Pencil,
   Phone,
   RefreshCw,
+  Save,
+  Send,
   ShieldCheck,
   Trash2,
   Upload,
@@ -25,7 +27,6 @@ import {
   getSnapshotCount,
   GOOGLE_APPS_SCRIPT_TEMPLATE,
   isSpreadsheetDocumentUrl,
-  isValidAppsScriptWebAppUrl,
   triggerDownload,
 } from '../services/backup';
 import {
@@ -606,7 +607,7 @@ export const BackupSettingsDialog: React.FC<{ onClose: () => void }> = ({ onClos
   const trimmedSheetUrl = sheetUrl.trim();
   const hasInvalidSheetUrl =
     Boolean(trimmedSheetUrl) &&
-    (isSpreadsheetDocumentUrl(trimmedSheetUrl) || !isValidAppsScriptWebAppUrl(trimmedSheetUrl));
+    (isSpreadsheetDocumentUrl(trimmedSheetUrl) || !/^https?:\/\//i.test(trimmedSheetUrl));
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1347,6 +1348,8 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
     isSyncing,
     cloudSyncError,
     showToast,
+    saveWebhookUrl,
+    sendAllDataWebhookAction,
   } = useFlock();
   const snapshotCount = getSnapshotCount();
   const [testingConnection, setTestingConnection] = useState(false);
@@ -1359,6 +1362,58 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
     message: string;
   } | null>(null);
   const [nativeSig, setNativeSig] = useState<AppSignatureInfo | null>(null);
+
+  const [webhookUrlInput, setWebhookUrlInput] = useState(
+    activeFarm.googleSheetWebhookUrl || '',
+  );
+  const [savingWebhook, setSavingWebhook] = useState(false);
+  const [sendingAllData, setSendingAllData] = useState(false);
+  const [webhookFeedback, setWebhookFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setWebhookUrlInput(activeFarm.googleSheetWebhookUrl || '');
+  }, [activeFarm.googleSheetWebhookUrl]);
+
+  const handleSaveWebhook = async () => {
+    setSavingWebhook(true);
+    setWebhookFeedback(null);
+    try {
+      const ok = await saveWebhookUrl(webhookUrlInput);
+      if (ok) {
+        setWebhookFeedback({ ok: true, message: s.webhookSavedMsg });
+      }
+    } finally {
+      setSavingWebhook(false);
+    }
+  };
+
+  const handleSendAllData = async () => {
+    if (!webhookUrlInput.trim()) {
+      setWebhookFeedback({ ok: false, message: s.webhookUrlMissingError });
+      return;
+    }
+    setSendingAllData(true);
+    setWebhookFeedback(null);
+    try {
+      if (webhookUrlInput.trim() !== (activeFarm.googleSheetWebhookUrl || '').trim()) {
+        await saveWebhookUrl(webhookUrlInput);
+      }
+      const res = await sendAllDataWebhookAction();
+      if (res.ok) {
+        setWebhookFeedback({ ok: true, message: s.webhookSendSuccess });
+      } else {
+        setWebhookFeedback({
+          ok: false,
+          message: `${s.webhookSendError}: ${res.error || 'Failed'}`,
+        });
+      }
+    } finally {
+      setSendingAllData(false);
+    }
+  };
 
   useEffect(() => {
     setQuickUserEmail(activeFarm.caretakerEmails?.[0] || DEFAULT_CARETAKER_EMAIL);
@@ -1567,6 +1622,73 @@ export const StorageInfoDialog: React.FC<{ onClose: () => void }> = ({ onClose }
               </button>
             </div>
           </form>
+        )}
+
+        {/* Admin Webhook Integration Card */}
+        {isAdmin && (
+          <div className="rounded-2xl border border-[var(--outline)] bg-[var(--surface)] p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-bold text-[var(--ink)]">
+                <Send className="w-4 h-4 text-[var(--emerald)] shrink-0" />
+                <span>{s.webhookUrlLabel}</span>
+              </div>
+              {activeFarm.googleSheetWebhookUrl?.trim() && (
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Active
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-[var(--muted)] leading-relaxed">
+              {s.webhookUrlHint}
+            </p>
+            <div className="space-y-1">
+              <input
+                type="url"
+                value={webhookUrlInput}
+                onChange={(e) => setWebhookUrlInput(e.target.value)}
+                placeholder="https://example.com/webhook"
+                className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs font-mono select-all focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]"
+                dir="ltr"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={savingWebhook}
+                onClick={() => void handleSaveWebhook()}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] text-xs sm:text-sm font-semibold cursor-pointer hover:opacity-95 disabled:opacity-50"
+              >
+                <Save className="w-4 h-4 shrink-0" />
+                <span>{s.webhookSaveAction}</span>
+              </button>
+              <button
+                type="button"
+                disabled={sendingAllData || !webhookUrlInput.trim()}
+                onClick={() => void handleSendAllData()}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-xs sm:text-sm font-semibold cursor-pointer hover:bg-[var(--card-hi)] disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 shrink-0 ${sendingAllData ? 'animate-spin text-[var(--emerald)]' : ''}`}
+                />
+                <span>{sendingAllData ? s.webhookSendingText : s.webhookSendAllAction}</span>
+              </button>
+            </div>
+            {webhookFeedback && (
+              <div
+                className={`rounded-xl border p-2.5 text-xs font-medium break-words ${
+                  webhookFeedback.ok
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+                    : 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300'
+                }`}
+              >
+                {webhookFeedback.message}
+              </div>
+            )}
+            <p className="text-[10px] text-[var(--muted)] italic">
+              {s.webhookLiveNotice}
+            </p>
+          </div>
         )}
 
         {cloudSyncError && (

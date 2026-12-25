@@ -597,9 +597,9 @@ export async function performBackup(
     googleSheetStatus = 'Skipped (Approved entries only)';
   } else if (webhookUrl) {
     if (isSpreadsheetDocumentUrl(webhookUrl)) {
-      googleSheetStatus = 'Error: Paste Apps Script /exec URL, not Sheet URL';
-    } else if (!isValidAppsScriptWebAppUrl(webhookUrl)) {
-      googleSheetStatus = 'Error: Invalid Apps Script /exec URL';
+      googleSheetStatus = 'Error: Paste Webhook / Apps Script URL, not Sheet URL';
+    } else if (!/^https?:\/\//i.test(webhookUrl)) {
+      googleSheetStatus = 'Error: Invalid Webhook URL';
     } else {
       const isAppsScript = webhookUrl.toLowerCase().includes('script.google.com');
       try {
@@ -608,7 +608,7 @@ export async function performBackup(
           redirect: 'follow',
           credentials: 'omit',
           headers: {
-            'Content-Type': 'text/plain;charset=utf-8',
+            'Content-Type': isAppsScript ? 'text/plain;charset=utf-8' : 'application/json',
           },
           body: jsonString,
         });

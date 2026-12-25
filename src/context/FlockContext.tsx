@@ -36,6 +36,11 @@ import {
   triggerDownload,
 } from '../services/backup';
 import {
+  triggerEntryWebhook,
+  triggerAllDataWebhook,
+  WebhookSendResult,
+} from '../services/webhook';
+import {
   generateSalt,
   hashPin,
   loadPreferences,
@@ -306,6 +311,8 @@ interface FlockContextValue {
     siaAuthToken: string,
     updateSourceUrl: string,
   ) => Promise<void>;
+  saveWebhookUrl: (url: string) => Promise<boolean>;
+  sendAllDataWebhookAction: () => Promise<WebhookSendResult>;
   triggerManualBackup: () => Promise<void>;
   exportCsv: (entriesToExport?: LedgerEntry[], filenameOverride?: string) => void;
   exportFilteredJson: (entriesToExport: LedgerEntry[], dateLabel?: string) => void;
@@ -772,19 +779,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             p.selectedFarmId,
           );
           const targetFarm = merged.farms.find((f) => f.id === selectedId) ?? merged.farms[0];
-          const syncedSheetUrl = isCloudAdminUser
-            ? (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim()
-            : '';
+          const syncedSheetUrl = (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim();
           return {
             ...p,
             selectedFarmId: selectedId,
-            ...(isCloudAdminUser
-              ? syncedSheetUrl && syncedSheetUrl !== p.googleSheetWebhookUrl
-                ? { googleSheetWebhookUrl: syncedSheetUrl }
-                : {}
-              : p.googleSheetWebhookUrl
-                ? { googleSheetWebhookUrl: '' }
-                : {}),
+            ...(syncedSheetUrl && syncedSheetUrl !== p.googleSheetWebhookUrl
+              ? { googleSheetWebhookUrl: syncedSheetUrl }
+              : {}),
           };
         });
         if (!isCloudAdminUser) {
@@ -945,19 +946,13 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 p.selectedFarmId,
               );
               const targetFarm = merged.farms.find((f) => f.id === nextFarmId) ?? merged.farms[0];
-              const syncedSheetUrl = isCloudAdminUser
-                ? (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim()
-                : '';
+              const syncedSheetUrl = (targetFarm?.googleSheetWebhookUrl || p.googleSheetWebhookUrl || '').trim();
               return {
                 ...p,
                 selectedFarmId: nextFarmId,
-                ...(isCloudAdminUser
-                  ? syncedSheetUrl && syncedSheetUrl !== p.googleSheetWebhookUrl
-                    ? { googleSheetWebhookUrl: syncedSheetUrl }
-                    : {}
-                  : p.googleSheetWebhookUrl
-                    ? { googleSheetWebhookUrl: '' }
-                    : {}),
+                ...(syncedSheetUrl && syncedSheetUrl !== p.googleSheetWebhookUrl
+                  ? { googleSheetWebhookUrl: syncedSheetUrl }
+                  : {}),
               };
             });
             if (!isCloudAdminUser) {
@@ -1030,17 +1025,15 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                   p.selectedFarmId,
                 );
           const targetFarm = remoteFarms.find((f) => f.id === nextFarmId) ?? remoteFarms[0];
-          const remoteSheetUrl = isSelfOwner ? (targetFarm?.googleSheetWebhookUrl ?? '').trim() : '';
+          const remoteSheetUrl = (targetFarm?.googleSheetWebhookUrl ?? '').trim();
           const needFarmSelect = nextFarmId !== p.selectedFarmId;
-          const needSheetSync = isSelfOwner
-            ? Boolean(remoteSheetUrl && remoteSheetUrl !== p.googleSheetWebhookUrl)
-            : Boolean(p.googleSheetWebhookUrl);
+          const needSheetSync = Boolean(remoteSheetUrl && remoteSheetUrl !== p.googleSheetWebhookUrl);
           if (!needFarmSelect && !needSheetSync) return p;
           return {
             ...p,
             selectedFarmId: nextFarmId,
             ...(needSheetSync
-              ? { googleSheetWebhookUrl: isSelfOwner ? remoteSheetUrl : '' }
+              ? { googleSheetWebhookUrl: remoteSheetUrl }
               : {}),
           };
         });
@@ -3741,6 +3734,23 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           sourceRole: 'ADMIN',
         });
       }
+
+      // Live Webhook dispatch for additions and edits by ANY user (admin or caretaker)
+      const activeWebhookUrl = (
+        activeFarm.googleSheetWebhookUrl ||
+        prefsRef.current.googleSheetWebhookUrl ||
+        ''
+      ).trim();
+      if (activeWebhookUrl) {
+        void triggerEntryWebhook({
+          webhookUrl: activeWebhookUrl,
+          action: isEdit ? 'edit' : 'add',
+          entry,
+          farmName: activeFarm.name,
+          enteredBy: entry.createdByName || (isAdmin ? 'Admin' : userLabel),
+        }).catch((err) => console.warn('Entry webhook dispatch warning:', err));
+      }
+
       captureSafetySnapshot(store.farms, nextAllEntries, store.animals ?? [], activeFarm.id);
       showToast(
         cloudSaveFailedMsg
@@ -3810,10 +3820,30 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       });
 
       await clearAdminNotificationsForEntries([entryId], ['ADMIN', 'USER']);
+
+      if (target) {
+        const activeWebhookUrl = (
+          activeFarm.googleSheetWebhookUrl ||
+          prefsRef.current.googleSheetWebhookUrl ||
+          ''
+        ).trim();
+        if (activeWebhookUrl) {
+          void triggerEntryWebhook({
+            webhookUrl: activeWebhookUrl,
+            action: 'delete',
+            entry: target,
+            farmName: activeFarm.name,
+            enteredBy: isAdmin ? 'Admin' : (firebaseUser?.displayName || 'User'),
+          }).catch((err) => console.warn('Delete entry webhook dispatch warning:', err));
+        }
+      }
+
       showToast(s.entryDeletedMessage);
     },
     [
+      activeFarm.googleSheetWebhookUrl,
       activeFarm.id,
+      activeFarm.name,
       activeFarmOwnerId,
       captureSafetySnapshot,
       clearAdminNotificationsForEntries,
@@ -3860,13 +3890,31 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updatedEntryId: entryId,
         sourceRole: 'ADMIN',
       });
+
+      const activeWebhookUrl = (
+        activeFarm.googleSheetWebhookUrl ||
+        prefsRef.current.googleSheetWebhookUrl ||
+        ''
+      ).trim();
+      if (activeWebhookUrl) {
+        void triggerEntryWebhook({
+          webhookUrl: activeWebhookUrl,
+          action: 'edit',
+          entry: updated,
+          farmName: activeFarm.name,
+          enteredBy: 'Admin',
+        }).catch((err) => console.warn('Approve entry webhook dispatch warning:', err));
+      }
+
       saveDailySnapshot(store.farms, nextFarmEntries, farmAnimals);
       setSavedSnapshots(listSavedSnapshots());
       showToast(s.entryApprovedMsg);
     },
     [
       activeFarm.caretakerEmails,
+      activeFarm.googleSheetWebhookUrl,
       activeFarm.id,
+      activeFarm.name,
       activeFarmOwnerId,
       clearAdminNotificationsForEntries,
       farmAnimals,
@@ -4411,6 +4459,102 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       syncWebhookOnChange,
       updatePrefs,
       updateStore,
+    ],
+  );
+
+  const saveWebhookUrl = useCallback(
+    async (rawUrl: string): Promise<boolean> => {
+      if (!isAdmin) return false;
+      const cleanUrl = rawUrl.trim().slice(0, 500);
+      updatePrefs((p) => ({
+        ...p,
+        googleSheetWebhookUrl: cleanUrl,
+      }));
+      const updatedFarm: Farm = {
+        ...activeFarm,
+        googleSheetWebhookUrl: cleanUrl,
+        updatedAtMillis: Date.now(),
+      };
+      updateStore((prev) => ({
+        ...prev,
+        farms: prev.farms.map((f) => (f.id === activeFarm.id ? updatedFarm : f)),
+      }));
+
+      if (
+        firebaseUser &&
+        firebaseUser.emailVerified &&
+        auth.currentUser?.uid === firebaseUser.uid &&
+        auth.currentUser?.emailVerified &&
+        activeFarmOwnerId !== 'local_admin'
+      ) {
+        try {
+          await saveFarmRemote(activeFarmOwnerId, updatedFarm);
+        } catch (err) {
+          console.warn('Cloud webhook URL save warning:', err);
+        }
+      }
+
+      showToast(s.webhookSavedMsg);
+      return true;
+    },
+    [
+      activeFarm,
+      activeFarmOwnerId,
+      firebaseUser,
+      isAdmin,
+      s.webhookSavedMsg,
+      showToast,
+      updatePrefs,
+      updateStore,
+    ],
+  );
+
+  const sendAllDataWebhookAction = useCallback(
+    async (): Promise<WebhookSendResult> => {
+      const webhookUrl = (
+        activeFarm.googleSheetWebhookUrl ||
+        prefsRef.current.googleSheetWebhookUrl ||
+        ''
+      ).trim();
+
+      if (!webhookUrl) {
+        const errMsg = s.webhookUrlMissingError;
+        showToast(errMsg);
+        return { ok: false, error: errMsg };
+      }
+
+      const currentEntries = store.entries.filter((e) => e.farmId === activeFarm.id);
+      const currentSummary = computeFarmSummary(activeFarm, currentEntries);
+      const enteredBy =
+        firebaseUser?.displayName?.trim() ||
+        (firebaseUser?.email ? firebaseUser.email.split('@')[0] : '') ||
+        (isAdmin ? 'Admin' : 'User');
+
+      const res = await triggerAllDataWebhook({
+        webhookUrl,
+        farmName: activeFarm.name,
+        farmId: activeFarm.id,
+        enteredBy,
+        entries: currentEntries,
+        summary: currentSummary,
+      });
+
+      if (res.ok) {
+        showToast(s.webhookSendSuccess);
+      } else {
+        showToast(`${s.webhookSendError}: ${res.error || 'Failed'}`);
+      }
+      return res;
+    },
+    [
+      activeFarm,
+      firebaseUser,
+      isAdmin,
+      s.webhookSendError,
+      s.webhookSendSuccess,
+      s.webhookUrlMissingError,
+      showToast,
+      store.entries,
     ],
   );
 
@@ -5980,6 +6124,8 @@ export const FlockProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     deleteComment,
     saveBudgetCaps,
     saveBackupConfig,
+    saveWebhookUrl,
+    sendAllDataWebhookAction,
     triggerManualBackup,
     exportCsv,
     exportFilteredJson,

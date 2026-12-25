@@ -199,6 +199,16 @@ export interface AppStrings {
   exportCsvShare: string;
   googleSheetUrlLabel: string;
   googleSheetHint: string;
+  webhookUrlLabel: string;
+  webhookUrlHint: string;
+  webhookSaveAction: string;
+  webhookSavedMsg: string;
+  webhookSendAllAction: string;
+  webhookSendSuccess: string;
+  webhookSendError: string;
+  webhookSendingText: string;
+  webhookUrlMissingError: string;
+  webhookLiveNotice: string;
   copyAppsScript: string;
   siaEndpointLabel: string;
   siaBucketLabel: string;
@@ -915,6 +925,16 @@ export const sindhiStrings: AppStrings = {
   exportCsvShare: 'Excel / XLSX ڊائونلوڊ',
   googleSheetUrlLabel: 'Google Apps Script Web App URL (صرف نئين ڊيٽا لاءِ)',
   googleSheetHint: 'گوگل شيٽ Apps Script جو URL هتي لڳايو',
+  webhookUrlLabel: 'ويب ھڪ يو آر ايل (Webhook URL)',
+  webhookUrlHint: 'ايڊ، ايڊٽ يا ڊليٽ تي لائيو ڊيٽا موڪلڻ لاءِ HTTP يا HTTPS ويب ھڪ لنڪ داخل ڪريو.',
+  webhookSaveAction: 'ويب ھڪ محفوظ ڪريو',
+  webhookSavedMsg: 'ويب ھڪ يو آر ايل ڪاميابي سان محفوظ ٿي وئي.',
+  webhookSendAllAction: 'سمورو ڊيٽا موڪليو (Send All Data)',
+  webhookSendSuccess: 'سمورو ڊيٽا ۽ ڊيش بورڊ ٽوٽل ڪاميابي سان ويب ھڪ ڏانھن موڪليو ويو!',
+  webhookSendError: 'ويب ھڪ ڏانھن ڊيٽا موڪلڻ ۾ ناڪامي',
+  webhookSendingText: 'ڊيٽا موڪلجي رھيو آھي...',
+  webhookUrlMissingError: 'مھرباني ڪري پھريان ويب ھڪ يو آر ايل محفوظ ڪريو.',
+  webhookLiveNotice: 'لائيو ويب ھڪ فعال آھي: ڪنھن به يوزر (ايڊمن يا ڪيئرٽيڪر) پاران انٽري شامل، تبديل يا ڊليٽ ڪرڻ تي فوري پوسٽ ٿيندي.',
   copyAppsScript: 'Google Sheet Script ڪاپي ڪريو',
   siaEndpointLabel: 'Sia Storage (renterd) URL',
   siaBucketLabel: 'Sia Bucket جو نالو',
@@ -1660,6 +1680,16 @@ export const englishStrings: AppStrings = {
   exportCsvShare: 'Export Excel (.xlsx)',
   googleSheetUrlLabel: 'Google Apps Script Web App URL (New Data Only)',
   googleSheetHint: 'Paste your deployed Google Apps Script URL',
+  webhookUrlLabel: 'Webhook URL',
+  webhookUrlHint: 'Enter an HTTP or HTTPS Webhook URL to receive live entry additions, edits, and deletions.',
+  webhookSaveAction: 'Save Webhook',
+  webhookSavedMsg: 'Webhook URL saved successfully.',
+  webhookSendAllAction: 'Send All Data',
+  webhookSendSuccess: 'All data and dashboard totals sent successfully to Webhook!',
+  webhookSendError: 'Failed to send data to Webhook',
+  webhookSendingText: 'Sending all data...',
+  webhookUrlMissingError: 'Please enter and save a Webhook URL first.',
+  webhookLiveNotice: 'Live webhook is active: any addition, edit, or deletion by any user is posted automatically.',
   copyAppsScript: 'Copy Google Sheet Script',
   siaEndpointLabel: 'Sia Storage (renterd) URL',
   siaBucketLabel: 'Sia Bucket Name',
