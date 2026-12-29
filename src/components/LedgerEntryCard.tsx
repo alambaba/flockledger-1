@@ -94,7 +94,10 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
       <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3 min-w-0">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <h4 className="font-semibold text-sm text-[var(--ink)] break-words">
+            <h4
+              dir="auto"
+              className="w-full font-semibold text-sm text-[var(--ink)] break-words"
+            >
               {entry.title}
             </h4>
             {isJV && (
@@ -143,7 +146,7 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
           {(entry.shepherdName || entry.livestockCount > 0 || entry.note) && (
             <div className="text-xs text-[var(--muted)] pt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
               {entry.shepherdName && (
-                <span className="font-medium text-[var(--ink)]/85">
+                <span dir="auto" className="w-full font-medium text-[var(--ink)]/85">
                   {entry.shepherdName}
                 </span>
               )}
@@ -152,7 +155,11 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
                   {entry.livestockCount} {s.sheepUnit}
                 </span>
               )}
-              {entry.note && <span className="opacity-85">{entry.note}</span>}
+              {entry.note && (
+                <span dir="auto" className="w-full break-words opacity-85">
+                  {entry.note}
+                </span>
+              )}
             </div>
           )}
 
@@ -225,55 +232,55 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
               {s.runningBalanceLabel}: {formatPKR(runningCashBalance, s.currencyPrefix)}
             </span>
           )}
-
-          <div className="no-print flex flex-wrap items-center justify-end gap-2">
-            {entry.biometricPhotoBase64 && onViewReceipt && (
-              <button
-                type="button"
-                onClick={() => onViewReceipt(entry.biometricPhotoBase64!)}
-                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-semibold hover:bg-emerald-500/20 cursor-pointer"
-              >
-                <Camera className="w-3.5 h-3.5 shrink-0" />
-                <span>{s.biometricViewPhotoBtn}</span>
-              </button>
-            )}
-
-            {entry.receiptBase64 && onViewReceipt && (
-              <button
-                type="button"
-                onClick={() => onViewReceipt(entry.receiptBase64!)}
-                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs sm:text-sm font-semibold hover:bg-[var(--card-hi)] cursor-pointer"
-              >
-                <Receipt className="w-3.5 h-3.5 shrink-0" />
-                <span>{s.viewReceipt}</span>
-              </button>
-            )}
-
-            {isAdmin && onAdjustJV && !isJV && (
-              <button
-                type="button"
-                onClick={() => onAdjustJV(entry)}
-                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-purple-500/35 bg-purple-500/10 text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 text-xs sm:text-sm font-semibold cursor-pointer"
-                title={s.jvAdjustEntryAction}
-                aria-label={s.jvAdjustEntryAction}
-              >
-                <Scale className="w-3.5 h-3.5 shrink-0" />
-                <span>{s.jvAdjustEntryAction}</span>
-              </button>
-            )}
-
-            {isAdmin && onEdit && (
-              <button
-                type="button"
-                onClick={() => onEdit(entry)}
-                className="w-10 h-10 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--card-hi)] flex items-center justify-center cursor-pointer"
-                aria-label={s.editEntryTitle}
-              >
-                <Edit3 className="w-4 h-4" />
-              </button>
-            )}
-          </div>
         </div>
+      </div>
+
+      <div className="no-print mt-2 flex flex-wrap items-center justify-end gap-2 empty:hidden">
+        {entry.biometricPhotoBase64 && onViewReceipt && (
+          <button
+            type="button"
+            onClick={() => onViewReceipt(entry.biometricPhotoBase64!)}
+            className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-semibold hover:bg-emerald-500/20 cursor-pointer"
+          >
+            <Camera className="w-3.5 h-3.5 shrink-0" />
+            <span>{s.biometricViewPhotoBtn}</span>
+          </button>
+        )}
+
+        {entry.receiptBase64 && onViewReceipt && (
+          <button
+            type="button"
+            onClick={() => onViewReceipt(entry.receiptBase64!)}
+            className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-xs sm:text-sm font-semibold hover:bg-[var(--card-hi)] cursor-pointer"
+          >
+            <Receipt className="w-3.5 h-3.5 shrink-0" />
+            <span>{s.viewReceipt}</span>
+          </button>
+        )}
+
+        {isAdmin && onAdjustJV && !isJV && (
+          <button
+            type="button"
+            onClick={() => onAdjustJV(entry)}
+            className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-purple-500/35 bg-purple-500/10 text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 text-xs sm:text-sm font-semibold cursor-pointer"
+            title={s.jvAdjustEntryAction}
+            aria-label={s.jvAdjustEntryAction}
+          >
+            <Scale className="w-3.5 h-3.5 shrink-0" />
+            <span>{s.jvAdjustEntryAction}</span>
+          </button>
+        )}
+
+        {isAdmin && onEdit && (
+          <button
+            type="button"
+            onClick={() => onEdit(entry)}
+            className="w-10 h-10 rounded-xl border border-[var(--outline)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--card-hi)] flex items-center justify-center cursor-pointer"
+            aria-label={s.editEntryTitle}
+          >
+            <Edit3 className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {canAdminReview && (
