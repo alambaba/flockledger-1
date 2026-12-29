@@ -16,6 +16,47 @@ export enum EntryCategory {
   LOAN_REPAY = 'LOAN_REPAY',
   LOAN_RECOVER = 'LOAN_RECOVER',
   SUPPLIER_PAYMENT = 'SUPPLIER_PAYMENT',
+  JOURNAL_VOUCHER = 'JOURNAL_VOUCHER',
+}
+
+export type JVAdjustmentType =
+  | 'AMOUNT_ADJUSTMENT'
+  | 'HEAD_TRANSFER'
+  | 'ENTRY_REVERSAL'
+  | 'SHEPHERD_OFFSET'
+  | 'DISCOUNT_ALLOWANCE'
+  | 'GENERAL_ADJUSTMENT';
+
+export interface JournalVoucherMeta {
+  voucherNumber: string;
+  adjustmentType: JVAdjustmentType;
+  linkedEntryId?: string;
+  linkedEntryTitle?: string;
+  linkedEntryCategory?: string;
+  originalAmount?: number;
+  adjustedAmount?: number;
+  debitHead: string;
+  creditHead: string;
+  narration: string;
+}
+
+export interface JournalVoucherDraft {
+  id?: string;
+  voucherNumber: string;
+  dateMillis: number;
+  adjustmentType: JVAdjustmentType;
+  linkedEntryId?: string;
+  linkedEntryTitle?: string;
+  linkedEntryCategory?: string;
+  originalAmount?: number;
+  adjustedAmount?: number;
+  amount: number;
+  debitHead: string;
+  creditHead: string;
+  shepherdName?: string;
+  paymentMethod: PaymentMethod;
+  narration: string;
+  receiptBase64?: string | null;
 }
 
 export enum ExpenseSubCategory {
@@ -101,6 +142,7 @@ export type AppRoute =
   | 'medical'
   | 'loans'
   | 'suppliers'
+  | 'jv'
   | 'reports'
   | 'counter';
 

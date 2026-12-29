@@ -49,6 +49,7 @@ interface ReportsScreenProps {
   onViewReceipt: (base64: string) => void;
   onReviewEntry?: (entry: LedgerEntry, mode: AdminReviewMode) => void;
   onReplyQuestion?: (entry: LedgerEntry) => void;
+  onAdjustJV?: (entry: LedgerEntry) => void;
 }
 
 export const ReportsScreen: React.FC<ReportsScreenProps> = ({
@@ -56,6 +57,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   onViewReceipt,
   onReviewEntry,
   onReplyQuestion,
+  onAdjustJV,
 }) => {
   const {
     s,
@@ -725,6 +727,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
               onReject={rejectEntry}
               onReviewEntry={onReviewEntry}
               onReplyQuestion={onReplyQuestion}
+              onAdjustJV={onAdjustJV}
             />
           ))
         )}

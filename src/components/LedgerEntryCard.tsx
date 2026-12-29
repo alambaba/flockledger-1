@@ -6,6 +6,7 @@ import {
   HelpCircle,
   MessageSquareReply,
   Receipt,
+  Scale,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ import {
   formatDateTime,
   formatPKR,
 } from '../utils/farmCalculations';
+import { isJournalVoucher, parseJVMetadata } from '../utils/jvHelper';
 import { AdminReviewMode } from './ApprovalAndNotificationModals';
 import { getBiometricMethodLabel } from './ShepherdBiometricPanel';
 
@@ -39,6 +41,7 @@ interface LedgerEntryCardProps {
   onReject?: (entryId: string) => void;
   onReviewEntry?: (entry: LedgerEntry, mode: AdminReviewMode) => void;
   onReplyQuestion?: (entry: LedgerEntry) => void;
+  onAdjustJV?: (entry: LedgerEntry) => void;
   runningCashBalance?: number;
 }
 
@@ -52,9 +55,16 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
   onReject,
   onReviewEntry,
   onReplyQuestion,
+  onAdjustJV,
   runningCashBalance,
 }) => {
-  const accentColor = getCategoryColor(entry.category);
+  const isJV = isJournalVoucher(entry);
+  const jvMeta = isJV ? parseJVMetadata(entry) : null;
+  const isAdjustedByJV = Boolean(
+    entry.note && (entry.note.includes('[ADJUSTED_BY:') || entry.note.includes('JV-'))
+  );
+
+  const accentColor = isJV ? '#8B5CF6' : getCategoryColor(entry.category);
   const subLabel = getAnySubCategoryLabel(entry.category, entry.subCategory, s);
 
   const metaParts: string[] = [
@@ -87,6 +97,18 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
             <h4 className="font-semibold text-sm text-[var(--ink)] break-words">
               {entry.title}
             </h4>
+            {isJV && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">
+                <Scale className="w-3 h-3 shrink-0" />
+                <span>{jvMeta?.voucherNumber || 'JV'}</span>
+              </span>
+            )}
+            {!isJV && isAdjustedByJV && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                <Scale className="w-3 h-3 shrink-0" />
+                <span>{s.jvAdjustedBadge}</span>
+              </span>
+            )}
             {!isAdmin && entry.approvalStatus === ApprovalStatus.APPROVED && (
               <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                 · <Check className="w-3 h-3" /> {s.approvedBadge}
@@ -224,6 +246,19 @@ export const LedgerEntryCard: React.FC<LedgerEntryCardProps> = ({
               >
                 <Receipt className="w-3.5 h-3.5 shrink-0" />
                 <span>{s.viewReceipt}</span>
+              </button>
+            )}
+
+            {isAdmin && onAdjustJV && !isJV && (
+              <button
+                type="button"
+                onClick={() => onAdjustJV(entry)}
+                className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-purple-500/35 bg-purple-500/10 text-purple-700 dark:text-purple-300 hover:bg-purple-500/20 text-xs sm:text-sm font-semibold cursor-pointer"
+                title={s.jvAdjustEntryAction}
+                aria-label={s.jvAdjustEntryAction}
+              >
+                <Scale className="w-3.5 h-3.5 shrink-0" />
+                <span>{s.jvAdjustEntryAction}</span>
               </button>
             )}
 

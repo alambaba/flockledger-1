@@ -67,6 +67,7 @@ interface SectionCommonProps {
   onViewReceipt: (base64: string) => void;
   onReviewEntry?: (entry: LedgerEntry, mode: AdminReviewMode) => void;
   onReplyQuestion?: (entry: LedgerEntry) => void;
+  onAdjustJV?: (entry: LedgerEntry) => void;
 }
 
 export const LedgerScreen: React.FC<SectionCommonProps> = ({
@@ -74,6 +75,7 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
   onViewReceipt,
   onReviewEntry,
   onReplyQuestion,
+  onAdjustJV,
 }) => {
   const { s, isAdmin, entries, approveEntry, rejectEntry } = useFlock();
   const [search, setSearch] = useState('');
@@ -236,6 +238,7 @@ export const LedgerScreen: React.FC<SectionCommonProps> = ({
               onReject={rejectEntry}
               onReviewEntry={onReviewEntry}
               onReplyQuestion={onReplyQuestion}
+              onAdjustJV={onAdjustJV}
             />
           ))}
         </div>
@@ -249,6 +252,7 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
   onViewReceipt,
   onReviewEntry,
   onReplyQuestion,
+  onAdjustJV,
 }) => {
   const {
     s,
@@ -456,6 +460,7 @@ export const TradeScreen: React.FC<SectionCommonProps> = ({
                 onReject={rejectEntry}
                 onReviewEntry={onReviewEntry}
                 onReplyQuestion={onReplyQuestion}
+                onAdjustJV={onAdjustJV}
               />
             ))}
           </div>
@@ -777,6 +782,7 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
   onViewReceipt,
   onReviewEntry,
   onReplyQuestion,
+  onAdjustJV,
 }) => {
   const {
     s,
@@ -1379,6 +1385,7 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
             onReject={rejectEntry}
             onReviewEntry={onReviewEntry}
             onReplyQuestion={onReplyQuestion}
+            onAdjustJV={onAdjustJV}
           />
         ))}
       </div>
@@ -1419,6 +1426,7 @@ export const MedicalScreen: React.FC<SectionCommonProps> = ({
   onViewReceipt,
   onReviewEntry,
   onReplyQuestion,
+  onAdjustJV,
 }) => {
   const {
     s,
@@ -1502,6 +1510,7 @@ export const MedicalScreen: React.FC<SectionCommonProps> = ({
             onReject={rejectEntry}
             onReviewEntry={onReviewEntry}
             onReplyQuestion={onReplyQuestion}
+            onAdjustJV={onAdjustJV}
           />
         ))}
       </div>
@@ -1511,7 +1520,7 @@ export const MedicalScreen: React.FC<SectionCommonProps> = ({
 
 export const BudgetScreen: React.FC<
   SectionCommonProps & { onOpenBudgetDialog: () => void }
-> = ({ onOpenEntryModal, onViewReceipt, onOpenBudgetDialog, onReviewEntry, onReplyQuestion }) => {
+> = ({ onOpenEntryModal, onViewReceipt, onOpenBudgetDialog, onReviewEntry, onReplyQuestion, onAdjustJV }) => {
   const { s, isAdmin, entries, monthlyBudgetStatus, approveEntry, rejectEntry } =
     useFlock();
 
@@ -1599,6 +1608,7 @@ export const BudgetScreen: React.FC<
               onReject={rejectEntry}
               onReviewEntry={onReviewEntry}
               onReplyQuestion={onReplyQuestion}
+              onAdjustJV={onAdjustJV}
             />
           ))
         )}
@@ -1612,6 +1622,7 @@ export const LoansScreen: React.FC<SectionCommonProps> = ({
   onViewReceipt,
   onReviewEntry,
   onReplyQuestion,
+  onAdjustJV,
 }) => {
   const { s, isAdmin, entries, summary, approveEntry, rejectEntry } = useFlock();
 
@@ -1750,6 +1761,7 @@ export const LoansScreen: React.FC<SectionCommonProps> = ({
             onReject={rejectEntry}
             onReviewEntry={onReviewEntry}
             onReplyQuestion={onReplyQuestion}
+            onAdjustJV={onAdjustJV}
           />
         ))}
       </div>

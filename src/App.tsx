@@ -21,6 +21,7 @@ import {
   PieChart,
   Plus,
   RefreshCw,
+  Scale,
   Settings,
   SlidersHorizontal,
   Stethoscope,
@@ -72,6 +73,9 @@ import {
   TradeScreen,
 } from './pages/SectionScreens';
 import { SheepCounterScreen } from './pages/SheepCounterScreen';
+import { JournalVouchersScreen } from './pages/JournalVouchersScreen';
+import { JournalVoucherModal } from './components/JournalVoucherModal';
+import { JournalVoucherPrintSlip } from './components/JournalVoucherPrintSlip';
 import { AppLanguage, AppRole, AppRoute, EntryCategory, LedgerEntry } from './types/farm';
 
 const AppContent: React.FC = () => {
@@ -125,6 +129,17 @@ const AppContent: React.FC = () => {
     mode: AdminReviewMode;
   } | null>(null);
   const [replyEntry, setReplyEntry] = useState<LedgerEntry | null>(null);
+  const [jvModalTargetEntry, setJvModalTargetEntry] = useState<LedgerEntry | null>(null);
+  const [isJvModalOpen, setIsJvModalOpen] = useState(false);
+  const [viewingJvSlip, setViewingJvSlip] = useState<{
+    entry: LedgerEntry;
+    linkedEntry?: LedgerEntry | null;
+  } | null>(null);
+
+  const handleAdjustJV = (entry: LedgerEntry) => {
+    setJvModalTargetEntry(entry);
+    setIsJvModalOpen(true);
+  };
 
   const renderActiveContent = () => {
     if (!authReady || (firebaseUser && isSyncing && !unlockedRole)) {
@@ -186,6 +201,7 @@ const AppContent: React.FC = () => {
     { route: 'budget', label: s.navBudget, icon: <PieChart className="w-4 h-4" /> },
     { route: 'loans', label: s.navLoans, icon: <Landmark className="w-4 h-4" /> },
     { route: 'suppliers', label: s.navSuppliers, icon: <Users className="w-4 h-4" /> },
+    { route: 'jv', label: s.navJournalVouchers, icon: <Scale className="w-4 h-4" /> },
     { route: 'reports', label: s.navReports, icon: <FileText className="w-4 h-4" /> },
     { route: 'counter', label: s.navCounter, icon: <Calculator className="w-4 h-4" /> },
   ];
@@ -223,6 +239,7 @@ const AppContent: React.FC = () => {
             onReviewEntry={handleReviewEntry}
             onReplyQuestion={handleReplyQuestion}
             onOpenNotifications={() => setShowNotificationsModal(true)}
+            onAdjustJV={handleAdjustJV}
           />
         );
       case 'ledger':
@@ -232,6 +249,7 @@ const AppContent: React.FC = () => {
             onViewReceipt={setViewingReceipt}
             onReviewEntry={handleReviewEntry}
             onReplyQuestion={handleReplyQuestion}
+            onAdjustJV={handleAdjustJV}
           />
         );
       case 'trade':
@@ -241,6 +259,7 @@ const AppContent: React.FC = () => {
             onViewReceipt={setViewingReceipt}
             onReviewEntry={handleReviewEntry}
             onReplyQuestion={handleReplyQuestion}
+            onAdjustJV={handleAdjustJV}
           />
         );
       case 'animals':
@@ -252,6 +271,7 @@ const AppContent: React.FC = () => {
             onViewReceipt={setViewingReceipt}
             onReviewEntry={handleReviewEntry}
             onReplyQuestion={handleReplyQuestion}
+            onAdjustJV={handleAdjustJV}
           />
         );
       case 'medical':
@@ -261,6 +281,7 @@ const AppContent: React.FC = () => {
             onViewReceipt={setViewingReceipt}
             onReviewEntry={handleReviewEntry}
             onReplyQuestion={handleReplyQuestion}
+            onAdjustJV={handleAdjustJV}
           />
         );
       case 'budget':
@@ -271,6 +292,7 @@ const AppContent: React.FC = () => {
             onOpenBudgetDialog={() => setShowBudgetModal(true)}
             onReviewEntry={handleReviewEntry}
             onReplyQuestion={handleReplyQuestion}
+            onAdjustJV={handleAdjustJV}
           />
         );
       case 'loans':
@@ -280,10 +302,24 @@ const AppContent: React.FC = () => {
             onViewReceipt={setViewingReceipt}
             onReviewEntry={handleReviewEntry}
             onReplyQuestion={handleReplyQuestion}
+            onAdjustJV={handleAdjustJV}
           />
         );
       case 'suppliers':
-        return <SuppliersScreen onOpenEntryModal={setEntryModalSeed} onViewReceipt={setViewingReceipt} />;
+        return (
+          <SuppliersScreen
+            onOpenEntryModal={setEntryModalSeed}
+            onViewReceipt={setViewingReceipt}
+            onAdjustJV={handleAdjustJV}
+          />
+        );
+      case 'jv':
+        return (
+          <JournalVouchersScreen
+            onOpenEntryModal={setEntryModalSeed}
+            onViewReceipt={setViewingReceipt}
+          />
+        );
       case 'reports':
         return (
           <ReportsScreen
@@ -291,6 +327,7 @@ const AppContent: React.FC = () => {
             onViewReceipt={setViewingReceipt}
             onReviewEntry={handleReviewEntry}
             onReplyQuestion={handleReplyQuestion}
+            onAdjustJV={handleAdjustJV}
           />
         );
       case 'counter':
@@ -932,6 +969,27 @@ const AppContent: React.FC = () => {
       )}
       {replyEntry && !isAdmin && (
         <UserReplyDialog entry={replyEntry} onClose={() => setReplyEntry(null)} />
+      )}
+      <JournalVoucherModal
+        isOpen={isJvModalOpen}
+        targetEntry={jvModalTargetEntry}
+        onClose={() => {
+          setIsJvModalOpen(false);
+          setJvModalTargetEntry(null);
+        }}
+        onSuccess={(jvEntry) => {
+          setViewingJvSlip({
+            entry: jvEntry,
+            linkedEntry: jvModalTargetEntry,
+          });
+        }}
+      />
+      {viewingJvSlip && (
+        <JournalVoucherPrintSlip
+          entry={viewingJvSlip.entry}
+          linkedEntry={viewingJvSlip.linkedEntry}
+          onClose={() => setViewingJvSlip(null)}
+        />
       )}
     </div>
   );

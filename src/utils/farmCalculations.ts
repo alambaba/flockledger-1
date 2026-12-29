@@ -265,6 +265,12 @@ export function computeFarmSummary(
         if (isCash) supplierPaymentsCash += entry.amount;
         else supplierPaymentsCredit += entry.amount;
         break;
+      case EntryCategory.JOURNAL_VOUCHER:
+        if (entry.shepherdName) {
+          const name = entry.shepherdName.trim();
+          pushMap(shepherdMap, name, entry);
+        }
+        break;
     }
   }
 

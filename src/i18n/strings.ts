@@ -89,6 +89,42 @@ export interface AppStrings {
   catLoanRepay: string;
   catLoanRecover: string;
   catSupplierPayment: string;
+  catJournalVoucher: string;
+  navJournalVouchers: string;
+  jvTitle: string;
+  jvSubtitle: string;
+  jvNumberLabel: string;
+  jvDateLabel: string;
+  jvTypeLabel: string;
+  jvOriginalEntryLabel: string;
+  jvAdjustmentAmountLabel: string;
+  jvDebitHeadLabel: string;
+  jvCreditHeadLabel: string;
+  jvNarrationLabel: string;
+  jvNarrationPlaceholder: string;
+  jvAttachSlipLabel: string;
+  jvSaveAction: string;
+  jvCreateAction: string;
+  jvAdjustEntryAction: string;
+  jvPrintAction: string;
+  jvShareWhatsAppAction: string;
+  jvSuccessToast: string;
+  jvTypeAmountAdjustment: string;
+  jvTypeHeadTransfer: string;
+  jvTypeEntryReversal: string;
+  jvTypeShepherdOffset: string;
+  jvTypeDiscountAllowance: string;
+  jvTypeGeneralAdjustment: string;
+  jvTotalCount: string;
+  jvTotalAdjusted: string;
+  jvReversalsCount: string;
+  jvTransfersCount: string;
+  jvPreparedBy: string;
+  jvCheckedBy: string;
+  jvApprovedBy: string;
+  jvNoVouchersYet: string;
+  jvAdjustedBadge: string;
+  jvLinkedVoucherPrefix: string;
   catAll: string;
   fieldPaymentMethod: string;
   methodCash: string;
@@ -814,6 +850,42 @@ export const sindhiStrings: AppStrings = {
   catLoanRepay: 'قرض واپسي ادا',
   catLoanRecover: 'قرض وصولي',
   catSupplierPayment: 'سپلائر ادائيگي',
+  catJournalVoucher: 'جرنل واؤچر (JV)',
+  navJournalVouchers: 'جرنل واؤچر (JV)',
+  jvTitle: 'جرنل واؤچر (JV)',
+  jvSubtitle: 'انٽري درستگي، کاتو تبديلي يا منسوخيءَ جو رسمي واؤچر',
+  jvNumberLabel: 'واؤچر نمبر',
+  jvDateLabel: 'واؤچر جي تاريخ',
+  jvTypeLabel: 'اڊجسٽمينٽ جو قسم',
+  jvOriginalEntryLabel: 'اصل انٽري ريفرنس',
+  jvAdjustmentAmountLabel: 'اڊجسٽمينٽ رقم',
+  jvDebitHeadLabel: 'ڊيبٽ کاتو (Debit Head)',
+  jvCreditHeadLabel: 'ڪريڊٽ کاتو (Credit Head)',
+  jvNarrationLabel: 'سبب ۽ وضاحتي نوٽ (Narration)',
+  jvNarrationPlaceholder: 'هن اڊجسٽمينٽ جو باقاعدي سبب ۽ تفصيل لکو...',
+  jvAttachSlipLabel: 'واؤچر سلپ / دستاويز فوٽو (اختياري)',
+  jvSaveAction: 'جرنل واؤچر محفوظ ڪريو',
+  jvCreateAction: '+ نئون جرنل واؤچر ٺاھيو',
+  jvAdjustEntryAction: 'جرنل واؤچر اڊجسٽ (JV Adjust)',
+  jvPrintAction: 'A4 واؤچر پرنٽ / PDF',
+  jvShareWhatsAppAction: 'WhatsApp تي موڪليو',
+  jvSuccessToast: 'جرنل واؤچر ڪاميابي سان پوسٽ ڪيو ويو!',
+  jvTypeAmountAdjustment: 'رقم ۾ درستگي (Amount Correction)',
+  jvTypeHeadTransfer: 'کاتو / ڪيٽيگري تبديلي (Head Transfer)',
+  jvTypeEntryReversal: 'مڪمل منسوخي / واپسي (Entry Reversal)',
+  jvTypeShepherdOffset: 'ڌراڙ حساب سيٽنگ (Shepherd Offset)',
+  jvTypeDiscountAllowance: 'رعايت / ڪٽوتي (Discount / Rebate)',
+  jvTypeGeneralAdjustment: 'عام جرنل واؤچر (General JV)',
+  jvTotalCount: 'ڪل واؤچر',
+  jvTotalAdjusted: 'ڪل اڊجسٽ ٿيل رقم',
+  jvReversalsCount: 'منسوخ ٿيل واؤچر',
+  jvTransfersCount: 'هيڊ تبديليون',
+  jvPreparedBy: 'تيار ڪندڙ (Prepared By)',
+  jvCheckedBy: 'جاچيندڙ (Checked By)',
+  jvApprovedBy: 'منظور ڪندڙ (Approved By)',
+  jvNoVouchersYet: 'اڃا تائين ڪو به جرنل واؤچر ناهي ٺاهيو ويو.',
+  jvAdjustedBadge: 'JV اڊجسٽ ٿيل',
+  jvLinkedVoucherPrefix: 'واؤچر:',
   catAll: 'سڀ',
   fieldPaymentMethod: 'ادائيگي جو طريقو',
   methodCash: 'نقد (Cash)',
@@ -1569,6 +1641,42 @@ export const englishStrings: AppStrings = {
   catLoanRepay: 'Loan Repaid',
   catLoanRecover: 'Loan Recovered',
   catSupplierPayment: 'Supplier Payment',
+  catJournalVoucher: 'Journal Voucher (JV)',
+  navJournalVouchers: 'Journal Vouchers',
+  jvTitle: 'Journal Voucher (JV)',
+  jvSubtitle: 'Official Entry Adjustment & Account Transfer System',
+  jvNumberLabel: 'Voucher No.',
+  jvDateLabel: 'Voucher Date',
+  jvTypeLabel: 'Adjustment Type',
+  jvOriginalEntryLabel: 'Original Entry Ref',
+  jvAdjustmentAmountLabel: 'Adjustment Amount',
+  jvDebitHeadLabel: 'Debit Account Head',
+  jvCreditHeadLabel: 'Credit Account Head',
+  jvNarrationLabel: 'Narration / Explanation',
+  jvNarrationPlaceholder: 'Explain the reason and details for this adjustment voucher...',
+  jvAttachSlipLabel: 'Attach Voucher Slip / Proof (Optional)',
+  jvSaveAction: 'Save Journal Voucher',
+  jvCreateAction: '+ New Journal Voucher',
+  jvAdjustEntryAction: 'Adjust via JV',
+  jvPrintAction: 'Print A4 JV Slip',
+  jvShareWhatsAppAction: 'Share on WhatsApp',
+  jvSuccessToast: 'Journal Voucher posted successfully!',
+  jvTypeAmountAdjustment: 'Amount Correction / Delta',
+  jvTypeHeadTransfer: 'Head / Category Reclassification',
+  jvTypeEntryReversal: 'Full Entry Reversal / Credit Note',
+  jvTypeShepherdOffset: 'Shepherd Balance Offset',
+  jvTypeDiscountAllowance: 'Discount / Rebate Deduction',
+  jvTypeGeneralAdjustment: 'General Journal Voucher',
+  jvTotalCount: 'Total JVs',
+  jvTotalAdjusted: 'Total Adjusted Amount',
+  jvReversalsCount: 'Reversals',
+  jvTransfersCount: 'Head Transfers',
+  jvPreparedBy: 'Prepared By',
+  jvCheckedBy: 'Checked By',
+  jvApprovedBy: 'Approved By',
+  jvNoVouchersYet: 'No Journal Vouchers posted yet.',
+  jvAdjustedBadge: 'JV Adjusted',
+  jvLinkedVoucherPrefix: 'JV:',
   catAll: 'All',
   fieldPaymentMethod: 'Payment Method',
   methodCash: 'Cash',
@@ -2276,6 +2384,8 @@ export function getCategoryLabel(cat: EntryCategory, s: AppStrings): string {
       return s.catLoanRecover;
     case EntryCategory.SUPPLIER_PAYMENT:
       return s.catSupplierPayment;
+    case EntryCategory.JOURNAL_VOUCHER:
+      return s.catJournalVoucher;
   }
 }
 
@@ -2377,5 +2487,7 @@ export function getCategoryColor(cat: EntryCategory): string {
       return '#237A3F';
     case EntryCategory.SUPPLIER_PAYMENT:
       return '#C04235';
+    case EntryCategory.JOURNAL_VOUCHER:
+      return '#8B5CF6';
   }
 }

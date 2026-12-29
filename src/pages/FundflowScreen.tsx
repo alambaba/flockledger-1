@@ -67,6 +67,7 @@ interface FundflowScreenProps {
   onReviewEntry: (entry: LedgerEntry, mode: AdminReviewMode) => void;
   onReplyQuestion: (entry: LedgerEntry) => void;
   onOpenNotifications: () => void;
+  onAdjustJV?: (entry: LedgerEntry) => void;
 }
 
 export const FundflowScreen: React.FC<FundflowScreenProps> = ({
@@ -77,6 +78,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
   onReviewEntry,
   onReplyQuestion,
   onOpenNotifications,
+  onAdjustJV,
 }) => {
   const {
     s,
@@ -859,6 +861,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                 onViewReceipt={onViewReceipt}
                 onReviewEntry={isAdmin ? onReviewEntry : undefined}
                 onReplyQuestion={!isAdmin ? onReplyQuestion : undefined}
+                onAdjustJV={isAdmin ? onAdjustJV : undefined}
               />
             ))}
           </div>
@@ -1138,6 +1141,7 @@ export const FundflowScreen: React.FC<FundflowScreenProps> = ({
                     onViewReceipt={onViewReceipt}
                     onReviewEntry={isAdmin ? onReviewEntry : undefined}
                     onReplyQuestion={!isAdmin ? onReplyQuestion : undefined}
+                    onAdjustJV={isAdmin ? onAdjustJV : undefined}
                   />
                 ))}
               </div>
