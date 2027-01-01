@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { AdminReviewMode } from '../components/ApprovalAndNotificationModals';
+import { CategoryPdfReport } from '../components/CategoryPdfReport';
 import { EntryModalSeed } from '../components/EntryModals';
 import { LedgerEntryCard } from '../components/LedgerEntryCard';
 import { useFlock } from '../context/FlockContext';
@@ -61,6 +62,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
 }) => {
   const {
     s,
+    prefs,
     isAdmin,
     activeFarm,
     entries,
@@ -126,17 +128,6 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       includePending,
     ],
   );
-
-  const pdfTotals = useMemo(() => {
-    let inflow = 0;
-    let outflow = 0;
-    for (const e of filteredEntries) {
-      if (e.approvalStatus === ApprovalStatus.REJECTED) continue;
-      if (isCashInflowCategory(e.category)) inflow += e.amount;
-      else outflow += e.amount;
-    }
-    return { inflow, outflow };
-  }, [filteredEntries]);
 
   const handleExportPdf = async () => {
     const el = pdfSheetRef.current;
@@ -301,66 +292,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
             {summary.currentFlockCount} {s.sheepUnit}
           </div>
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ background: '#f1f1f1' }}>
-              {['Date', 'Category', 'Title', 'Pay', 'Status', 'Amount'].map((h) => (
-                <th
-                  key={h}
-                  style={{
-                    textAlign: h === 'Amount' ? 'right' : 'left',
-                    padding: '6px 8px',
-                    border: '1px solid #d4d4d4',
-                    fontSize: '11px',
-                  }}
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredEntries.map((e) => (
-              <tr key={e.id} data-pdf-row>
-                <td style={{ padding: '6px 8px', border: '1px solid #e5e5e5', whiteSpace: 'nowrap' }}>
-                  {formatDateShort(e.entryDateMillis)}
-                </td>
-                <td dir="auto" style={{ padding: '6px 8px', border: '1px solid #e5e5e5' }}>
-                  {getCategoryLabel(e.category, s)}
-                </td>
-                <td dir="auto" style={{ padding: '6px 8px', border: '1px solid #e5e5e5' }}>
-                  {e.title}
-                  {e.shepherdName ? ` · ${e.shepherdName}` : ''}
-                </td>
-                <td style={{ padding: '6px 8px', border: '1px solid #e5e5e5' }}>
-                  {e.paymentMethod === PaymentMethod.CASH ? 'Cash' : 'Credit'}
-                </td>
-                <td dir="auto" style={{ padding: '6px 8px', border: '1px solid #e5e5e5' }}>
-                  {e.approvalStatus === ApprovalStatus.APPROVED
-                    ? s.approvedBadge
-                    : e.approvalStatus === ApprovalStatus.REJECTED
-                      ? s.rejectedBadge
-                      : s.pendingApprovalBadge}
-                </td>
-                <td
-                  style={{
-                    padding: '6px 8px',
-                    border: '1px solid #e5e5e5',
-                    textAlign: 'right',
-                    whiteSpace: 'nowrap',
-                    fontWeight: 600,
-                  }}
-                >
-                  {formatPKR(e.amount)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div data-pdf-row style={{ marginTop: '12px', textAlign: 'right', fontWeight: 700 }}>
-          <div>Entries: {filteredEntries.length}</div>
-          <div>In: {formatPKR(pdfTotals.inflow)} · Out: {formatPKR(pdfTotals.outflow)}</div>
-        </div>
+        <CategoryPdfReport entries={filteredEntries} s={s} language={prefs.language} />
       </div>
 
       {/* Filter Controls */}

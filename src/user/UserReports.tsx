@@ -1,10 +1,10 @@
 import React, { useRef, useState } from 'react';
+import { CategoryPdfReport } from '../components/CategoryPdfReport';
 import { useFlock } from '../context/FlockContext';
 import { getCategoryLabel } from '../i18n/strings';
 import { ApprovalStatus, LedgerEntry, PaymentMethod } from '../types/farm';
 import {
   filterEntriesByPeriod,
-  formatDateShort,
   formatMonthYear,
   formatPKR,
   formatWeekRange,
@@ -117,8 +117,6 @@ export const UserReports: React.FC<{
       ]),
     );
 
-  const cell: React.CSSProperties = { border: '1px solid #999', padding: '6px', fontSize: '13px' };
-
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-4 gap-2">
@@ -206,31 +204,7 @@ export const UserReports: React.FC<{
           style={{ width: '760px', padding: '16px', background: '#fff', color: '#111' }}
         >
           <h2 data-pdf-row style={{ fontSize: '20px', fontWeight: 700, paddingBottom: '10px' }}>{title}</h2>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <tbody>
-              <tr data-pdf-row>
-                {[t.date, t.category, t.detail, `${t.cash} / ${t.credit}`, t.amount].map((h) => (
-                  <th key={h} style={cell}>{h}</th>
-                ))}
-              </tr>
-              {list.map((e) => (
-                <tr key={e.id} data-pdf-row>
-                  <td style={cell}>{formatDateShort(e.entryDateMillis)}</td>
-                  <td style={cell}>{getCategoryLabel(e.category, s)}</td>
-                  <td style={cell}>
-                    {e.title}
-                    {e.shepherdName ? ` (${e.shepherdName})` : ''}
-                    {e.approvalStatus !== ApprovalStatus.APPROVED ? ` — ${statusText(e)}` : ''}
-                  </td>
-                  <td style={cell}>{methodText(e)}</td>
-                  <td style={cell}>{money(e.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p data-pdf-row style={{ marginTop: '12px', fontWeight: 700 }}>
-            {t.income}: {money(income)} · {t.expense}: {money(spent)}
-          </p>
+          <CategoryPdfReport entries={list} s={s} language={prefs.language} approvedOnly />
         </div>
       </div>
     </div>
