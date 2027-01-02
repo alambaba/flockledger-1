@@ -7,14 +7,18 @@ import {
   Phone,
   CreditCard,
   FileText,
-  DollarSign,
-  TrendingDown,
-  Gift,
 } from 'lucide-react';
 import { useFlock } from '../context/FlockContext';
 import { MergedShepherdRow } from './ShepherdModals';
-import { ShepherdLedgerSummary, LedgerEntry, EntryCategory } from '../types/farm';
+import { ShepherdLedgerSummary, LedgerEntry, EntryCategory, PaymentMethod } from '../types/farm';
 import { formatDateShort, formatPKR } from '../utils/farmCalculations';
+import {
+  computeShepherdSettlement,
+  defaultSalaryMonth,
+  monthKeyOf,
+  salaryEntryDate,
+  salaryTag,
+} from '../utils/shepherdSalary';
 
 interface Props {
   shepherd: MergedShepherdRow;
@@ -29,8 +33,13 @@ export const ShepherdSalaryAdviceModal: React.FC<Props> = ({
   entries,
   onClose,
 }) => {
-  const { s, activeFarm, showToast } = useFlock();
+  const { s, activeFarm, showToast, isAdmin, saveEntry } = useFlock();
   const [copied, setCopied] = useState(false);
+  const [monthKey, setMonthKey] = useState(() => defaultSalaryMonth());
+  const [salaryText, setSalaryText] = useState(String(shepherd.fixedSalary || 10000));
+  const [daysText, setDaysText] = useState('');
+  const [recoveryText, setRecoveryText] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-GB', {
@@ -38,19 +47,57 @@ export const ShepherdSalaryAdviceModal: React.FC<Props> = ({
     month: 'short',
     year: 'numeric',
   });
-  const monthPeriodStr = now.toLocaleDateString('en-GB', {
+  const monthPeriodStr = new Date(salaryEntryDate(monthKey)).toLocaleDateString('en-GB', {
     month: 'long',
     year: 'numeric',
   });
 
-  const fixedSalary = shepherd.fixedSalary || 10000;
+  const monthlySalary = Number(salaryText) || 0;
+  const calc = computeShepherdSettlement({
+    entries,
+    name: shepherd.name,
+    monthKey,
+    monthlySalary,
+    days: daysText === '' ? null : Number(daysText),
+    recovery: recoveryText === '' ? null : Number(recoveryText),
+  });
   const totalAdvance = stats?.totalAdvance ?? 0;
   const advanceRecovery = stats?.advanceRecovery ?? 0;
-  const outstandingAdvance = stats?.outstandingAdvance ?? Math.max(0, totalAdvance - advanceRecovery);
-  const totalBonus = stats?.totalBonus ?? 0;
-  const grossEarnings = fixedSalary + totalBonus;
-  const netPayable = Math.max(0, grossEarnings - advanceRecovery);
   const salaryPaidToDate = stats?.totalSalary ?? 0;
+  const isFutureMonth = monthKey > monthKeyOf(Date.now());
+  const canSave = !calc.settled && !saving && !isFutureMonth && calc.earned > 0;
+
+  // Books the full salary as an expense and the deducted advance as a recovery,
+  // so cash drops by exactly the net amount handed over.
+  const handleSettle = async () => {
+    const question = `${shepherd.name} · ${monthPeriodStr}\nپگھار: ${calc.earned}\nايڊوانس ڪٽوتي: ${calc.recovery}\nهٿ ۾ ڏيڻا: ${calc.netPayable}\n\nمحفوظ ڪريان؟`;
+    if (!canSave || !window.confirm(question)) return;
+    setSaving(true);
+    const base = {
+      subCategory: '',
+      livestockCount: 0,
+      shepherdName: shepherd.name,
+      note: `${salaryTag(monthKey)} ${calc.days}/${calc.daysInMonth} ڏينهن`,
+      receiptBase64: null,
+      entryDateMillis: salaryEntryDate(monthKey),
+      paymentMethod: PaymentMethod.CASH,
+    };
+    const ok = await saveEntry({
+      ...base,
+      category: EntryCategory.SHEPHERD_SALARY,
+      amount: calc.earned,
+      title: `پگھار ${monthPeriodStr} - ${shepherd.name}`,
+    });
+    if (ok && calc.recovery > 0) {
+      await saveEntry({
+        ...base,
+        category: EntryCategory.SHEPHERD_ADVANCE_RECOVERY,
+        amount: calc.recovery,
+        title: `ايڊوانس ڪٽوتي ${monthPeriodStr} - ${shepherd.name}`,
+      });
+    }
+    setSaving(false);
+  };
 
   // Filter entries for this shepherd
   const shepherdEntries = entries
@@ -65,9 +112,7 @@ export const ShepherdSalaryAdviceModal: React.FC<Props> = ({
     .sort((a, b) => b.entryDateMillis - a.entryDateMillis)
     .slice(0, 6);
 
-  const slipNumber = `SA-${shepherd.name.slice(0, 3).toUpperCase()}-${now.getFullYear()}${String(
-    now.getMonth() + 1,
-  ).padStart(2, '0')}`;
+  const slipNumber = `SA-${shepherd.name.slice(0, 3).toUpperCase()}-${monthKey.replace('-', '')}`;
 
   const handlePrint = () => {
     window.print();
@@ -84,13 +129,13 @@ export const ShepherdSalaryAdviceModal: React.FC<Props> = ({
       `📅 *تاريخ:* ${dateStr} (${monthPeriodStr})`,
       `🔢 *پرچي نمبر:* ${slipNumber}`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `💰 *مقرر ماهوار پگھار:* ${formatPKR(fixedSalary, s.currencyPrefix)}`,
-      totalBonus > 0 ? `🎁 *بونس:* ${formatPKR(totalBonus, s.currencyPrefix)}` : '',
-      `💵 *ڪل واجب الادا (Gross):* ${formatPKR(grossEarnings, s.currencyPrefix)}`,
-      `🔻 *ايڊوانس ڪٽوتي / واپسي:* ${formatPKR(advanceRecovery, s.currencyPrefix)}`,
+      `💰 *مقرر ماهوار پگھار:* ${formatPKR(monthlySalary, s.currencyPrefix)}`,
+      `📆 *ڪم جا ڏينهن:* ${calc.days}/${calc.daysInMonth}`,
+      `💵 *هن مهيني جي پگھار:* ${formatPKR(calc.earned, s.currencyPrefix)}`,
+      `🔻 *ايڊوانس ڪٽوتي:* ${formatPKR(calc.recovery, s.currencyPrefix)}`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `✅ *صاف نيٽ پگھار ادا ٿيندڙ:* ${formatPKR(netPayable, s.currencyPrefix)}`,
-      `⚠️ *باقي رهيل ايڊوانس بيلينس:* ${formatPKR(outstandingAdvance, s.currencyPrefix)}`,
+      `✅ *صاف نيٽ پگھار:* ${formatPKR(calc.netPayable, s.currencyPrefix)}`,
+      `⚠️ *اڳتي رهيل ايڊوانس:* ${formatPKR(calc.carryForward, s.currencyPrefix)}`,
       `💵 *ادا ٿيل پگھار:* ${formatPKR(salaryPaidToDate, s.currencyPrefix)}`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
       `✨ Flockledger فارم مئنيجمينٽ سسٽم`,
@@ -222,60 +267,69 @@ export const ShepherdSalaryAdviceModal: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Main Calculation Breakdown Table */}
-          <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] overflow-hidden">
-            <div className="px-4 py-3 bg-[var(--card-hi)] border-b border-[var(--outline)] font-bold text-sm flex items-center justify-between">
-              <span>{s.salaryAdviceTitle} تفصيل</span>
-              <span className="text-xs text-[var(--muted)]">حساب ڪتاب پگھار ۽ ايڊوانس</span>
+          <div className="no-print grid grid-cols-2 gap-2">
+            <label className="text-xs font-bold space-y-1">
+              <span>مهينو</span>
+              <input type="month" value={monthKey} onChange={(e) => { if (e.target.value) { setMonthKey(e.target.value); setDaysText(''); setRecoveryText(''); } }} className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm" />
+            </label>
+            <label className="text-xs font-bold space-y-1">
+              <span>ماهوار پگھار</span>
+              <input type="number" inputMode="numeric" value={salaryText} onChange={(e) => setSalaryText(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm" />
+            </label>
+            <label className="text-xs font-bold space-y-1">
+              <span>ڪم جا ڏينهن</span>
+              <input type="number" inputMode="numeric" value={daysText} placeholder={String(calc.daysInMonth)} onChange={(e) => setDaysText(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm" />
+            </label>
+            <label className="text-xs font-bold space-y-1">
+              <span>ايڊوانس ڪٽوتي</span>
+              <input type="number" inputMode="numeric" value={recoveryText} placeholder={String(calc.recovery)} onChange={(e) => setRecoveryText(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] text-sm" />
+            </label>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--outline)] bg-[var(--card)] divide-y divide-[var(--outline)] text-sm">
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <span>مقرر ماهوار پگھار</span>
+              <span className="font-bold tabular-nums">{formatPKR(monthlySalary, s.currencyPrefix)}</span>
             </div>
-            <div className="divide-y divide-[var(--outline)] text-sm">
-              <div className="p-3.5 flex items-center justify-between">
-                <span className="text-[var(--muted)] font-medium flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-emerald-600" />
-                  {s.shepherdFixedSalary} ({s.shepherdFixedSalaryLabel}):
-                </span>
-                <span className="font-black text-base tabular-nums">
-                  {formatPKR(fixedSalary, s.currencyPrefix)}
-                </span>
-              </div>
-
-              {totalBonus > 0 && (
-                <div className="p-3.5 flex items-center justify-between">
-                  <span className="text-[var(--muted)] font-medium flex items-center gap-2">
-                    <Gift className="w-4 h-4 text-amber-500" />
-                    {s.shepherdBonus}:
-                  </span>
-                  <span className="font-bold text-base tabular-nums text-amber-600 dark:text-amber-400">
-                    + {formatPKR(totalBonus, s.currencyPrefix)}
-                  </span>
-                </div>
-              )}
-
-              <div className="p-3.5 flex items-center justify-between bg-[var(--card)] font-bold">
-                <span>{s.salaryAdviceGross}:</span>
-                <span className="font-black text-base tabular-nums">
-                  {formatPKR(grossEarnings, s.currencyPrefix)}
-                </span>
-              </div>
-
-              <div className="p-3.5 flex items-center justify-between">
-                <span className="text-[var(--muted)] font-medium flex items-center gap-2">
-                  <TrendingDown className="w-4 h-4 text-rose-500" />
-                  {s.shepherdDeductions}:
-                </span>
-                <span className="font-bold text-base tabular-nums text-rose-600 dark:text-rose-400">
-                  - {formatPKR(advanceRecovery, s.currencyPrefix)}
-                </span>
-              </div>
-
-              <div className="p-4 flex items-center justify-between bg-emerald-500/10 text-emerald-950 dark:text-emerald-100 border-t-2 border-emerald-500/30">
-                <span className="font-black text-base">{s.salaryAdviceNetPayable}:</span>
-                <span className="font-black text-xl tabular-nums text-emerald-700 dark:text-emerald-300">
-                  {formatPKR(netPayable, s.currencyPrefix)}
-                </span>
-              </div>
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <span>هن مهيني جي پگھار ({calc.days}/{calc.daysInMonth} ڏينهن)</span>
+              <span className="font-bold tabular-nums">{formatPKR(calc.earned, s.currencyPrefix)}</span>
+            </div>
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <span>بقايا ايڊوانس</span>
+              <span className="font-bold tabular-nums">{formatPKR(calc.outstandingAdvance, s.currencyPrefix)}</span>
+            </div>
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <span>ايڊوانس ڪٽوتي</span>
+              <span className="font-bold tabular-nums">- {formatPKR(calc.recovery, s.currencyPrefix)}</span>
+            </div>
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <span>هٿ ۾ ڏيڻ جي رقم</span>
+              <span className="font-bold tabular-nums">{formatPKR(calc.netPayable, s.currencyPrefix)}</span>
+            </div>
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <span>ايندڙ مهيني ڏانهن ايڊوانس</span>
+              <span className="font-bold tabular-nums">{formatPKR(calc.carryForward, s.currencyPrefix)}</span>
             </div>
           </div>
+
+          {isAdmin && (
+            <div className="no-print space-y-2">
+              {calc.pendingCount > 0 && (
+                <p className="text-xs text-amber-700 dark:text-amber-300">
+                  {calc.pendingCount} انٽريون منظوري جي انتظار ۾ آهن ۽ هن حساب ۾ شامل ناهن.
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={!canSave}
+                onClick={handleSettle}
+                className="w-full min-h-[48px] rounded-xl bg-[var(--emerald)] text-[var(--on-emerald)] font-bold cursor-pointer disabled:opacity-50"
+              >
+                {calc.settled ? 'هن مهيني جي پگھار داخل ٿيل آهي ✓' : 'پگھار محفوظ ڪريو'}
+              </button>
+            </div>
+          )}
 
           {/* Advance Position Box */}
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-2">
@@ -298,7 +352,7 @@ export const ShepherdSalaryAdviceModal: React.FC<Props> = ({
               <div className="bg-[var(--card)] p-2 rounded-xl border border-amber-500/40">
                 <span className="text-[11px] text-amber-800 dark:text-amber-200 font-bold block">{s.shepherdBalanceLabel}</span>
                 <span className="font-black text-sm tabular-nums text-amber-700 dark:text-amber-300">
-                  {formatPKR(outstandingAdvance, s.currencyPrefix)}
+                  {formatPKR(Math.max(0, totalAdvance - advanceRecovery), s.currencyPrefix)}
                 </span>
               </div>
             </div>

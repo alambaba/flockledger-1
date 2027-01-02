@@ -162,7 +162,8 @@ export function computeFarmSummary(
         if (isPriorYear && sub === ExpenseSubCategory.MACHINERY) {
           priorMachineryExpenses += entry.amount;
         }
-        if (entry.shepherdName && entry.shepherdName.trim()) {
+        // Only a bonus belongs to a shepherd; other expenses name suppliers here.
+        if (sub === ExpenseSubCategory.SHEPHERD_BONUS && entry.shepherdName?.trim()) {
           pushMap(shepherdMap, entry.shepherdName.trim(), entry);
         }
         break;
@@ -306,7 +307,7 @@ export function computeFarmSummary(
         )
         .reduce((s, e) => s + e.amount, 0);
       const outstandingAdvance = Math.max(0, totalAdvance - advanceRec);
-      const netPayable = Math.max(0, totalSalary + totalBonus - advanceRec);
+      const netPayable = salaryPayable;
       return {
         shepherdName,
         totalAdvance,
@@ -385,7 +386,8 @@ export function computeFarmSummary(
   // Balance Sheet Liabilities & Receivables (keep Cash vs Non-Cash & overpayments strictly balanced)
   const netLoansTakenCash = loansTakenCash - loansRepaidCash;
   const netLoansGivenCash = loansGivenCash - loansRecoveredCash;
-  const netAdvancesCash = advancesCash - advanceRecoveryCash;
+  // A CREDIT advance was paid by someone else, so it is also owed back to them.
+  const netAdvancesCash = advancesCash + advancesCredit - advanceRecoveryCash;
 
   const loansPayableBalance = Math.max(0, netLoansTakenCash);
   const excessLoansRepaidReceivable = Math.max(0, -netLoansTakenCash);
@@ -406,14 +408,14 @@ export function computeFarmSummary(
     supplierPaymentsCash -
     supplierPaymentsCredit +
     excessLoansRecoveredPayable +
-    excessAdvanceRecoveryPayable;
+    excessAdvanceRecoveryPayable +
+    advancesCredit;
 
   // Note: Any non-cash loan/advance entries (rare CREDIT tag) cancel if also counted; cash-based financing keeps Cash & Balance Sheet 100% synced
   void loansTakenCredit;
   void loansRepaidCredit;
   void loansGivenCredit;
   void loansRecoveredCredit;
-  void advancesCredit;
   void advanceRecoveryCredit;
 
   const totalAssets =
