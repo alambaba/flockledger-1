@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import {
   AnimalRecord,
   ApprovalStatus,
@@ -732,12 +735,33 @@ export async function performBackup(
   };
 }
 
+async function shareNativeFile(filename: string, blob: Blob): Promise<void> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+  const safeName = filename.replace(/[^a-zA-Z0-9._-]+/g, '_');
+  const written = await Filesystem.writeFile({
+    path: safeName,
+    data: dataUrl.slice(dataUrl.indexOf(',') + 1),
+    directory: Directory.Cache,
+  });
+  await Share.share({ title: safeName, url: written.uri, dialogTitle: safeName });
+}
+
 export function triggerDownload(
   filename: string,
   content: string | Blob,
   mimeType: string,
 ): void {
   const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+  // The Android WebView ignores <a download>, so the app shares the file instead.
+  if (Capacitor.isNativePlatform()) {
+    shareNativeFile(filename, blob).catch((error) => console.warn('Export failed', error));
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
