@@ -1,10 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { useFlock } from '../../context/FlockContext';
-import { EntryCategory, ExpenseSubCategory, PaymentMethod } from '../../types/farm';
+import { EntryCategory, PaymentMethod } from '../../types/farm';
 import { formatPKR, fromDateInputValue, toDateInputValue } from '../../utils/farmCalculations';
 import { sanitizeDecimalInput } from '../../utils/numberInput';
 import { bookCashBalance, CASH_SOURCES, withCashNote } from './data';
-import type { KapiLedger } from './KapiBook';
+import { LedgerDef, tagLine } from './ledgers';
 
 const line = '1px solid #9db6d0';
 const field: React.CSSProperties = {
@@ -20,13 +20,15 @@ const field: React.CSSProperties = {
 };
 
 /** The next empty line of the register: tap it, write the detail and amount. */
-export const EntryLine: React.FC<{ ledger: KapiLedger; shepherd?: string }> = ({ ledger, shepherd = '' }) => {
+export const EntryLine: React.FC<{ ledger: LedgerDef; shepherd?: string }> = ({ ledger, shepherd = '' }) => {
   const { s, entries, saveEntry, showToast } = useFlock();
   const [date, setDate] = useState('');
   const [detail, setDetail] = useState('');
   const [amount, setAmount] = useState('');
   const [received, setReceived] = useState(false);
   const [party, setParty] = useState('');
+  const [count, setCount] = useState('');
+  const [sellOnCredit, setSellOnCredit] = useState(false);
   const [source, setSource] = useState(CASH_SOURCES[0].id);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
@@ -35,9 +37,14 @@ export const EntryLine: React.FC<{ ledger: KapiLedger; shepherd?: string }> = ({
 
   const value = Number(amount) || 0;
   const cash = bookCashBalance(entries);
-  const isIncome = ledger === 'cash' && received;
+  const isCash = ledger.kind === 'cash';
+  const isSalary = ledger.kind === 'salary';
+  const isIncome = ledger.kind === 'income' || (isCash && received);
   // Spending comes out of cash when there is enough, otherwise it is on credit.
-  const onCredit = !isIncome && value > Math.max(0, cash);
+  // For a sale the writer says whether the buyer has paid.
+  const onCredit = isIncome
+    ? ledger.kind === 'income' && sellOnCredit
+    : value > Math.max(0, cash);
   const today = () => toDateInputValue(Date.now());
   const stamp = () => setDate(today());
   const [y, m, d] = (date || '--').split('-');
@@ -45,7 +52,7 @@ export const EntryLine: React.FC<{ ledger: KapiLedger; shepherd?: string }> = ({
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving.current) return;
-    if (ledger === 'salary' && !shepherd) return showToast('ڌراڙ چونڊيو · Choose a shepherd');
+    if (isSalary && !shepherd) return showToast('ڌراڙ چونڊيو · Choose a shepherd');
     if (!detail.trim()) {
       detailRef.current?.focus();
       return showToast('تفصيل لکو · Write the detail');
@@ -54,16 +61,17 @@ export const EntryLine: React.FC<{ ledger: KapiLedger; shepherd?: string }> = ({
       amountRef.current?.focus();
       return showToast('رقم لکو · Enter the amount');
     }
-    let category = EntryCategory.EXPENSE;
-    let subCategory = '';
-    if (ledger === 'fodder') subCategory = ExpenseSubCategory.FEED;
-    else if (ledger === 'salary') category = EntryCategory.SHEPHERD_SALARY;
-    else if (isIncome) {
+    const animals = Number(count);
+    if (ledger.counted && !(Number.isInteger(animals) && animals > 0 && animals <= 100_000)) {
+      return showToast('جانورن جو تعداد لکو · Enter the number of animals');
+    }
+    let { category, subCategory } = ledger;
+    if (isCash && received) {
       // Blank or "owner" is the owner's capital, not farm income.
       const fromOwner = /^(|مالڪ|owner)$/i.test(party.trim());
       category = fromOwner ? EntryCategory.OWNER_FUNDS : EntryCategory.OTHER_INCOME;
+      subCategory = '';
     }
-    else subCategory = ExpenseSubCategory.OTHER;
 
     saving.current = true;
     setBusy(true);
@@ -72,19 +80,22 @@ export const EntryLine: React.FC<{ ledger: KapiLedger; shepherd?: string }> = ({
         category,
         subCategory,
         amount: value,
-        livestockCount: 0,
-        shepherdName: ledger === 'salary' ? shepherd : onCredit ? party.trim() || 'دڪاندار' : '',
+        livestockCount: ledger.counted ? animals : 0,
+        shepherdName: isSalary ? shepherd : onCredit ? party.trim() || (isIncome ? 'خريدار' : 'دڪاندار') : '',
         title: detail.trim().slice(0, 120),
-        note: onCredit ? '' : withCashNote('', source, isIncome ? party.trim() || 'مالڪ' : ''),
+        note: onCredit
+          ? tagLine(ledger.tag)
+          : withCashNote(tagLine(ledger.tag), source, isIncome ? party.trim() || (isCash ? 'مالڪ' : '') : ''),
         receiptBase64: null,
         entryDateMillis: fromDateInputValue(date || today()),
         paymentMethod: onCredit ? PaymentMethod.CREDIT : PaymentMethod.CASH,
       });
       if (!ok) return showToast('محفوظ نه ٿيو · Could not save');
-      showToast(onCredit ? 'ڪيش ڪافي ناهي، اوڌر ۾ لکيو ويو · Written as credit' : 'محفوظ ٿيو · Saved');
+      showToast(onCredit && !isIncome ? 'ڪيش ڪافي ناهي، اوڌر ۾ لکيو ويو · Written as credit' : 'محفوظ ٿيو · Saved');
       setDetail('');
       setAmount('');
       setParty('');
+      setCount('');
       setDate('');
       detailRef.current?.focus();
     } catch {
@@ -169,18 +180,36 @@ export const EntryLine: React.FC<{ ledger: KapiLedger; shepherd?: string }> = ({
         </button>
       </div>
       <div className="flex flex-wrap items-center gap-1.5 p-1.5">
-        {ledger === 'cash' && (
+        {ledger.counted && (
+          <input
+            inputMode="numeric"
+            dir="ltr"
+            aria-label="ڪيترا جانور · Animals"
+            placeholder="ڪيترا جانور؟"
+            value={count}
+            onChange={(e) => setCount(sanitizeDecimalInput(e.target.value).split('.')[0])}
+            className="w-32 min-h-[36px] rounded-lg border px-2 text-center bg-transparent"
+            style={{ borderColor: '#9db6d0', fontSize: 16 }}
+          />
+        )}
+        {ledger.kind === 'income' && (
+          <>
+            {pick(!sellOnCredit, 'ڪيش مليا', () => setSellOnCredit(false))}
+            {pick(sellOnCredit, 'اوڌر', () => setSellOnCredit(true))}
+          </>
+        )}
+        {isCash && (
           <>
             {pick(!received, 'خرچ · Out', () => setReceived(false))}
             {pick(received, 'مليا · In', () => setReceived(true))}
           </>
         )}
         {!onCredit && CASH_SOURCES.map((c) => pick(source === c.id, c.id, () => setSource(c.id)))}
-        {(isIncome || (onCredit && ledger !== 'salary')) && (
+        {(isIncome || (onCredit && !isSalary)) && (
           <input
             maxLength={60}
             aria-label="ڪنھن کان · From whom"
-            placeholder={isIncome ? 'ڪنھن کان؟ (خالي = مالڪ)' : 'ڪنھن کان اوڌر؟'}
+            placeholder={isIncome ? (isCash ? 'ڪنھن کان؟ (خالي = مالڪ)' : 'خريدار جو نالو') : 'ڪنھن کان اوڌر؟'}
             value={party}
             onChange={(e) => setParty(e.target.value)}
             className="flex-1 min-w-[140px] min-h-[36px] rounded-lg border px-2 bg-transparent"
@@ -189,7 +218,10 @@ export const EntryLine: React.FC<{ ledger: KapiLedger; shepherd?: string }> = ({
         )}
         <span className="w-full font-bold" style={{ color: onCredit ? '#a8302c' : '#2e7d4f' }}>
           ڪيش بيلينس: <bdi dir="ltr">{formatPKR(cash, s.currencyPrefix)}</bdi>
-          {value > 0 && (isIncome ? ' ← ڪيش ۾ جمع' : onCredit ? ' ← ڪيش ناهي، اوڌر ۾ لکبو' : ' ← ڪيش مان ڪٽبو')}
+          {value > 0 &&
+            (isIncome
+              ? onCredit ? ' ← اوڌر وڪرو' : ' ← ڪيش ۾ جمع'
+              : onCredit ? ' ← ڪيش ناهي، اوڌر ۾ لکبو' : ' ← ڪيش مان ڪٽبو')}
         </span>
       </div>
     </form>

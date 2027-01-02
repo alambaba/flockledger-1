@@ -1,6 +1,6 @@
 import { ApprovalStatus, EntryCategory, LedgerEntry, PaymentMethod } from '../../types/farm';
 import { isCashInflowCategory, toDateInputValue } from '../../utils/farmCalculations';
-import { inSection } from '../sections';
+import { inLedger, LedgerDef } from './ledgers';
 
 /*
  * Where cash came from is kept as extra lines in the entry note (like feed stock),
@@ -85,30 +85,44 @@ export function bookCashBalance(entries: LedgerEntry[]): number {
     .reduce((sum, e) => sum + (isCashInflowCategory(e.category) ? e.amount : -e.amount), 0);
 }
 
-/** Columns: date, detail, cash, credit, balance (running total of spending). */
-export function fodderPages(entries: LedgerEntry[]): BookPage[] {
+/** Columns: date, detail, (animals,) cash, credit, balance (running total of the ledger). */
+export function bookPages(entries: LedgerEntry[], def: LedgerDef): BookPage[] {
   let cash = 0;
   let credit = 0;
-  return pagesWithRoom(visible(entries).filter((e) => inSection(e, 'feed'))).map((list) => {
-    const opening: BookRow = { id: 'open', pending: false, cells: ['', 'اڳيون بقايا', '', '', total(cash + credit)] };
+  let animals = 0;
+  const withCount = (cells: string[], count: string) =>
+    def.counted ? [...cells.slice(0, 2), count, ...cells.slice(2)] : cells;
+  return pagesWithRoom(visible(entries).filter((e) => inLedger(e, def))).map((list) => {
+    const opening: BookRow = {
+      id: 'open',
+      pending: false,
+      cells: withCount(['', 'اڳيون بقايا', '', '', total(cash + credit)], num(animals)),
+    };
     const rows = list.map((e) => {
       const isCredit = e.paymentMethod === PaymentMethod.CREDIT;
       if (isCredit) credit += e.amount;
       else cash += e.amount;
+      animals += e.livestockCount;
       const party = isCredit && e.shepherdName ? ` - ${e.shepherdName}` : '';
       return {
         id: e.id,
         pending: !approved(e),
-        cells: [
-          day(e.entryDateMillis),
-          e.title + party,
-          isCredit ? '' : num(e.amount),
-          isCredit ? num(e.amount) : '',
-          total(cash + credit),
-        ],
+        cells: withCount(
+          [
+            day(e.entryDateMillis),
+            e.title + party,
+            isCredit ? '' : num(e.amount),
+            isCredit ? num(e.amount) : '',
+            total(cash + credit),
+          ],
+          num(e.livestockCount),
+        ),
       };
     });
-    return { rows: [opening, ...rows], foot: ['', 'ڪل · Total', total(cash), total(credit), total(cash + credit)] };
+    return {
+      rows: [opening, ...rows],
+      foot: withCount(['', 'ڪل · Total', total(cash), total(credit), total(cash + credit)], num(animals)),
+    };
   });
 }
 

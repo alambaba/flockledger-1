@@ -4,15 +4,8 @@ import { useFlock } from '../../context/FlockContext';
 import { EntryCategory } from '../../types/farm';
 import { Chip } from '../ui';
 import { EntryLine } from './EntryLine';
-import { BookPage, cashPages, fodderPages, ROWS_PER_PAGE, salaryPages } from './data';
-
-export type KapiLedger = 'fodder' | 'cash' | 'salary';
-
-const LEDGERS: { id: KapiLedger; sd: string; en: string }[] = [
-  { id: 'fodder', sd: 'گاھ خرچ ليجر', en: 'Fodder Expense Ledger' },
-  { id: 'cash', sd: 'ڪيش بڪ', en: 'Cash Book' },
-  { id: 'salary', sd: 'ڌراڙ پگھار ليجر', en: 'Shepherd Salary Ledger' },
-];
+import { allLedgers, BUILTIN_LEDGERS, LedgerDef, ledgerTag, loadStored, saveStored } from './ledgers';
+import { bookPages, BookPage, cashPages, ROWS_PER_PAGE, salaryPages } from './data';
 
 const FONT = '"Noto Naskh Arabic", "Noto Sans Arabic", serif';
 const INK = '#1d2a44';
@@ -20,29 +13,102 @@ const PAPER = '#fbf7ea';
 const RED = '#c0504d';
 const BLUE = '#9db6d0';
 
-export const KapiIndex: React.FC<{ onOpen: (id: KapiLedger) => void }> = ({ onOpen }) => (
-  <div dir="rtl" className="rounded-2xl p-3" style={{ background: '#8e2f2a', fontFamily: FONT, color: INK }}>
-    <div className="rounded-md p-4 space-y-2" style={{ background: PAPER, border: '3px double #c9a24b' }}>
-      <div className="text-center pb-3" style={{ borderBottom: `3px double ${RED}` }}>
-        <h2 className="text-3xl font-bold">ڪاپي تي لکت</h2>
-        <p dir="ltr" className="text-xs font-bold tracking-widest">MANUAL LEDGER BOOK</p>
+export const KapiIndex: React.FC<{ onOpen: (id: string) => void }> = ({ onOpen }) => {
+  const { entries, activeFarm, showToast } = useFlock();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<'expense' | 'income'>('expense');
+  const ledgers = allLedgers(entries, activeFarm.id);
+  const [, setRemoved] = useState(0); // redraws after a ledger is removed
+
+  const create = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = name.replace(/\s+/g, ' ').trim();
+    if (!clean) return showToast('ليجر جو نالو لکو · Write the ledger name');
+    if (ledgers.some((l) => [l.sd, l.tag].includes(clean))) {
+      return showToast('هي ليجر اڳ ۾ ئي آهي · Already exists');
+    }
+    saveStored(activeFarm.id, [...loadStored(activeFarm.id), { name: clean, kind }]);
+    setName('');
+    setAdding(false);
+    onOpen(`c:${clean}`);
+  };
+
+  return (
+    <div dir="rtl" className="rounded-2xl p-3" style={{ background: '#8e2f2a', fontFamily: FONT, color: INK }}>
+      <div className="rounded-md p-4 space-y-2" style={{ background: PAPER, border: '3px double #c9a24b' }}>
+        <div className="text-center pb-3" style={{ borderBottom: `3px double ${RED}` }}>
+          <h2 className="text-3xl font-bold">ڪاپي تي لکت</h2>
+          <p dir="ltr" className="text-xs font-bold tracking-widest">MANUAL LEDGER BOOK</p>
+        </div>
+        <p className="font-bold">فهرست · Index</p>
+        {ledgers.map((l, i) => (
+          <button
+            key={l.id}
+            type="button"
+            onClick={() => onOpen(l.id)}
+            className="w-full min-h-[60px] flex items-center justify-between gap-2 text-start cursor-pointer"
+            style={{ borderBottom: `1px solid ${BLUE}` }}
+          >
+            <span>
+              <b className="block text-xl">{l.sd}</b>
+              <span dir="ltr" className="text-xs">{l.en}</span>
+            </span>
+            <b className="text-lg">{i + 1}</b>
+          </button>
+        ))}
+        {/* A ledger made by mistake can be removed while nothing is written in it. */}
+        {loadStored(activeFarm.id)
+          .filter((l) => !entries.some((e) => ledgerTag(e.note) === l.name))
+          .map((l) => (
+            <button
+              key={l.name}
+              type="button"
+              onClick={() => {
+                saveStored(activeFarm.id, loadStored(activeFarm.id).filter((x) => x.name !== l.name));
+                setRemoved((n) => n + 1);
+              }}
+              className="w-full min-h-[40px] text-sm cursor-pointer"
+              style={{ color: RED }}
+            >
+              🗑️ خالي ليجر هٽايو: {l.name}
+            </button>
+          ))}
+        {adding ? (
+          <form onSubmit={create} noValidate className="space-y-2 pt-2">
+            <input
+              autoFocus
+              maxLength={40}
+              aria-label="ليجر جو نالو · Ledger name"
+              placeholder="ليجر جو نالو…"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full min-h-[52px] rounded-lg border-2 px-3 bg-transparent text-base"
+              style={{ borderColor: BLUE }}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Chip active={kind === 'expense'} onClick={() => setKind('expense')}>خرچ · Expense</Chip>
+              <Chip active={kind === 'income'} onClick={() => setKind('income')}>آمدني · Income</Chip>
+              <Chip active={false} onClick={() => setAdding(false)}>✖</Chip>
+              <button type="submit" className="min-h-[52px] rounded-2xl font-bold cursor-pointer" style={{ background: '#2e7d4f', color: '#fff' }}>
+                ✔ ٺاهيو
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="w-full min-h-[52px] rounded-lg text-lg font-bold cursor-pointer"
+            style={{ border: `2px dashed ${RED}`, color: RED }}
+          >
+            ➕ نئون ليجر · New ledger
+          </button>
+        )}
       </div>
-      <p className="font-bold">فهرست · Index</p>
-      {LEDGERS.map((l) => (
-        <button
-          key={l.id}
-          type="button"
-          onClick={() => onOpen(l.id)}
-          className="w-full min-h-[72px] text-start cursor-pointer block"
-          style={{ borderBottom: `1px solid ${BLUE}` }}
-        >
-          <b className="block text-xl">{l.sd}</b>
-          <span dir="ltr" className="text-xs">{l.en}</span>
-        </button>
-      ))}
     </div>
-  </div>
-);
+  );
+};
 
 interface Column {
   sd: string;
@@ -52,10 +118,18 @@ interface Column {
 
 const col = (sd: string, en: string, width: string): Column => ({ sd, en, width });
 
-const COLUMNS: Record<KapiLedger, Column[]> = {
-  fodder: [col('تاريخ', 'Date', '52px'), col('تفصيل', 'Detail', 'minmax(0,1fr)'), col('ڪيش', 'Cash', '62px'), col('اوڌر', 'Credit', '62px'), col('بيلينس', 'Balance', '68px')],
-  cash: [col('تاريخ', 'Date', '44px'), col('تفصيل', 'Detail', 'minmax(0,1fr)'), col('سورس', 'Source', '46px'), col('ڪنھن کان', 'From', '46px'), col('مليا', 'In', '48px'), col('خرچ', 'Out', '46px'), col('بيلينس', 'Bal.', '56px')],
-  salary: [col('مھينو', 'Month', 'minmax(0,1fr)'), col('مقرر پگھار', 'Salary', '84px'), col('کڻت', 'Drawn', '84px'), col('بقايا ايڊوانس', 'Advance bal.', '100px')],
+const date = col('تاريخ', 'Date', '50px');
+const detail = col('تفصيل', 'Detail', 'minmax(0,1fr)');
+
+const columnsFor = (def: LedgerDef): Column[] => {
+  if (def.kind === 'cash') {
+    return [col('تاريخ', 'Date', '44px'), detail, col('سورس', 'Source', '46px'), col('ڪنھن کان', 'From', '46px'), col('مليا', 'In', '48px'), col('خرچ', 'Out', '46px'), col('بيلينس', 'Bal.', '56px')];
+  }
+  if (def.kind === 'salary') {
+    return [col('مھينو', 'Month', 'minmax(0,1fr)'), col('مقرر پگھار', 'Salary', '84px'), col('کڻت', 'Drawn', '84px'), col('بقايا ايڊوانس', 'Advance bal.', '100px')];
+  }
+  const count = def.counted ? [col('تعداد', 'Qty', '34px')] : [];
+  return [date, detail, ...count, col('ڪيش', 'Cash', '58px'), col('اوڌر', 'Credit', '58px'), col('بيلينس', 'Balance', '66px')];
 };
 
 /** One ruled register page. */
@@ -114,8 +188,10 @@ const Sheet: React.FC<{ columns: Column[]; page: BookPage; rows: number; writing
   );
 };
 
-export const KapiPages: React.FC<{ ledger: KapiLedger }> = ({ ledger }) => {
+export const KapiPages: React.FC<{ ledgerId: string }> = ({ ledgerId }) => {
   const { entries, shepherds, activeFarm } = useFlock();
+  const info = allLedgers(entries, activeFarm.id).find((l) => l.id === ledgerId) ?? BUILTIN_LEDGERS[0];
+  const ledger = info.kind;
   const people = buildMergedShepherdRows(shepherds, activeFarm.shepherds);
   // Also list anyone who has money entries but no shepherd profile.
   for (const e of entries) {
@@ -128,15 +204,14 @@ export const KapiPages: React.FC<{ ledger: KapiLedger }> = ({ ledger }) => {
   const [who, setWho] = useState(0);
   const person = people[who] ?? people[0];
   const pages =
-    ledger === 'fodder'
-      ? fodderPages(entries)
-      : ledger === 'cash'
-        ? cashPages(entries)
-        : salaryPages(entries, person?.name ?? '', person?.fixedSalary ?? 0);
+    ledger === 'cash'
+      ? cashPages(entries)
+      : ledger === 'salary'
+        ? salaryPages(entries, person?.name ?? '', person?.fixedSalary ?? 0)
+        : bookPages(entries, info);
   // Opens on the latest page, like a register.
   const [picked, setPicked] = useState<number | null>(null);
   const index = Math.min(picked ?? pages.length - 1, pages.length - 1);
-  const info = LEDGERS.find((l) => l.id === ledger)!;
 
   return (
     <div className="space-y-3">
@@ -166,11 +241,11 @@ export const KapiPages: React.FC<{ ledger: KapiLedger }> = ({ ledger }) => {
             <span>مقرر پگھار: <b>{person?.fixedSalary ? person.fixedSalary.toLocaleString('en-US') : '—'}</b></span>
           </div>
         )}
-        <Sheet columns={COLUMNS[ledger]} page={pages[index]} rows={ledger === 'salary' ? 13 : ROWS_PER_PAGE}
+        <Sheet columns={columnsFor(info)} page={pages[index]} rows={ledger === 'salary' ? 13 : ROWS_PER_PAGE}
           // New entries are written on the latest page only.
           writing={
             index === pages.length - 1 ? (
-              <EntryLine key={`${ledger}-${person?.name ?? ''}`} ledger={ledger} shepherd={person?.name} />
+              <EntryLine key={`${info.id}-${person?.name ?? ''}`} ledger={info} shepherd={person?.name} />
             ) : null
           }
         />
