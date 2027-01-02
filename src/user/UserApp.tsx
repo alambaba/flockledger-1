@@ -19,6 +19,7 @@ import { useFlock } from '../context/FlockContext';
 import { AnimalRegisterScreen } from '../pages/AnimalRegisterScreen';
 import { SheepCounterScreen } from '../pages/SheepCounterScreen';
 import { AppLanguage, AppRole, ApprovalStatus, LedgerEntry } from '../types/farm';
+import { KapiIndex, KapiPages } from './kapi/KapiBook';
 import { inSection, SECTION_STYLE, SectionId } from './sections';
 import { userText } from './text';
 import { Tile } from './ui';
@@ -38,6 +39,10 @@ type Screen =
   | 'reports'
   | 'counter'
   | 'animals'
+  | 'kapi'
+  | 'kapiFodder'
+  | 'kapiCash'
+  | 'kapiSalary'
   | SectionId;
 // 'stock' has its own screen rather than the generic entry form.
 
@@ -110,6 +115,10 @@ export const UserApp: React.FC = () => {
     reports: t.reports,
     counter: t.counter,
     animals: t.animals,
+    kapi: 'ڪاپي تي لکت',
+    kapiFodder: 'ڪاپي تي لکت',
+    kapiCash: 'ڪاپي تي لکت',
+    kapiSalary: 'ڪاپي تي لکت',
     trade: t.trade,
     stock: t.stock,
     general: t.general,
@@ -168,6 +177,18 @@ export const UserApp: React.FC = () => {
         return <CreditBook {...listProps} />;
       case 'reports':
         return <UserReports {...listProps} />;
+      case 'kapi':
+        return (
+          <KapiIndex
+            onOpen={(id) => go(id === 'fodder' ? 'kapiFodder' : id === 'cash' ? 'kapiCash' : 'kapiSalary')}
+          />
+        );
+      case 'kapiFodder':
+        return <KapiPages key="fodder" ledger="fodder" />;
+      case 'kapiCash':
+        return <KapiPages key="cash" ledger="cash" />;
+      case 'kapiSalary':
+        return <KapiPages key="salary" ledger="salary" />;
       case 'counter':
         return <SheepCounterScreen />;
       case 'animals':
@@ -199,6 +220,7 @@ export const UserApp: React.FC = () => {
 
             <Tile wide icon="🐑" color="#8a6a34" label={t.animalFarm} onClick={() => go('animalFarm')} />
             <Tile wide icon="🌾" color="#3f6b2a" label={t.landFarm} onClick={() => go('landFarm')} />
+            <Tile wide icon="📖" color="#8e2f2a" label="ڪاپي تي لکت" onClick={() => go('kapi')} />
             <button
               type="button"
               onClick={() => go('reports')}

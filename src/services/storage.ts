@@ -3294,5 +3294,6 @@ export function getCaretakerAllowedCategories(): EntryCategory[] {
     EntryCategory.LIVESTOCK_SELL,
     EntryCategory.SHEPHERD_SALARY,
     EntryCategory.OTHER_INCOME, // feed stock sales
+    EntryCategory.OWNER_FUNDS, // money received from the owner (cash book)
   ];
 }

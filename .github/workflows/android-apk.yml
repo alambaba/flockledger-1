@@ -149,11 +149,16 @@ jobs:
           APK_FILE="release-output/flockledger-1-v${{ steps.version.outputs.name }}.apk"
           NOTES="Download flockledger-1-v${{ steps.version.outputs.name }}.apk to install directly for testing, or upload flockledger-1-v${{ steps.version.outputs.name }}.aab to Google Play Console. Package: site.rawbyte.flockledger | Signing SHA-1: ${{ steps.signing.outputs.sha1 }}"
 
+          # Builds from other branches are test builds. A pre-release is not
+          # "latest", so installed apps are not offered it as an update.
+          PRERELEASE=""
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then PRERELEASE="--prerelease"; fi
+
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$AAB_FILE" "$APK_FILE" --clobber
           else
             gh release create "$TAG" "$AAB_FILE" "$APK_FILE" \
               --target "${GITHUB_SHA}" \
               --title "flockledger-1 ${TAG} (AAB & APK)" \
-              --notes "$NOTES"
+              --notes "$NOTES" $PRERELEASE
           fi

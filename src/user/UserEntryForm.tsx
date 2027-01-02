@@ -12,6 +12,7 @@ import {
 } from '../types/farm';
 import { formatPKR, fromDateInputValue, toDateInputValue } from '../utils/farmCalculations';
 import { sanitizeDecimalInput } from '../utils/numberInput';
+import { CASH_SOURCES, withCashNote } from './kapi/data';
 import { DETAIL_CHOICES, SECTION_STYLE, SectionId } from './sections';
 import { QuantityPicker } from './QuantityPicker';
 import { STOCK_ITEMS, STOCK_UNITS, stockNote } from './stock';
@@ -42,6 +43,8 @@ export const UserEntryForm: React.FC<{ section: SectionId }> = ({ section }) => 
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState(PaymentMethod.CASH);
   const [party, setParty] = useState('');
+  const [source, setSource] = useState(CASH_SOURCES[0].id);
+  const [receivedFrom, setReceivedFrom] = useState('');
   const [shepherd, setShepherd] = useState('');
   const [isBonus, setIsBonus] = useState(false);
   const [isSell, setIsSell] = useState(false);
@@ -63,6 +66,8 @@ export const UserEntryForm: React.FC<{ section: SectionId }> = ({ section }) => 
     !isShepherd &&
     section !== 'landIncome' &&
     !(isTrade && isSell);
+
+  const isIncome = section === 'landIncome' || (isTrade && isSell);
 
   const shepherdRows = buildMergedShepherdRows(shepherds, activeFarm.shepherds);
   const knownParties = Array.from(
@@ -101,6 +106,8 @@ export const UserEntryForm: React.FC<{ section: SectionId }> = ({ section }) => 
     setAmount('');
     setMethod(PaymentMethod.CASH);
     setParty('');
+    setSource(CASH_SOURCES[0].id);
+    setReceivedFrom('');
     setShepherd('');
     setIsBonus(false);
     setIsSell(false);
@@ -176,7 +183,13 @@ export const UserEntryForm: React.FC<{ section: SectionId }> = ({ section }) => 
         livestockCount: isTrade ? Math.round(animals) : 0,
         shepherdName: isShepherd ? shepherd.trim() : needsParty ? party.trim() : '',
         title: (detail.trim() || fallback).slice(0, 120),
-        note: stockItem && Number(qty) > 0 ? stockNote('buy', Number(qty), unit, stockItem.word) : '',
+        note: (() => {
+          const stockLine =
+            stockItem && Number(qty) > 0 ? stockNote('buy', Number(qty), unit, stockItem.word) : '';
+          return method === PaymentMethod.CASH
+            ? withCashNote(stockLine, source, isIncome ? receivedFrom : '')
+            : stockLine;
+        })(),
         receiptBase64: photo,
         entryDateMillis: fromDateInputValue(date),
         paymentMethod: method,
@@ -372,6 +385,30 @@ export const UserEntryForm: React.FC<{ section: SectionId }> = ({ section }) => 
             📒 {t.credit}
           </Chip>
         </div>
+
+        {method === PaymentMethod.CASH && (
+          <div>
+            <span className={label}>💳 {isSd ? 'پئسا ڪٿان؟' : 'Money source'}</span>
+            <div className="grid grid-cols-2 gap-2">
+              {CASH_SOURCES.map((c) => (
+                <Chip key={c.id} active={source === c.id} onClick={() => setSource(c.id)}>
+                  {isSd ? c.id : c.en}
+                </Chip>
+              ))}
+            </div>
+            {isIncome && (
+              <input
+                type="text"
+                maxLength={60}
+                aria-label={isSd ? 'ڪنھن کان مليا' : 'Received from'}
+                placeholder={isSd ? 'ڪنھن کان مليا' : 'Received from'}
+                value={receivedFrom}
+                onChange={(e) => setReceivedFrom(e.target.value)}
+                className={`${input} mt-2`}
+              />
+            )}
+          </div>
+        )}
 
         {needsParty && (
           <div>
