@@ -32,6 +32,7 @@ import {
   ShepherdEditorModal,
 } from '../components/ShepherdModals';
 import { ShepherdSalaryAdviceModal } from '../components/ShepherdSalaryAdviceModal';
+import { computeShepherdSettlement, defaultSalaryMonth } from '../utils/shepherdSalary';
 import {
   StockItemEditorModal,
   StockSaleModal,
@@ -829,6 +830,8 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
     [entries],
   );
 
+  const salaryMonth = defaultSalaryMonth();
+
   const activeRosterRows = useMemo(
     () => buildMergedShepherdRows(shepherds, activeFarm.shepherds),
     [shepherds, activeFarm.shepherds],
@@ -1069,10 +1072,14 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
             const totalAdvance = stats?.totalAdvance ?? 0;
             const advanceRecovery = stats?.advanceRecovery ?? 0;
             const outstandingAdvance = stats?.outstandingAdvance ?? Math.max(0, totalAdvance - advanceRecovery);
-            const totalBonus = stats?.totalBonus ?? 0;
             const totalSalary = stats?.totalSalary ?? 0;
-            const grossEarnings = fixedSalary + totalBonus;
-            const netPayable = Math.max(0, grossEarnings - advanceRecovery);
+            const settlement = computeShepherdSettlement({
+              entries,
+              name: row.name,
+              monthKey: salaryMonth,
+              monthlySalary: fixedSalary,
+            });
+            const netPayable = settlement.settled ? 0 : settlement.netPayable;
             const isExpanded = expandedShepherdId === row.id;
 
             const shepherdRecentEntries = shepherdEntries
@@ -1207,7 +1214,7 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
                       {formatPKR(netPayable, s.currencyPrefix)}
                     </p>
                     <span className="text-[10px] text-[var(--muted)] block">
-                      صاف نيٽ پگھار
+                      {settlement.settled ? `${salaryMonth} ادا ٿيل ✓` : `${salaryMonth} صاف پگھار`}
                     </span>
                   </div>
 
@@ -1279,7 +1286,7 @@ export const SalariesScreen: React.FC<SectionCommonProps> = ({
                     className="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-3.5 py-2 rounded-xl border border-[var(--outline)] bg-[var(--card)] hover:bg-[var(--card-hi)] text-[var(--ink)] text-sm font-bold cursor-pointer transition-colors"
                   >
                     <Printer className="w-4 h-4 text-[var(--emerald)] shrink-0" />
-                    <span>{s.salaryAdviceAction}</span>
+                    <span>مهيني جو حساب</span>
                   </button>
                 </div>
 
