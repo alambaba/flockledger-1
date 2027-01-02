@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { buildMergedShepherdRows } from '../../components/ShepherdModals';
 import { useFlock } from '../../context/FlockContext';
-import { EntryCategory, PaymentMethod } from '../../types/farm';
-import { sanitizeDecimalInput } from '../../utils/numberInput';
+import { EntryCategory } from '../../types/farm';
 import { Chip } from '../ui';
-import { BookPage, CASH_SOURCES, cashPages, fodderPages, ROWS_PER_PAGE, salaryPages, withCashNote } from './data';
+import { EntryLine } from './EntryLine';
+import { BookPage, cashPages, fodderPages, ROWS_PER_PAGE, salaryPages } from './data';
 
 export type KapiLedger = 'fodder' | 'cash' | 'salary';
 
@@ -59,7 +59,12 @@ const COLUMNS: Record<KapiLedger, Column[]> = {
 };
 
 /** One ruled register page. */
-const Sheet: React.FC<{ columns: Column[]; page: BookPage; rows: number }> = ({ columns, page, rows }) => {
+const Sheet: React.FC<{ columns: Column[]; page: BookPage; rows: number; writing?: React.ReactNode }> = ({
+  columns,
+  page,
+  rows,
+  writing,
+}) => {
   const grid = { display: 'grid', gridTemplateColumns: columns.map((c) => c.width).join(' ') };
   // Long amounts get smaller type so that they stay on one line.
   const fit = (text: string): React.CSSProperties =>
@@ -96,7 +101,8 @@ const Sheet: React.FC<{ columns: Column[]; page: BookPage; rows: number }> = ({ 
           {r.cells.map((text, i) => cell(<bdi style={fit(text)}>{i === 0 && r.pending ? `⏳ ${text}` : text}</bdi>, i))}
         </div>
       ))}
-      {Array.from({ length: Math.max(0, rows - page.rows.length) }, (_, n) => (
+      {writing}
+      {Array.from({ length: Math.max(0, rows - page.rows.length - (writing ? 1 : 0)) }, (_, n) => (
         <div key={n} style={{ ...grid, minHeight: 34, borderBottom: `1px solid ${BLUE}` }}>
           {columns.map((_c, i) => cell(null, i))}
         </div>
@@ -105,78 +111,6 @@ const Sheet: React.FC<{ columns: Column[]; page: BookPage; rows: number }> = ({ 
         {page.foot.map((text, i) => cell(<b style={fit(text)}><bdi>{text}</bdi></b>, i))}
       </div>
     </div>
-  );
-};
-
-const MoneyReceived: React.FC = () => {
-  const { saveEntry, showToast } = useFlock();
-  const [open, setOpen] = useState(false);
-  const [amount, setAmount] = useState('');
-  const [source, setSource] = useState(CASH_SOURCES[0].id);
-  const [owner, setOwner] = useState(true);
-  const [from, setFrom] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const value = Number(amount);
-    if (busy) return;
-    if (!(value > 0) || value > 100_000_000) return showToast('رقم لکو · Enter the amount');
-    if (!owner && !from.trim()) return showToast('نالو لکو · Enter the name');
-    setBusy(true);
-    try {
-      const ok = await saveEntry({
-        // Owner's money is capital, not farm income.
-        category: owner ? EntryCategory.OWNER_FUNDS : EntryCategory.OTHER_INCOME,
-        subCategory: '',
-        amount: value,
-        livestockCount: 0,
-        shepherdName: '',
-        title: 'پئسا مليا',
-        note: withCashNote('', source, owner ? 'مالڪ' : from),
-        receiptBase64: null,
-        entryDateMillis: Date.now(),
-        paymentMethod: PaymentMethod.CASH,
-      });
-      if (ok) {
-        setOpen(false);
-        setAmount('');
-        setFrom('');
-      }
-      showToast(ok ? 'محفوظ ٿيو · Saved' : 'محفوظ نه ٿيو · Could not save');
-    } catch {
-      showToast('محفوظ نه ٿيو · Could not save');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const input = 'w-full min-h-[52px] rounded-2xl border-2 border-[var(--outline)] bg-[var(--card)] px-4 text-base';
-  if (!open) {
-    return (
-      <Chip active={false} onClick={() => setOpen(true)} className="w-full">
-        ➕ پئسا مليا · Money received
-      </Chip>
-    );
-  }
-  return (
-    <form onSubmit={save} noValidate className="space-y-2">
-      <input className={input} inputMode="decimal" dir="ltr" placeholder="رقم · Amount" aria-label="Amount" value={amount} onChange={(e) => setAmount(sanitizeDecimalInput(e.target.value))} />
-      <div className="grid grid-cols-2 gap-2">
-        {CASH_SOURCES.map((c) => (
-          <Chip key={c.id} active={source === c.id} onClick={() => setSource(c.id)}>{c.id} · {c.en}</Chip>
-        ))}
-        <Chip active={owner} onClick={() => setOwner(true)}>مالڪ کان · Owner</Chip>
-        <Chip active={!owner} onClick={() => setOwner(false)}>ٻئي کان · Other</Chip>
-      </div>
-      {!owner && (
-        <input className={input} maxLength={60} placeholder="ڪنھن کان مليا · From whom" aria-label="From whom" value={from} onChange={(e) => setFrom(e.target.value)} />
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        <Chip active={false} onClick={() => setOpen(false)}>✖</Chip>
-        <button type="submit" disabled={busy} className="min-h-[52px] rounded-2xl bg-[var(--emerald)] text-[var(--on-emerald)] font-extrabold cursor-pointer disabled:opacity-60">✔ محفوظ · Save</button>
-      </div>
-    </form>
   );
 };
 
@@ -206,7 +140,6 @@ export const KapiPages: React.FC<{ ledger: KapiLedger }> = ({ ledger }) => {
 
   return (
     <div className="space-y-3">
-      {ledger === 'cash' && <MoneyReceived />}
       {ledger === 'salary' && people.length > 1 && (
         <div className="grid grid-cols-2 gap-2">
           {people.map((p, i) => (
@@ -233,14 +166,21 @@ export const KapiPages: React.FC<{ ledger: KapiLedger }> = ({ ledger }) => {
             <span>مقرر پگھار: <b>{person?.fixedSalary ? person.fixedSalary.toLocaleString('en-US') : '—'}</b></span>
           </div>
         )}
-        <Sheet columns={COLUMNS[ledger]} page={pages[index]} rows={ledger === 'salary' ? 13 : ROWS_PER_PAGE} />
+        <Sheet columns={COLUMNS[ledger]} page={pages[index]} rows={ledger === 'salary' ? 13 : ROWS_PER_PAGE}
+          // New entries are written on the latest page only.
+          writing={
+            index === pages.length - 1 ? (
+              <EntryLine key={`${ledger}-${person?.name ?? ''}`} ledger={ledger} shepherd={person?.name} />
+            ) : null
+          }
+        />
       </div>
       <div className="flex items-center justify-between gap-2" dir="rtl">
         <Chip active={false} onClick={() => setPicked(Math.max(0, index - 1))} className="flex-1">پويون · Prev</Chip>
         <b dir="ltr">{index + 1} / {pages.length}</b>
-        <Chip active={false} onClick={() => setPicked(Math.min(pages.length - 1, index + 1))} className="flex-1">اڳيون · Next</Chip>
+        <Chip active={false} onClick={() => setPicked(index + 1 >= pages.length - 1 ? null : index + 1)} className="flex-1">اڳيون · Next</Chip>
       </div>
-      <p className="text-center text-sm text-[var(--muted)]">⏳ = منظوري باقي، ٽوٽل ۾ شامل ناهي · Waiting for approval</p>
+      <p className="text-center text-sm text-[var(--muted)]">⏳ = ايڊمن جي منظوري باقي · Waiting for approval</p>
     </div>
   );
 };

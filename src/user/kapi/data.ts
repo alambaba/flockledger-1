@@ -1,5 +1,5 @@
 import { ApprovalStatus, EntryCategory, LedgerEntry, PaymentMethod } from '../../types/farm';
-import { computeCashRunningBalances, isCashInflowCategory, toDateInputValue } from '../../utils/farmCalculations';
+import { isCashInflowCategory, toDateInputValue } from '../../utils/farmCalculations';
 import { inSection } from '../sections';
 
 /*
@@ -50,7 +50,11 @@ const approved = (e: LedgerEntry) => e.approvalStatus === ApprovalStatus.APPROVE
 const visible = (entries: LedgerEntry[]) =>
   entries
     .filter((e) => e.approvalStatus !== ApprovalStatus.REJECTED)
-    .sort((a, b) => a.entryDateMillis - b.entryDateMillis || a.createdAtMillis - b.createdAtMillis);
+    .sort(
+      (a, b) =>
+        toDateInputValue(a.entryDateMillis).localeCompare(toDateInputValue(b.entryDateMillis)) ||
+        a.createdAtMillis - b.createdAtMillis,
+    );
 
 const chunk = <T,>(list: T[], size: number): T[][] =>
   Array.from({ length: Math.max(1, Math.ceil(list.length / size)) }, (_, i) =>
@@ -59,18 +63,38 @@ const chunk = <T,>(list: T[], size: number): T[][] =>
 
 export const ROWS_PER_PAGE = 18;
 
-/** Columns: date, detail, cash, credit, balance (running total of approved spending). */
+// The carried-forward line and the writing line take two of the rows. A full
+// last page is followed by a new one, so there is always a line to write on.
+const pagesWithRoom = <T,>(list: T[]): T[][] => {
+  const size = ROWS_PER_PAGE - 2;
+  return Array.from({ length: Math.floor(list.length / size) + 1 }, (_, i) =>
+    list.slice(i * size, (i + 1) * size),
+  );
+};
+
+/*
+ * The book counts an entry as soon as it is written, including ones still
+ * waiting for the admin; a rejected entry drops out and balances recalculate.
+ */
+const isCashEntry = (e: LedgerEntry) =>
+  e.paymentMethod === PaymentMethod.CASH && e.category !== EntryCategory.LIVESTOCK_DEATH && e.amount > 0;
+
+export function bookCashBalance(entries: LedgerEntry[]): number {
+  return visible(entries)
+    .filter(isCashEntry)
+    .reduce((sum, e) => sum + (isCashInflowCategory(e.category) ? e.amount : -e.amount), 0);
+}
+
+/** Columns: date, detail, cash, credit, balance (running total of spending). */
 export function fodderPages(entries: LedgerEntry[]): BookPage[] {
   let cash = 0;
   let credit = 0;
-  return chunk(visible(entries).filter((e) => inSection(e, 'feed')), ROWS_PER_PAGE - 1).map((list) => {
+  return pagesWithRoom(visible(entries).filter((e) => inSection(e, 'feed'))).map((list) => {
     const opening: BookRow = { id: 'open', pending: false, cells: ['', 'اڳيون بقايا', '', '', total(cash + credit)] };
     const rows = list.map((e) => {
       const isCredit = e.paymentMethod === PaymentMethod.CREDIT;
-      if (approved(e)) {
-        if (isCredit) credit += e.amount;
-        else cash += e.amount;
-      }
+      if (isCredit) credit += e.amount;
+      else cash += e.amount;
       const party = isCredit && e.shepherdName ? ` - ${e.shepherdName}` : '';
       return {
         id: e.id,
@@ -80,7 +104,7 @@ export function fodderPages(entries: LedgerEntry[]): BookPage[] {
           e.title + party,
           isCredit ? '' : num(e.amount),
           isCredit ? num(e.amount) : '',
-          approved(e) ? total(cash + credit) : '',
+          total(cash + credit),
         ],
       };
     });
@@ -88,24 +112,29 @@ export function fodderPages(entries: LedgerEntry[]): BookPage[] {
   });
 }
 
-/** Columns: date, detail, source, from whom, received, spent, balance. */
+/**
+ * Columns: date, detail, source, from whom, received, spent, balance.
+ * Purchases on credit are listed in brackets and leave the balance unchanged.
+ */
 export function cashPages(entries: LedgerEntry[]): BookPage[] {
-  const balances = computeCashRunningBalances(entries);
   let received = 0;
   let spent = 0;
   let balance = 0;
   const list = visible(entries).filter(
-    (e) => e.paymentMethod === PaymentMethod.CASH && e.category !== EntryCategory.LIVESTOCK_DEATH && e.amount > 0,
+    (e) =>
+      isCashEntry(e) ||
+      (e.paymentMethod === PaymentMethod.CREDIT && !isCashInflowCategory(e.category) && e.amount > 0),
   );
-  return chunk(list, ROWS_PER_PAGE - 1).map((page) => {
+  return pagesWithRoom(list).map((page) => {
     const opening: BookRow = { id: 'open', pending: false, cells: ['', 'اڳيون بقايا', '', '', '', '', total(balance)] };
     const rows = page.map((e) => {
       const inflow = isCashInflowCategory(e.category);
+      const isCredit = e.paymentMethod === PaymentMethod.CREDIT;
       const note = parseCashNote(e.note);
-      if (approved(e)) {
+      if (!isCredit) {
         if (inflow) received += e.amount;
         else spent += e.amount;
-        balance = balances[e.id] ?? balance;
+        balance += inflow ? e.amount : -e.amount;
       }
       return {
         id: e.id,
@@ -113,11 +142,11 @@ export function cashPages(entries: LedgerEntry[]): BookPage[] {
         cells: [
           day(e.entryDateMillis),
           e.title,
-          note.source,
-          note.from || (e.category === EntryCategory.OWNER_FUNDS ? 'مالڪ' : ''),
+          isCredit ? 'اوڌر' : note.source,
+          (isCredit ? e.shepherdName : note.from) || (e.category === EntryCategory.OWNER_FUNDS ? 'مالڪ' : ''),
           inflow ? num(e.amount) : '',
-          inflow ? '' : num(e.amount),
-          approved(e) ? total(balance) : '',
+          inflow ? '' : isCredit ? `(${num(e.amount)})` : num(e.amount),
+          total(balance),
         ],
       };
     });
@@ -157,7 +186,7 @@ export function salaryPages(entries: LedgerEntry[], name: string, fixed: number,
     const opening: BookRow = { id: 'open', pending: false, cells: ['اڳيون بقايا', '', '', advance(balance)] };
     const rows = page.map((m) => {
       const inMonth = mine.filter((e) => monthIndex(e.entryDateMillis) === m);
-      const drawn = inMonth.filter(approved).reduce((sum, e) => sum + signed(e), 0);
+      const drawn = inMonth.reduce((sum, e) => sum + signed(e), 0);
       const due = m < current ? fixed : 0;
       salaryTotal += due;
       drawnTotal += drawn;
