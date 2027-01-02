@@ -20,7 +20,11 @@ const field: React.CSSProperties = {
 };
 
 /** The next empty line of the register: tap it, write the detail and amount. */
-export const EntryLine: React.FC<{ ledger: LedgerDef; shepherd?: string }> = ({ ledger, shepherd = '' }) => {
+export const EntryLine: React.FC<{ ledger: LedgerDef; shepherd?: string; autoFocus?: boolean }> = ({
+  ledger,
+  shepherd = '',
+  autoFocus = true,
+}) => {
   const { s, entries, saveEntry, showToast } = useFlock();
   const [date, setDate] = useState('');
   const [detail, setDetail] = useState('');
@@ -143,7 +147,7 @@ export const EntryLine: React.FC<{ ledger: LedgerDef; shepherd?: string }> = ({ 
         </button>
         <input
           ref={detailRef}
-          autoFocus
+          autoFocus={autoFocus}
           enterKeyHint="next"
           maxLength={120}
           aria-label="تفصيل · Detail"

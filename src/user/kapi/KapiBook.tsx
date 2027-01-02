@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { buildMergedShepherdRows } from '../../components/ShepherdModals';
 import { useFlock } from '../../context/FlockContext';
 import { EntryCategory } from '../../types/farm';
 import { Chip } from '../ui';
 import { EntryLine } from './EntryLine';
+import { PageFlip, Turn } from './PageFlip';
 import { allLedgers, BUILTIN_LEDGERS, LedgerDef, ledgerTag, loadStored, saveStored } from './ledgers';
 import { bookPages, BookPage, cashPages, ROWS_PER_PAGE, salaryPages } from './data';
 
@@ -188,10 +189,53 @@ const Sheet: React.FC<{ columns: Column[]; page: BookPage; rows: number; writing
   );
 };
 
-export const KapiPages: React.FC<{ ledgerId: string }> = ({ ledgerId }) => {
+interface Person {
+  name: string;
+  fixedSalary?: number;
+}
+
+/** One whole leaf of the copy: heading, page number and ruled lines. */
+const Leaf: React.FC<{ def: LedgerDef; page: BookPage; number: number; person?: Person; writing?: React.ReactNode }> = ({
+  def,
+  page,
+  number,
+  person,
+  writing,
+}) => (
+  <div dir="rtl" className="min-h-full px-1.5 py-2 rounded-lg" style={{ background: PAPER, color: INK, fontFamily: FONT, fontSize: 12 }}>
+    <div className="flex items-center justify-between gap-2 mb-2">
+      <div className="flex-1 text-center">
+        <h2 className="text-2xl font-bold">{def.sd}</h2>
+        <p dir="ltr" className="text-xs font-bold">{def.en}</p>
+      </div>
+      <div className="text-center rounded px-2 py-0.5 leading-tight" style={{ border: `2px solid ${RED}` }}>
+        صفحو<br />
+        <b className="text-base">{number}</b>
+        <br />
+        <span style={{ fontSize: 9 }}>Page</span>
+      </div>
+    </div>
+    {def.kind === 'salary' && (
+      <div className="flex justify-between gap-2 px-1 pb-1 text-base">
+        <span>ڌراڙ نالو · Name: <b>{person?.name ?? '—'}</b></span>
+        <span>مقرر پگھار: <b>{person?.fixedSalary ? person.fixedSalary.toLocaleString('en-US') : '—'}</b></span>
+      </div>
+    )}
+    <Sheet columns={columnsFor(def)} page={page} rows={def.kind === 'salary' ? 13 : ROWS_PER_PAGE} writing={writing} />
+  </div>
+);
+
+export const KapiPages: React.FC<{
+  ledgerId: string;
+  /** Which page to open on; a register normally opens on its latest. */
+  startAtFirst?: boolean;
+  /** Set when the reader flipped here, so the keyboard does not pop up. */
+  flipped?: boolean;
+  onLedger: (id: string, startAtFirst: boolean) => void;
+}> = ({ ledgerId, startAtFirst = false, flipped = false, onLedger }) => {
   const { entries, shepherds, activeFarm } = useFlock();
-  const info = allLedgers(entries, activeFarm.id).find((l) => l.id === ledgerId) ?? BUILTIN_LEDGERS[0];
-  const ledger = info.kind;
+  const ledgers = allLedgers(entries, activeFarm.id);
+  const info = ledgers.find((l) => l.id === ledgerId) ?? BUILTIN_LEDGERS[0];
   const people = buildMergedShepherdRows(shepherds, activeFarm.shepherds);
   // Also list anyone who has money entries but no shepherd profile.
   for (const e of entries) {
@@ -203,58 +247,74 @@ export const KapiPages: React.FC<{ ledgerId: string }> = ({ ledgerId }) => {
   }
   const [who, setWho] = useState(0);
   const person = people[who] ?? people[0];
-  const pages =
-    ledger === 'cash'
+  const pagesOf = (def: LedgerDef, p?: Person) =>
+    def.kind === 'cash'
       ? cashPages(entries)
-      : ledger === 'salary'
-        ? salaryPages(entries, person?.name ?? '', person?.fixedSalary ?? 0)
-        : bookPages(entries, info);
-  // Opens on the latest page, like a register.
-  const [picked, setPicked] = useState<number | null>(null);
+      : def.kind === 'salary'
+        ? salaryPages(entries, p?.name ?? '', p?.fixedSalary ?? 0)
+        : bookPages(entries, def);
+  const pages = pagesOf(info, person);
+  const [picked, setPicked] = useState<number | null>(startAtFirst ? 0 : null);
   const index = Math.min(picked ?? pages.length - 1, pages.length - 1);
+  const [typing, setTyping] = useState(!flipped);
+  const flipper = useRef<{ turn: (dir: Turn) => void }>(null);
+
+  // Past the last page of a ledger comes the next ledger, as in a real copy.
+  const neighbour = (dir: Turn) => ledgers[ledgers.findIndex((l) => l.id === info.id) + dir];
+  const inside = (dir: Turn) => index + dir >= 0 && index + dir < pages.length;
+
+  const peek = (dir: Turn) => {
+    if (inside(dir)) {
+      return <Leaf def={info} page={pages[index + dir]} number={index + dir + 1} person={person} />;
+    }
+    const def = neighbour(dir);
+    if (!def) return null;
+    const other = pagesOf(def, people[0]);
+    const at = dir === 1 ? 0 : other.length - 1;
+    return <Leaf def={def} page={other[at]} number={at + 1} person={people[0]} />;
+  };
+
+  const turned = (dir: Turn) => {
+    if (!inside(dir)) {
+      const def = neighbour(dir);
+      if (def) onLedger(def.id, dir === 1);
+      return;
+    }
+    setTyping(false);
+    setPicked(index + dir >= pages.length - 1 ? null : index + dir);
+  };
 
   return (
     <div className="space-y-3">
-      {ledger === 'salary' && people.length > 1 && (
+      {info.kind === 'salary' && people.length > 1 && (
         <div className="grid grid-cols-2 gap-2">
           {people.map((p, i) => (
             <Chip key={p.id} active={p === person} onClick={() => { setWho(i); setPicked(null); }}>{p.name}</Chip>
           ))}
         </div>
       )}
-      <div dir="rtl" className="-mx-2 px-1.5 py-2 rounded-lg" style={{ background: PAPER, color: INK, fontFamily: FONT, fontSize: 12 }}>
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="flex-1 text-center">
-            <h2 className="text-2xl font-bold">{info.sd}</h2>
-            <p dir="ltr" className="text-xs font-bold">{info.en}</p>
-          </div>
-          <div className="text-center rounded px-2 py-0.5 leading-tight" style={{ border: `2px solid ${RED}` }}>
-            صفحو<br />
-            <b className="text-base">{index + 1}</b>
-            <br />
-            <span style={{ fontSize: 9 }}>Page</span>
-          </div>
-        </div>
-        {ledger === 'salary' && (
-          <div className="flex justify-between gap-2 px-1 pb-1 text-base">
-            <span>ڌراڙ نالو · Name: <b>{person?.name ?? '—'}</b></span>
-            <span>مقرر پگھار: <b>{person?.fixedSalary ? person.fixedSalary.toLocaleString('en-US') : '—'}</b></span>
-          </div>
-        )}
-        <Sheet columns={columnsFor(info)} page={pages[index]} rows={ledger === 'salary' ? 13 : ROWS_PER_PAGE}
-          // New entries are written on the latest page only.
-          writing={
-            index === pages.length - 1 ? (
-              <EntryLine key={`${info.id}-${person?.name ?? ''}`} ledger={info} shepherd={person?.name} />
-            ) : null
-          }
-        />
+      <div className="-mx-2">
+        <PageFlip ref={flipper} peek={peek} onTurned={turned}>
+          <Leaf
+            def={info}
+            page={pages[index]}
+            number={index + 1}
+            person={person}
+            // New entries are written on the latest page only.
+            writing={
+              index === pages.length - 1 ? (
+                <EntryLine key={`${info.id}-${person?.name ?? ''}`} ledger={info} shepherd={person?.name} autoFocus={typing} />
+              ) : null
+            }
+          />
+        </PageFlip>
       </div>
       <div className="flex items-center justify-between gap-2" dir="rtl">
-        <Chip active={false} onClick={() => setPicked(Math.max(0, index - 1))} className="flex-1">پويون · Prev</Chip>
+        <Chip active={false} onClick={() => flipper.current?.turn(-1)} className="flex-1">پويون · Prev</Chip>
         <b dir="ltr">{index + 1} / {pages.length}</b>
-        <Chip active={false} onClick={() => setPicked(index + 1 >= pages.length - 1 ? null : index + 1)} className="flex-1">اڳيون · Next</Chip>
+        <Chip active={false} onClick={() => flipper.current?.turn(1)} className="flex-1">اڳيون · Next</Chip>
       </div>
+      <p className="text-center text-sm text-[var(--muted)]">👉 هٿ سان صفحو ورايو · Swipe to turn the page</p>
       <p className="text-center text-sm text-[var(--muted)]">⏳ = ايڊمن جي منظوري باقي · Waiting for approval</p>
     </div>
   );

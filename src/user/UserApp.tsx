@@ -91,6 +91,15 @@ export const UserApp: React.FC = () => {
     setScreen(next);
   };
   const back = () => window.history.back();
+  // How the open ledger was reached: from the index, or by flipping pages.
+  const [flip, setFlip] = useState<{ startAtFirst: boolean } | null>(null);
+  const turnToLedger = (id: string, startAtFirst: boolean) => {
+    const next: Screen = `kapi:${id}`;
+    // Flipping does not pile up history, so Back still returns to the index.
+    window.history.replaceState({ userScreen: next }, '');
+    setFlip({ startAtFirst });
+    setScreen(next);
+  };
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [receipt, setReceipt] = useState<string | null>(null);
@@ -130,7 +139,15 @@ export const UserApp: React.FC = () => {
 
   const renderScreen = () => {
     if (screen.startsWith('kapi:')) {
-      return <KapiPages key={screen} ledgerId={screen.slice('kapi:'.length)} />;
+      return (
+        <KapiPages
+          key={screen}
+          ledgerId={screen.slice('kapi:'.length)}
+          startAtFirst={flip?.startAtFirst}
+          flipped={flip !== null}
+          onLedger={turnToLedger}
+        />
+      );
     }
     if (isSection(screen)) {
       return (
@@ -176,7 +193,14 @@ export const UserApp: React.FC = () => {
       case 'reports':
         return <UserReports {...listProps} />;
       case 'kapi':
-        return <KapiIndex onOpen={(id) => go(`kapi:${id}`)} />;
+        return (
+          <KapiIndex
+            onOpen={(id) => {
+              setFlip(null);
+              go(`kapi:${id}`);
+            }}
+          />
+        );
       case 'counter':
         return <SheepCounterScreen />;
       case 'animals':
