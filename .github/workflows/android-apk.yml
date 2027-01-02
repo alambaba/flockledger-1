@@ -85,16 +85,8 @@ jobs:
             KEY_ALIAS="androiddebugkey"
             KEY_PASS="android"
           else
-            echo "::warning::No release keystore secret found (PLAYSTORE_KEYSTORE_BASE64 or ANDROID_KEYSTORE_BASE64). Generating a temporary upload keystore — add its SHA-1 to Firebase Console (site.rawbyte.flockledger) and save a permanent keystore before Play Store production."
-            keytool -genkeypair \
-              -keystore "$KEYSTORE_PATH" \
-              -storepass "$STORE_PASS" \
-              -keypass "$KEY_PASS" \
-              -alias "$KEY_ALIAS" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=FlockLedger,O=FlockLedger,C=PK"
+            echo "::error::No signing key. Add the PLAYSTORE_KEYSTORE_BASE64 secret (Settings > Secrets and variables > Actions). A temporary key would be rejected by Google Play."
+            exit 1
           fi
 
           keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass "$STORE_PASS" -keypass "$KEY_PASS" | grep -E "SHA1:|SHA256:" || true
